@@ -262,6 +262,44 @@ footer small { margin-left: auto; }
 .plain-reading b, .study-prompts b { font-size: 11px; color: #d8b38a; }
 .plain-reading p, .study-prompts p { color: #c6d0ca; font-size: 12px; line-height: 1.75; }
 .study-prompts p { margin: 8px 0; }
+.hex-jump { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 24px; }
+.hex-jump button { border: 1px solid rgba(255,255,255,.2); background: transparent; color: #f5f0e6; padding: 10px; cursor: pointer; font-size: 10px; }
+.hex-jump button:disabled { opacity: .25; cursor: default; }
+.hexagram-detail { margin-top: 28px; border: 1px solid var(--line); background: var(--cream); }
+.hexagram-detail > header { padding: 31px 35px; display: flex; justify-content: space-between; gap: 25px; align-items: center; border-bottom: 1px solid var(--line); }
+.hexagram-detail > header h3 { margin: 8px 0; font-size: 29px; font-weight: 500; }
+.hexagram-detail > header h3 span { margin-right: 14px; font-size: 39px; }
+.hexagram-detail > header p:last-child { margin: 0; color: #68716b; font-size: 12px; line-height: 1.7; }
+.hexagram-detail > header a { flex: none; color: var(--red); font-size: 10px; }
+.hex-classics, .hex-core, .hex-application { display: grid; grid-template-columns: repeat(2, 1fr); }
+.hex-classics blockquote { margin: 0; padding: 30px 35px; border-right: 1px solid var(--line); }
+.hex-classics blockquote > span { color: var(--red); font: 9px system-ui, sans-serif; letter-spacing: .12em; }
+.hex-classics blockquote > p { margin: 13px 0; font-size: 18px; line-height: 1.65; }
+.hex-classics blockquote footer { display: block; padding: 0; border: 0; color: #6a736d; font-size: 11px; line-height: 1.7; }
+.hex-core { border-top: 1px solid var(--line); background: #e9e3d7; }
+.hex-core > div { padding: 29px 35px; border-right: 1px solid #d5ccbd; }
+.hexagram-detail h4 { margin: 8px 0 11px; font-size: 17px; font-weight: 600; }
+.hex-core p:last-child, .use-card > p:not(.section-kicker), .warning-card > p:not(.section-kicker) { margin: 0; color: #657069; font-size: 12px; line-height: 1.8; }
+.line-development { padding: 34px 35px; border-top: 1px solid var(--line); }
+.line-development > div { margin-top: 23px; display: grid; grid-template-columns: repeat(6, 1fr); }
+.line-development article { min-height: 165px; padding: 17px; border: 1px solid #ded7cc; border-right: 0; }
+.line-development article:last-child { border-right: 1px solid #ded7cc; }
+.line-development article > span { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font: 9px system-ui, sans-serif; }
+.line-development article i { display: block; width: 29px; margin: 14px 0; border-top: 2px solid var(--red); }
+.line-development article p { margin: 0; color: #626b65; font-size: 10px; line-height: 1.7; }
+.hex-application { border-top: 1px solid var(--line); }
+.use-card, .warning-card { padding: 31px 35px; }
+.use-card { background: var(--pine); color: #f7f2e8; }
+.use-card > p:not(.section-kicker) { color: #c3cdc7; }
+.use-card ul { margin: 17px 0 0; padding-left: 18px; color: #e0e7e2; font-size: 11px; line-height: 1.9; }
+.warning-card { background: #eee5d7; }
+.warning-card > b, .warning-card > span { display: block; }
+.warning-card > b { margin-top: 19px; color: var(--red); font-size: 10px; }
+.warning-card > span { margin-top: 7px; color: #68716b; font-size: 10px; line-height: 1.7; }
+.hex-review { padding: 22px 35px; display: flex; justify-content: space-between; align-items: center; gap: 24px; border-top: 1px solid var(--line); }
+.hex-review b { font-size: 11px; }
+.hex-review p { margin: 6px 0 0; color: #747c77; font-size: 10px; line-height: 1.6; }
+.hex-review button { flex: none; border: 0; background: var(--red); color: #fff; padding: 11px 16px; cursor: pointer; font-size: 10px; }
 .casting-section { padding: 38px; background: var(--pine); color: #f7f2e8; }
 .casting-section .section-title > p { color: #b8c4bc; }
 .casting-layout { display: grid; grid-template-columns: .85fr .8fr 1.1fr; gap: 30px; align-items: stretch; }
@@ -353,6 +391,7 @@ footer small { margin-left: auto; }
   .lesson-reader > article { padding: 36px 32px; }
   .hexagram-layout { grid-template-columns: 1fr; }
   .hexagram-sheet { position: static; }
+  .line-development > div { grid-template-columns: repeat(3, 1fr); }
   .casting-layout { grid-template-columns: 1fr 1fr; }
   .cast-result { grid-column: 1 / -1; }
   .glossary-grid { grid-template-columns: repeat(2, 1fr); }
@@ -380,6 +419,10 @@ footer small { margin-left: auto; }
   .bagua-study { grid-template-columns: 1fr; }
   .hexagram-grid { grid-template-columns: repeat(4, 1fr); }
   .hexagram-grid button { min-height: 84px; }
+  .hexagram-detail > header, .hex-review { align-items: flex-start; flex-direction: column; }
+  .hex-classics, .hex-core, .hex-application { grid-template-columns: 1fr; }
+  .line-development > div { grid-template-columns: 1fr 1fr; }
+  .line-development article { min-height: 140px; }
   .casting-layout { grid-template-columns: 1fr; }
   .cast-result { grid-column: auto; }
   .glossary-grid { grid-template-columns: 1fr; }

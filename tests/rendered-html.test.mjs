@@ -15,6 +15,9 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /太易學堂/);
   assert.match(html, /不只知道名詞，還要會推導/);
   assert.match(html, /六十四卦全庫/);
+  assert.match(html, /本經 · 卦辭/);
+  assert.match(html, /六爻發展主線/);
+  assert.match(html, /實務運用/);
   assert.match(html, /三錢起卦/);
   assert.match(html, /綜合測驗/);
   assert.match(html, /四條知識主線/);

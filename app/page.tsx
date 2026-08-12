@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { glossary, hexagrams, lessons, quizBank, trigrams } from "./content";
 import { classicalCases, integrationPaths, lessonDepth, movingLineMethods, pairStudies } from "./deep-content";
+import { hexagramDetails } from "./hexagram-details";
 
 const stages = [...new Set(lessons.map((lesson) => lesson.stage))];
 
@@ -28,9 +29,10 @@ export default function Home() {
   const currentDepth = lessonDepth[currentLesson.id];
   const currentTrigram = trigrams.find((item) => item.name === trigramName) ?? trigrams[1];
   const currentHexagram = hexagrams.find((item) => item.number === hexagramNumber) ?? hexagrams[0];
+  const currentHexagramDetail = hexagramDetails[currentHexagram.number - 1];
   const keyword = query.trim();
   const visibleLessons = lessons.filter((lesson) => (stage === "全部" || lesson.stage === stage) && (!keyword || `${lesson.title}${lesson.summary}${lesson.stage}`.includes(keyword)));
-  const visibleHexagrams = hexagrams.filter((item) => !keyword || `${item.number}${item.name}${item.upper}${item.lower}${item.theme}${item.summary}`.includes(keyword));
+  const visibleHexagrams = hexagrams.filter((item) => !keyword || `${item.number}${item.name}${item.upper}${item.lower}${item.theme}${item.summary}${hexagramDetails[item.number - 1].judgment}${hexagramDetails[item.number - 1].image}`.includes(keyword));
   const visibleGlossary = glossary.filter(([term, meaning]) => !keyword || `${term}${meaning}`.includes(keyword));
   const quizQuestions = quizBank.slice(quizGroup * 5, quizGroup * 5 + 5);
   const quizScore = quizQuestions.reduce((total, item, index) => total + (answers[index] === item.answer ? 1 : 0), 0);
@@ -149,11 +151,19 @@ export default function Home() {
           </section>
 
           <section className="section-block" id="hexagrams">
-            <div className="section-title"><div><p className="section-kicker">通行卦序</p><h2>六十四卦全庫</h2></div><p>每一卦皆有上下卦、核心主題與白話理解；點選即可查閱。</p></div>
+            <div className="section-title"><div><p className="section-kicker">通行卦序 · 深度卦頁</p><h2>六十四卦全庫</h2></div><p>每卦包含卦辭、大象、結構推導、六爻發展、卦對、實務運用與常見誤讀。</p></div>
             <div className="hexagram-layout">
               <div className="hexagram-grid">{visibleHexagrams.map((item) => <button className={hexagramNumber === item.number ? "selected" : ""} onClick={() => setHexagramNumber(item.number)} key={item.number}><small>{String(item.number).padStart(2, "0")}</small><b>{item.symbol}</b><span>{item.name}</span></button>)}</div>
-              <aside className="hexagram-sheet"><div className="hex-top"><span>{currentHexagram.symbol}</span><div><small>第 {currentHexagram.number} 卦</small><h3>{currentHexagram.name}</h3><p>{currentHexagram.theme}</p></div></div><dl><div><dt>上卦</dt><dd>{trigrams.find((item) => item.name === currentHexagram.upper)?.symbol} {currentHexagram.upper}</dd></div><div><dt>下卦</dt><dd>{trigrams.find((item) => item.name === currentHexagram.lower)?.symbol} {currentHexagram.lower}</dd></div></dl><div className="plain-reading"><b>白話理解</b><p>{currentHexagram.summary}</p></div><div className="study-prompts"><b>研讀三問</b><p>① 這個處境的核心張力是什麼？</p><p>② 有利的條件與界線是什麼？</p><p>③ 我能採取哪個可回顧的小步驟？</p></div></aside>
+              <aside className="hexagram-sheet"><div className="hex-top"><span>{currentHexagram.symbol}</span><div><small>第 {currentHexagram.number} 卦</small><h3>{currentHexagram.name}</h3><p>{currentHexagram.theme}</p></div></div><dl><div><dt>上卦</dt><dd>{trigrams.find((item) => item.name === currentHexagram.upper)?.symbol} {currentHexagram.upper}</dd></div><div><dt>下卦</dt><dd>{trigrams.find((item) => item.name === currentHexagram.lower)?.symbol} {currentHexagram.lower}</dd></div><div><dt>卦對</dt><dd>{currentHexagramDetail.pair}</dd></div><div><dt>主題</dt><dd>{currentHexagram.theme}</dd></div></dl><div className="plain-reading"><b>一句掌握</b><p>{currentHexagram.summary}</p></div><div className="hex-jump"><button onClick={() => setHexagramNumber(Math.max(1, currentHexagram.number - 1))} disabled={currentHexagram.number === 1}>← 前一卦</button><button onClick={() => setHexagramNumber(Math.min(64, currentHexagram.number + 1))} disabled={currentHexagram.number === 64}>後一卦 →</button></div></aside>
             </div>
+            <article className="hexagram-detail" aria-live="polite">
+              <header><div><p className="section-kicker">第 {currentHexagram.number} 卦 · {currentHexagram.upper}上{currentHexagram.lower}下</p><h3><span>{currentHexagram.symbol}</span>{currentHexagram.name}卦</h3><p>{currentHexagramDetail.structure}</p></div><a href={currentHexagramDetail.url} target="_blank" rel="noreferrer">查看原典全文 ↗</a></header>
+              <div className="hex-classics"><blockquote><span>本經 · 卦辭</span><p>「{currentHexagramDetail.judgment}」</p><footer>{currentHexagramDetail.judgmentReading}</footer></blockquote><blockquote><span>易傳 · 大象</span><p>「{currentHexagramDetail.image}」</p><footer>{currentHexagramDetail.imageReading}</footer></blockquote></div>
+              <section className="hex-core"><div><p className="section-kicker">結構推導</p><h4>上下卦如何形成此卦</h4><p>{currentHexagramDetail.structureReading}</p></div><div><p className="section-kicker">時義核心</p><h4>這一卦真正處理什麼</h4><p>{currentHexagramDetail.core}</p></div></section>
+              <section className="line-development"><p className="section-kicker">六爻發展主線 · 由下往上</p><h4>一個處境如何展開、轉折與走到極處</h4><div>{currentHexagramDetail.lines.map((line, index) => <article key={line}><span>{["初", "二", "三", "四", "五", "上"][index]}</span><i /><p>{line}</p></article>)}</div></section>
+              <section className="hex-application"><div className="use-card"><p className="section-kicker">實務運用</p><h4>讀到此卦，可以怎麼思考</h4><p>{currentHexagramDetail.application}</p><ul>{currentHexagramDetail.actions.map((item) => <li key={item}>{item}</li>)}</ul></div><div className="warning-card"><p className="section-kicker">常見誤讀</p><h4>不要把卦義壓成一句吉凶</h4><p>{currentHexagramDetail.misreading}</p><b>卦對提醒 · {currentHexagramDetail.pair}</b><span>{currentHexagramDetail.pairReading}</span></div></section>
+              <footer className="hex-review"><div><b>研讀四問</b><p>① 卦辭的有利條件是什麼？ ② 上下卦如何支持卦名？ ③ 六爻在哪裡轉折？ ④ 卦對補足了哪個反面？</p></div><button onClick={() => openLesson(10)}>回到讀卦方法課 →</button></footer>
+            </article>
             <div className="pair-study"><div className="section-title"><div><p className="section-kicker">結構對讀</p><h3>三十二組卦對</h3></div><p>「綜」看上下翻轉，「錯」看陰陽全反；成對研讀比背六十四句摘要更能理解轉化。</p></div><div>{pairStudies.map(([names, relation, insight], index) => <article key={names}><span>{String(index + 1).padStart(2, "0")}</span><div><small>{relation}</small><h4>{names}</h4></div><p>{insight}</p></article>)}</div></div>
           </section>
 
