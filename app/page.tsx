@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { glossary, hexagrams, lessons, quizBank, trigrams } from "./content";
+import { classicalCases, integrationPaths, lessonDepth, movingLineMethods, pairStudies } from "./deep-content";
 
 const stages = [...new Set(lessons.map((lesson) => lesson.stage))];
 
@@ -13,6 +14,7 @@ export default function Home() {
   const [trigramName, setTrigramName] = useState("坎");
   const [hexagramNumber, setHexagramNumber] = useState(1);
   const [lines, setLines] = useState<number[]>([]);
+  const [movingMethod, setMovingMethod] = useState(0);
   const [quizGroup, setQuizGroup] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -23,6 +25,7 @@ export default function Home() {
   }, []);
 
   const currentLesson = lessons.find((lesson) => lesson.id === lessonId) ?? lessons[0];
+  const currentDepth = lessonDepth[currentLesson.id];
   const currentTrigram = trigrams.find((item) => item.name === trigramName) ?? trigrams[1];
   const currentHexagram = hexagrams.find((item) => item.number === hexagramNumber) ?? hexagrams[0];
   const keyword = query.trim();
@@ -103,8 +106,13 @@ export default function Home() {
           </section>
 
           <section className="curriculum-hero">
-            <div><p className="section-kicker light">你的完整路徑</p><h2>六階十八課，從零開始</h2><p>每課包含學習目標、三段正文與一項練習；完成狀態會留在你的裝置。</p><button className="primary-button" onClick={() => openLesson(completed.length + 1 > lessons.length ? 1 : completed.length + 1)}>開始下一課 <span>→</span></button></div>
-            <div className="curriculum-stats"><div><b>{lessons.length}</b><span>核心課程</span></div><div><b>54</b><span>教材章節</span></div><div><b>64</b><span>卦理解讀</span></div><div><b>24</b><span>術語釋義</span></div></div>
+            <div><p className="section-kicker light">你的完整路徑</p><h2>不只知道名詞，還要會推導</h2><p>每課都從原典出發，經過結構推導、概念對讀、完整案例、常見誤區與精熟檢核，讓知識真正連成一套判斷方法。</p><button className="primary-button" onClick={() => openLesson(completed.length + 1 > lessons.length ? 1 : completed.length + 1)}>開始深度研讀 <span>→</span></button></div>
+            <div className="curriculum-stats"><div><b>{lessons.length}</b><span>深度課程</span></div><div><b>36</b><span>原典錨點</span></div><div><b>18</b><span>完整案例</span></div><div><b>64</b><span>卦理解讀</span></div></div>
+          </section>
+
+          <section className="integration-section" aria-labelledby="integration-title">
+            <div className="section-title"><div><p className="section-kicker">融會地圖</p><h2 id="integration-title">四條知識主線</h2></div><p>課程不是十八座孤島。沿著主線複習，能看到概念如何層層推導。</p></div>
+            <div className="integration-grid">{integrationPaths.map((path, index) => <article key={path.title}><span>路徑 {index + 1}</span><h3>{path.title}</h3><p>{path.summary}</p><div>{path.lessons.map((id, lessonIndex) => <span key={id}><button onClick={() => openLesson(id)}>{String(id).padStart(2, "0")}</button>{lessonIndex < path.lessons.length - 1 && <i>→</i>}</span>)}</div></article>)}</div>
           </section>
 
           <section className="section-block" id="courses">
@@ -117,10 +125,20 @@ export default function Home() {
           </section>
 
           <section className="lesson-reader" id="reader">
-            <aside><span>第 {String(currentLesson.id).padStart(2, "0")} 課</span><h2>{currentLesson.title}</h2><p>{currentLesson.summary}</p><div className="objectives"><b>學完你可以</b>{currentLesson.objectives.map((item) => <span key={item}>✓ {item}</span>)}</div></aside>
+            <aside><span>第 {String(currentLesson.id).padStart(2, "0")} 課 · 深度研讀</span><h2>{currentLesson.title}</h2><p>{currentLesson.summary}</p><div className="objectives"><b>學完你可以</b>{currentLesson.objectives.map((item) => <span key={item}>✓ {item}</span>)}</div><div className="reader-index"><a href="#lesson-foundation">基礎正文</a><a href="#lesson-canon">原典錨點</a><a href="#lesson-derivation">推導路徑</a><a href="#lesson-case">完整案例</a><a href="#lesson-mastery">精熟檢核</a></div></aside>
             <article>
+              <div className="reader-part-heading" id="lesson-foundation"><span>第一部</span><h3>觀念基礎</h3><p>先建立這一課的基本語言，再進入原典與推導。</p></div>
               {currentLesson.sections.map((section, index) => <section key={section.title}><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{section.title}</h3><p>{section.body}</p></div></section>)}
+              <div className="reader-part-heading" id="lesson-canon"><span>第二部</span><h3>原典錨點</h3><p>不是用名句裝飾教材，而是看原文如何限制我們的解讀。</p></div>
+              <div className="canon-grid">{currentDepth.canon.map((item) => <blockquote key={item.text}><p>「{item.text}」</p><a href={item.url} target="_blank" rel="noreferrer">{item.source} ↗</a><footer>{item.reading}</footer></blockquote>)}</div>
+              <div className="reader-part-heading" id="lesson-derivation"><span>第三部</span><h3>一步一步推導</h3><p>把結論拆回可重複的方法，你才能在新卦與新情境中自己推得出來。</p></div>
+              <ol className="derivation-list">{currentDepth.derivation.map((item, index) => <li key={item}><span>{index + 1}</span><p>{item}</p></li>)}</ol>
+              <div className="comparison-box"><p className="section-kicker">概念對讀</p><h3>{currentDepth.compare.title}</h3><div><p>{currentDepth.compare.left}</p><span>⇄</span><p>{currentDepth.compare.right}</p></div><footer><b>會通：</b>{currentDepth.compare.synthesis}</footer></div>
+              <div className="reader-part-heading" id="lesson-case"><span>第四部</span><h3>完整案例</h3><p>把卦體、原文、時位與現實證據放進同一條推理鏈。</p></div>
+              <div className="deep-case"><p className="section-kicker">案例演練</p><h3>{currentDepth.caseStudy.title}</h3><div className="case-context"><b>情境</b><p>{currentDepth.caseStudy.context}</p></div><ol>{currentDepth.caseStudy.analysis.map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></li>)}</ol><footer><b>結論</b><p>{currentDepth.caseStudy.conclusion}</p></footer></div>
+              <div className="pitfall-box"><div><p className="section-kicker">常見誤區</p><h3>學會辨錯，比多背一個口訣重要</h3></div><ul>{currentDepth.pitfalls.map((item) => <li key={item}>{item}</li>)}</ul></div>
               <div className="lesson-practice"><b>本課練習</b><p>{currentLesson.practice}</p></div>
+              <div className="mastery-box" id="lesson-mastery"><p className="section-kicker">精熟檢核</p><h3>做到以下三件事，才算真正學會</h3>{currentDepth.mastery.map((item) => <label key={item}><input type="checkbox" /><span>{item}</span></label>)}<div className="cross-links"><b>接著串連</b>{currentDepth.connections.map((id) => <button key={id} onClick={() => openLesson(id)}>第 {id} 課 · {lessons[id - 1].title}</button>)}</div></div>
               <div className="reader-actions"><button onClick={() => openLesson(Math.max(1, currentLesson.id - 1))} disabled={currentLesson.id === 1}>← 上一課</button><button className="complete-button" onClick={() => finishLesson(currentLesson.id)}>{completed.includes(currentLesson.id) ? "取消完成" : "標記完成 ✓"}</button><button onClick={() => openLesson(Math.min(lessons.length, currentLesson.id + 1))} disabled={currentLesson.id === lessons.length}>下一課 →</button></div>
             </article>
           </section>
@@ -136,6 +154,7 @@ export default function Home() {
               <div className="hexagram-grid">{visibleHexagrams.map((item) => <button className={hexagramNumber === item.number ? "selected" : ""} onClick={() => setHexagramNumber(item.number)} key={item.number}><small>{String(item.number).padStart(2, "0")}</small><b>{item.symbol}</b><span>{item.name}</span></button>)}</div>
               <aside className="hexagram-sheet"><div className="hex-top"><span>{currentHexagram.symbol}</span><div><small>第 {currentHexagram.number} 卦</small><h3>{currentHexagram.name}</h3><p>{currentHexagram.theme}</p></div></div><dl><div><dt>上卦</dt><dd>{trigrams.find((item) => item.name === currentHexagram.upper)?.symbol} {currentHexagram.upper}</dd></div><div><dt>下卦</dt><dd>{trigrams.find((item) => item.name === currentHexagram.lower)?.symbol} {currentHexagram.lower}</dd></div></dl><div className="plain-reading"><b>白話理解</b><p>{currentHexagram.summary}</p></div><div className="study-prompts"><b>研讀三問</b><p>① 這個處境的核心張力是什麼？</p><p>② 有利的條件與界線是什麼？</p><p>③ 我能採取哪個可回顧的小步驟？</p></div></aside>
             </div>
+            <div className="pair-study"><div className="section-title"><div><p className="section-kicker">結構對讀</p><h3>三十二組卦對</h3></div><p>「綜」看上下翻轉，「錯」看陰陽全反；成對研讀比背六十四句摘要更能理解轉化。</p></div><div>{pairStudies.map(([names, relation, insight], index) => <article key={names}><span>{String(index + 1).padStart(2, "0")}</span><div><small>{relation}</small><h4>{names}</h4></div><p>{insight}</p></article>)}</div></div>
           </section>
 
           <section className="section-block casting-section" id="casting">
@@ -145,6 +164,12 @@ export default function Home() {
               <div className="line-stack" aria-label="起卦結果">{[...lines].reverse().map((value, reverseIndex) => { const moving = value === 6 || value === 9; const yang = value === 7 || value === 9; return <div className="cast-line" key={`${reverseIndex}-${value}`}><span>{lines.length - reverseIndex}</span><i className={yang ? "yang" : "yin"}>{yang ? <b /> : <><b /><b /></>}</i><em>{value} · {moving ? "動" : "靜"}</em></div>; })}{Array.from({ length: 6 - lines.length }).map((_, index) => <div className="cast-line placeholder" key={index}><span>·</span><i /><em>待擲</em></div>)}</div>
               <div className="cast-result">{castResult?.base ? <><p className="section-kicker">本卦</p><div className="result-name"><span>{castResult.base.symbol}</span><div><small>第 {castResult.base.number} 卦</small><h3>{castResult.base.name}</h3></div></div><p>{castResult.base.summary}</p><hr /><b>動爻</b><p>{castResult.moving.length ? `第 ${castResult.moving.join("、")} 爻` : "無動爻，聚焦本卦整體。"}</p>{castResult.changed && castResult.moving.length > 0 && <><b>之卦 · {castResult.changed.name}</b><p>{castResult.changed.summary}</p></>}<button onClick={() => { setHexagramNumber(castResult.base!.number); go("hexagrams"); }}>到卦庫研讀 →</button></> : <><p className="section-kicker">七步解卦</p><ol><li>寫清問題與時間範圍</li><li>確認上下卦與卦名</li><li>先讀本卦整體情境</li><li>辨認動爻與爻位</li><li>比較之卦的條件變化</li><li>列出證據、資源與風險</li><li>形成一個可回顧的小步驟</li></ol></>}</div>
             </div>
+            <div className="method-chooser"><div><p className="section-kicker light">傳承選擇器</p><h3>多動爻沒有唯一通行規則</h3><p>先保留完整原始結果，再選一種閱讀傳承；系統不替任何一家宣稱唯一正統。</p></div><nav>{movingLineMethods.map((method, index) => <button className={movingMethod === index ? "selected" : ""} onClick={() => setMovingMethod(index)} key={method.name}>{method.name}</button>)}</nav><article><h4>{movingLineMethods[movingMethod].name}</h4><p>{movingLineMethods[movingMethod].rule}</p><small>{movingLineMethods[movingMethod].note}</small></article></div>
+          </section>
+
+          <section className="section-block classical-section" id="classical-cases">
+            <div className="section-title"><div><p className="section-kicker">古筮例細讀</p><h2>原典中的完整推理</h2></div><p>不是追求故事「神準」，而是學會區分卦畫、經文、取象、情境推論與倫理判斷。</p></div>
+            <div className="classical-grid">{classicalCases.map((item) => <article key={item.title}><a href={item.url} target="_blank" rel="noreferrer">{item.source} ↗</a><h3>{item.title}</h3><ol>{item.steps.map((step, index) => <li key={step}><span>{index + 1}</span><p>{step}</p></li>)}</ol><footer><b>融會要點</b><p>{item.lesson}</p></footer></article>)}</div>
           </section>
 
           <section className="section-block" id="glossary">
@@ -159,7 +184,7 @@ export default function Home() {
             <div className="quiz-footer">{submitted ? <p className="score-message"><b>{quizScore} / 5</b>{quizScore === 5 ? "本組全對，可以進入下一組。" : "看完解說，再換一組練習。"}</p> : <p>五題皆作答後即可核對答案。</p>}<button className="primary-button" disabled={Object.keys(answers).length < 5} onClick={() => setSubmitted(true)}>核對答案</button></div>
           </section>
 
-          <section className="sources"><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>教材以通行本《周易》經傳為核心，白話內容為學習導讀，不取代原典研讀。先後天圖式、五行配卦與三錢法均標示為後世常用系統；多動爻取法因傳承而異，不宣稱唯一規則。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>
+          <section className="sources"><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>深度教材以通行本《周易》經傳為核心，每課直接連到原典；白話、推導與案例均明確作為教學詮釋，不冒充唯一古義。先後天圖式、五行配卦與三錢法標示為後世常用系統；互體與多動爻取法保留注家、傳承差異。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>
 
           <footer className="site-footer"><span>太易學堂</span><p>以經典為本，以生活為用。</p><small>文化與哲理學習內容；醫療、法律、財務及安全事項請諮詢合格專業人士。</small></footer>
         </div>
