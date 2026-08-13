@@ -2,6 +2,7 @@
 
 :root { --ink: #17231f; --pine: #334c42; --moss: #68796e; --paper: #f3efe5; --cream: #fbf9f3; --line: #ddd6c7; --red: #a33a2b; --gold: #aa8655; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; scroll-padding-top: 92px; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif; }
 button, input { font: inherit; }
@@ -37,6 +38,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--red); outli
 .search-wrap span { font-family: sans-serif; font-size: 22px; color: var(--moss); }
 .search-wrap input { width: 100%; border: 0; background: transparent; color: var(--ink); font-size: 13px; }
 .search-wrap input::placeholder { color: #8d948f; }
+.current-view { display: grid; gap: 2px; }
+.current-view small { color: #8d948f; font: 9px system-ui, sans-serif; letter-spacing: .14em; }
+.current-view b { font-size: 15px; font-weight: 500; }
 .streak { margin-left: auto; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--red); }
 .streak span { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #d3a99d; display: grid; place-items: center; font-size: 10px; }
 .avatar { margin-left: 20px; width: 38px; height: 38px; border: 1px solid #c8c1b4; border-radius: 50%; background: #e8e1d4; cursor: pointer; }
@@ -52,6 +56,17 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--red); outli
 .daily-mark:after { content: ""; position: absolute; inset: 5px; border: 1px solid #d6caba; }
 .daily-mark span { z-index: 1; align-self: end; font-size: 9px; color: #7b827d; letter-spacing: .2em; }
 .daily-mark b { z-index: 1; font-size: 44px; font-weight: 400; line-height: 1; align-self: start; }
+.home-menu { margin-top: 25px; padding: 32px; border: 1px solid var(--line); background: var(--cream); display: grid; grid-template-columns: .55fr 1.45fr; gap: 34px; }
+.home-menu h2 { margin: 0; font-size: 25px; font-weight: 500; }
+.home-menu > div:first-child > p:last-child { color: #717a74; font-size: 12px; line-height: 1.7; }
+.home-menu > div:last-child { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.home-menu button { min-height: 82px; padding: 15px; border: 1px solid #e0d9cd; background: #f5f1e8; cursor: pointer; display: grid; grid-template-columns: 34px 1fr auto; gap: 11px; align-items: center; text-align: left; }
+.home-menu button:hover { border-color: #bfae98; background: #eee8dd; }
+.home-menu button > span { color: var(--red); font-size: 22px; text-align: center; }
+.home-menu button div { display: grid; gap: 5px; }
+.home-menu button b { font-size: 14px; }
+.home-menu button small { color: #777f7a; font-size: 10px; line-height: 1.5; }
+.home-menu button i { color: var(--red); font-style: normal; }
 
 .hero-card { min-height: 340px; padding: 55px 58px 40px; background: var(--pine); color: #f8f2e7; position: relative; overflow: hidden; display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; }
 .hero-card:before { content: ""; position: absolute; inset: 0; opacity: .17; background-image: repeating-linear-gradient(4deg, transparent 0 11px, rgba(255,255,255,.18) 12px), radial-gradient(circle at 80% 30%, #fff 0 1px, transparent 2px); background-size: auto, 17px 17px; }
@@ -222,6 +237,7 @@ footer small { margin-left: auto; }
 .course-card footer b { margin-left: auto; color: var(--red); font-weight: 600; }
 .lesson-reader { margin-top: 30px; background: var(--cream); border: 1px solid var(--line); display: grid; grid-template-columns: 300px 1fr; scroll-margin-top: 92px; }
 .lesson-reader > aside { padding: 38px 32px; background: #e8e1d4; border-right: 1px solid #d6cdbd; }
+.back-button { margin: 0 0 22px; padding: 0; border: 0; background: transparent; color: var(--red); cursor: pointer; font-size: 10px; }
 .lesson-reader > aside > span { color: var(--red); font: 10px system-ui, sans-serif; letter-spacing: .15em; }
 .lesson-reader > aside h2 { margin: 17px 0 13px; font-size: 28px; line-height: 1.4; font-weight: 500; }
 .lesson-reader > aside p { color: #6d756f; font-size: 12px; line-height: 1.8; }
@@ -440,6 +456,8 @@ footer small { margin-left: auto; }
 @media (max-width: 720px) {
   .content-count { display: none; }
   .curriculum-hero { padding: 36px 27px; grid-template-columns: 1fr; gap: 30px; }
+  .home-menu { padding: 24px 18px; grid-template-columns: 1fr; gap: 18px; }
+  .home-menu > div:last-child { grid-template-columns: 1fr; }
   .curriculum-stats div { min-height: 90px; }
   .section-block { margin-top: 54px; }
   .section-title { display: block; }

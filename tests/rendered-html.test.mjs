@@ -16,6 +16,7 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   const html = await response.text();
   assert.match(html, /太易學堂/);
   assert.match(html, /不只知道名詞，還要會推導/);
+  assert.match(html, /選擇你現在要做的事/);
   assert.match(html, /六十四卦全庫/);
   assert.match(html, /本經 · 卦辭/);
   assert.match(html, /30 秒看懂這一卦/);
@@ -58,4 +59,11 @@ test("keeps mobile navigation touch-friendly and safe-area aware", async () => {
   assert.match(css, /\.mobile-nav button \{ flex: 1;[^}]*min-height: 48px/);
   assert.match(css, /\.line-development > div \{ grid-template-columns: 1fr; \}/);
   assert.match(css, /\.hexagram-detail\.mobile-open \{ display: block; position: fixed;[^}]*max-height: 88dvh/);
+});
+
+test("shows one focused learning view at a time", async () => {
+  const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.match(source, /hidden=\{view !== "courses"\}/);
+  assert.match(source, /hidden=\{view !== "hexagrams"\}/);
+  assert.match(source, /hidden=\{view !== "casting"\}/);
 });
