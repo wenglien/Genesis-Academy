@@ -323,7 +323,7 @@ footer small { margin-left: auto; }
 .hex-review button { flex: none; border: 0; background: var(--red); color: #fff; padding: 11px 16px; cursor: pointer; font-size: 10px; }
 .casting-section { padding: 38px; background: var(--pine); color: #f7f2e8; }
 .casting-section .section-title > p { color: #b8c4bc; }
-.card-reading-layout { display: grid; grid-template-columns: .9fr .7fr 1.2fr; gap: 22px; align-items: stretch; }
+.card-reading-layout { display: grid; grid-template-columns: .75fr 1.25fr; gap: 22px; align-items: stretch; }
 .draw-ritual, .draw-reading { padding: 27px; border: 1px solid rgba(255,255,255,.13); }
 .draw-ritual { background: rgba(255,255,255,.06); }
 .draw-ritual h3, .draw-reading h3 { margin: 8px 0 18px; font-size: 21px; line-height: 1.45; font-weight: 500; }
@@ -346,7 +346,12 @@ footer small { margin-left: auto; }
 .hex-card.revealed strong { font-size: 28px; font-weight: 500; }
 .hex-card.revealed > span { margin-top: 9px; color: #707873; }
 .deck-count { margin-top: 27px; color: #aebbb3; font: 9px system-ui, sans-serif; letter-spacing: .1em; }
-.draw-reading { scroll-margin-top: 92px; background: var(--cream); color: var(--ink); }
+.three-cards { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.three-cards .hex-card { width: 100%; padding: 12px; box-shadow: 0 18px 35px rgba(0,0,0,.24); }
+.three-cards .hex-card.revealed > b { margin: 17px 0 5px; font-size: 55px; }
+.three-cards .hex-card.revealed strong { font-size: 21px; }
+.three-cards .hex-card.revealed > span { font-size: 9px; }
+.draw-reading { grid-column: 1 / -1; scroll-margin-top: 92px; background: var(--cream); color: var(--ink); }
 .draw-reading header { display: flex; align-items: center; gap: 15px; }
 .draw-reading header > span { font-size: 62px; }
 .draw-reading header small { color: var(--red); font: 9px system-ui, sans-serif; }
@@ -360,6 +365,11 @@ footer small { margin-left: auto; }
 .reading-original p { margin: 10px 0 0; color: #5f6862; font-size: 11px; line-height: 1.75; }
 .reading-prompts { display: grid; gap: 6px; margin-top: 10px; }
 .reading-prompts span { padding: 9px 11px; background: #e8eee9; color: #526158; font-size: 10px; }
+.three-readings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.three-readings > section { padding: 18px; border: 1px solid #ded7cc; background: rgba(255,255,255,.42); }
+.three-readings header > span { font-size: 40px; }
+.three-readings header h4 { margin: 4px 0 0; font-size: 17px; font-weight: 500; }
+.three-readings button { margin-top: 12px; min-height: 40px; border: 0; background: transparent; color: var(--red); cursor: pointer; font-size: 10px; }
 .draw-reading > button { margin-top: 18px; border: 0; border-bottom: 1px solid var(--red); background: transparent; color: var(--red); padding: 8px 0; cursor: pointer; font-size: 11px; }
 .draw-reading > ol { list-style: none; margin: 22px 0 0; padding: 0; }
 .draw-reading > ol li { display: grid; gap: 5px; padding: 16px 0; border-top: 1px solid #ded7cc; }
@@ -453,6 +463,7 @@ footer small { margin-left: auto; }
   .line-development article { min-height: 140px; }
   .card-reading-layout { grid-template-columns: 1fr; }
   .draw-reading { grid-column: auto; }
+  .three-readings { grid-template-columns: 1fr; }
   .glossary-grid { grid-template-columns: 1fr; }
   .quiz-list fieldset > div { grid-template-columns: 1fr; }
   .sources { padding: 26px 20px; }
@@ -598,6 +609,13 @@ footer small { margin-left: auto; }
   .draw-ritual textarea { font-size: 16px; }
   .deck-stage { min-height: 375px; }
   .hex-card { width: 210px; }
+  .three-cards { gap: 7px; }
+  .three-cards .hex-card { padding: 7px; border-radius: 8px; }
+  .three-cards .hex-card:before { inset: 5px; }
+  .three-cards .hex-card.revealed small { font-size: 7px; letter-spacing: .04em; }
+  .three-cards .hex-card.revealed > b { margin: 12px 0 3px; font-size: 38px; }
+  .three-cards .hex-card.revealed strong { font-size: 17px; }
+  .three-cards .hex-card.revealed > span { display: none; }
   .glossary-grid summary, .quiz-list label { min-height: 44px; }
   .quiz-list legend { line-height: 1.65; }
   .site-footer { padding-bottom: 12px; }

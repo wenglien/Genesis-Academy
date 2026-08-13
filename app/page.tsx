@@ -4,9 +4,14 @@ import { useEffect, useState } from "react";
 import { glossary, hexagrams, lessons, quizBank, trigrams } from "./content";
 import { classicalCases, integrationPaths, lessonDepth, pairStudies } from "./deep-content";
 import { hexagramDetails } from "./hexagram-details";
-import { drawCard, freshDeck, shuffleDeck } from "./card-deck.mjs";
+import { drawCards, freshDeck, shuffleDeck } from "./card-deck.mjs";
 
 const stages = [...new Set(lessons.map((lesson) => lesson.stage))];
+const spreadPositions = [
+  ["過去", "事情怎麼走到這裡"],
+  ["現在", "此刻最需要看清的重點"],
+  ["下一步", "接下來可以採取的方向"],
+];
 
 export default function Home() {
   const [query, setQuery] = useState("");
@@ -19,7 +24,7 @@ export default function Home() {
   const [question, setQuestion] = useState("");
   const [deck, setDeck] = useState<number[]>(() => freshDeck());
   const [deckReady, setDeckReady] = useState(false);
-  const [drawnNumber, setDrawnNumber] = useState<number | null>(null);
+  const [drawnNumbers, setDrawnNumbers] = useState<number[]>([]);
   const [quizGroup, setQuizGroup] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -48,8 +53,7 @@ export default function Home() {
   const visibleGlossary = glossary.filter(([term, meaning]) => !keyword || `${term}${meaning}`.includes(keyword));
   const quizQuestions = quizBank.slice(quizGroup * 5, quizGroup * 5 + 5);
   const quizScore = quizQuestions.reduce((total, item, index) => total + (answers[index] === item.answer ? 1 : 0), 0);
-  const drawnHexagram = drawnNumber ? hexagrams[drawnNumber - 1] : null;
-  const drawnDetail = drawnNumber ? hexagramDetails[drawnNumber - 1] : null;
+  const drawnHexagrams = drawnNumbers.map((number) => hexagrams[number - 1]);
 
   function go(id: string) {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -74,15 +78,15 @@ export default function Home() {
 
   function prepareDeck() {
     setDeck(shuffleDeck(freshDeck()));
-    setDrawnNumber(null);
+    setDrawnNumbers([]);
     setDeckReady(true);
   }
 
-  function drawHexagramCard() {
-    const [card, remaining] = drawCard(deck);
-    if (!card) return;
+  function drawHexagramCards() {
+    const [cards, remaining] = drawCards(deck, 3);
+    if (cards.length < 3) return;
     setDeck(remaining);
-    setDrawnNumber(card);
+    setDrawnNumbers(cards);
     setDeckReady(false);
     requestAnimationFrame(() => go("card-result"));
   }
@@ -184,15 +188,15 @@ export default function Home() {
             <div className="section-title"><div><p className="section-kicker light">64 張 · 一卦一牌</p><h2>六十四卦牌占習</h2></div><p>這是現代學習式抽牌介面，用來開啟反思；並非《周易》本經所載筮法，也不替你做重大決定。</p></div>
             <div className="card-reading-layout">
               <div className="draw-ritual">
-                <p className="section-kicker light">第一步 · 定問</p><h3>把注意力放回一個問題</h3><label htmlFor="reading-question">我想理解的是</label><textarea id="reading-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="例如：面對這份新工作，我最需要留意什麼？" rows={4} /><ol><li>一次只問一件事</li><li>聚焦自己的選擇與條件</li><li>避免反覆抽到滿意答案</li></ol><button className="primary-button" onClick={prepareDeck}>{drawnNumber ? "收牌並重新洗牌" : deckReady ? "重新洗牌" : "開始洗牌"}<span>↻</span></button>
+                <p className="section-kicker light">第一步 · 定問</p><h3>把注意力放回一個問題</h3><label htmlFor="reading-question">我想理解的是</label><textarea id="reading-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="例如：面對這份新工作，我最需要留意什麼？" rows={4} /><ol><li>一次只問一件事</li><li>聚焦自己的選擇與條件</li><li>避免反覆抽到滿意答案</li></ol><button className="primary-button" onClick={prepareDeck}>{drawnNumbers.length ? "收牌並重新洗牌" : deckReady ? "重新洗牌" : "開始洗牌"}<span>↻</span></button>
               </div>
               <div className="deck-stage" aria-live="polite">
-                <p className="section-kicker light">第二步 · 抽牌</p>
-                <button className={`hex-card ${drawnHexagram ? "revealed" : ""}`} onClick={drawnHexagram ? () => openHexagram(drawnHexagram.number) : drawHexagramCard} disabled={!drawnHexagram && !deckReady} aria-label={drawnHexagram ? `查看${drawnHexagram.name}卦完整解讀` : deckReady ? "從六十四卦牌抽一張" : "請先洗牌"}>{drawnHexagram ? <><small>第 {drawnHexagram.number} 卦</small><b>{drawnHexagram.symbol}</b><strong>{drawnHexagram.name}</strong><span>{drawnHexagram.upper}上 · {drawnHexagram.lower}下</span></> : <><i aria-hidden="true">易</i><b>䷀</b><span>{deckReady ? "輕觸抽一張" : "等待洗牌"}</span></>}</button>
+                <p className="section-kicker light">第二步 · 抽三張</p>
+                {drawnHexagrams.length ? <div className="three-cards">{drawnHexagrams.map((item, index) => <button className="hex-card revealed" onClick={() => openHexagram(item.number)} aria-label={`查看${item.name}卦完整解讀`} key={item.number}><small>{spreadPositions[index][0]} · 第 {item.number} 卦</small><b>{item.symbol}</b><strong>{item.name}</strong><span>{item.upper}上 · {item.lower}下</span></button>)}</div> : <button className="hex-card" onClick={drawHexagramCards} disabled={!deckReady} aria-label={deckReady ? "從六十四卦牌抽三張" : "請先洗牌"}><i aria-hidden="true">易</i><b>䷀</b><span>{deckReady ? "輕觸抽三張" : "等待洗牌"}</span></button>}
                 <small className="deck-count">牌庫 {deck.length} 張 · 每輪不重複</small>
               </div>
               <article className="draw-reading" id="card-result">
-                {drawnHexagram && drawnDetail ? <><p className="section-kicker">第三步 · 解牌</p><header><span>{drawnHexagram.symbol}</span><div><small>你抽到第 {drawnHexagram.number} 卦</small><h3>{drawnHexagram.name} · {drawnHexagram.theme}</h3></div></header>{question && <blockquote>「{question}」</blockquote>}<div className="reading-block"><b>先用白話說</b><p>{drawnHexagram.summary}</p></div><div className="reading-block"><b>這張牌想提醒你</b><p>{drawnDetail.application}</p></div><div className="reading-block"><b>先不要掉進這個誤區</b><p>{drawnDetail.misreading.replace(/^誤讀：/, "")}</p></div><details className="reading-original"><summary>想看原典卦辭</summary><p>{drawnDetail.judgment}</p></details><div className="reading-prompts"><span>我現在最卡的是哪一點？</span><span>有哪些條件其實已經具備？</span><span>今天可以先做哪一小步？</span></div><button onClick={() => openHexagram(drawnHexagram.number)}>閱讀完整卦頁 →</button></> : <><p className="section-kicker">閱讀原則</p><h3>牌不替你決定，它幫你換一個角度看</h3><ol><li><b>先看情境</b><span>把卦義放回你的問題，不急著判吉凶。</span></li><li><b>再看條件</b><span>分辨資源、界線、時機與盲點。</span></li><li><b>形成行動</b><span>寫下一個可觀察、可回顧的小步驟。</span></li></ol></>}
+                {drawnHexagrams.length === 3 ? <><p className="section-kicker">第三步 · 三張合看</p><h3>過去、現在與下一步</h3>{question && <blockquote>「{question}」</blockquote>}<div className="three-readings">{drawnHexagrams.map((item, index) => { const detail = hexagramDetails[item.number - 1]; return <section key={item.number}><header><span>{item.symbol}</span><div><small>{spreadPositions[index][0]} · {spreadPositions[index][1]}</small><h4>{item.name} · {item.theme}</h4></div></header><div className="reading-block"><b>先用白話說</b><p>{item.summary}</p></div><div className="reading-block"><b>這張牌的提醒</b><p>{detail.application}</p></div><button onClick={() => openHexagram(item.number)}>閱讀完整卦頁 →</button></section>; })}</div><div className="reading-prompts"><span>過去留下了什麼影響？</span><span>現在最需要看清什麼？</span><span>今天可以先做哪一小步？</span></div></> : <><p className="section-kicker">三張牌陣</p><h3>過去、現在與下一步</h3><ol><li><b>第一張 · 過去</b><span>看看事情怎麼走到這裡。</span></li><li><b>第二張 · 現在</b><span>看清此刻真正的核心。</span></li><li><b>第三張 · 下一步</b><span>找到接下來可採取的方向。</span></li></ol></>}
               </article>
             </div>
           </section>

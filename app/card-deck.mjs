@@ -9,4 +9,4 @@ export function shuffleDeck(cards, random = () => crypto.getRandomValues(new Uin
   return deck;
 }
 
-export const drawCard = (cards) => [cards[0] ?? null, cards.slice(1)];
+export const drawCards = (cards, count) => [cards.slice(0, count), cards.slice(count)];
