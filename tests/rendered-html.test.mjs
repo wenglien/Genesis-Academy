@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { drawCard, freshDeck, shuffleDeck } from "../app/card-deck.mjs";
 
 async function render() {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -21,7 +22,8 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /實務運用/);
   assert.match(html, /手機導覽/);
   assert.match(html, /關閉卦象解讀/);
-  assert.match(html, /三錢起卦/);
+  assert.match(html, /六十四卦牌占習/);
+  assert.match(html, /現代學習式抽牌介面/);
   assert.match(html, /綜合測驗/);
   assert.match(html, /四條知識主線/);
   assert.match(html, /原典錨點/);
@@ -29,10 +31,19 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /完整案例/);
   assert.match(html, /精熟檢核/);
   assert.match(html, /三十二組卦對/);
-  assert.match(html, /多動爻沒有唯一通行規則/);
   assert.match(html, /觀之否/);
   assert.match(html, /艮之隨/);
   assert.doesNotMatch(html, /codex-preview|Building your site|react-loading-skeleton/);
+});
+
+test("shuffles one complete 64-card deck and draws without replacement", () => {
+  const shuffled = shuffleDeck(freshDeck(), () => 0);
+  assert.equal(shuffled.length, 64);
+  assert.equal(new Set(shuffled).size, 64);
+  const [card, remaining] = drawCard(shuffled);
+  assert.equal(typeof card, "number");
+  assert.equal(remaining.length, 63);
+  assert.ok(!remaining.includes(card));
 });
 
 test("keeps mobile navigation touch-friendly and safe-area aware", async () => {

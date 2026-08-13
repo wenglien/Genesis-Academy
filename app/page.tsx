@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { glossary, hexagrams, lessons, quizBank, trigrams } from "./content";
-import { classicalCases, integrationPaths, lessonDepth, movingLineMethods, pairStudies } from "./deep-content";
+import { classicalCases, integrationPaths, lessonDepth, pairStudies } from "./deep-content";
 import { hexagramDetails } from "./hexagram-details";
+import { drawCard, freshDeck, shuffleDeck } from "./card-deck.mjs";
 
 const stages = [...new Set(lessons.map((lesson) => lesson.stage))];
 
@@ -15,8 +16,10 @@ export default function Home() {
   const [trigramName, setTrigramName] = useState("坎");
   const [hexagramNumber, setHexagramNumber] = useState(1);
   const [mobileHexOpen, setMobileHexOpen] = useState(false);
-  const [lines, setLines] = useState<number[]>([]);
-  const [movingMethod, setMovingMethod] = useState(0);
+  const [question, setQuestion] = useState("");
+  const [deck, setDeck] = useState<number[]>(() => freshDeck());
+  const [deckReady, setDeckReady] = useState(false);
+  const [drawnNumber, setDrawnNumber] = useState<number | null>(null);
   const [quizGroup, setQuizGroup] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -45,21 +48,8 @@ export default function Home() {
   const visibleGlossary = glossary.filter(([term, meaning]) => !keyword || `${term}${meaning}`.includes(keyword));
   const quizQuestions = quizBank.slice(quizGroup * 5, quizGroup * 5 + 5);
   const quizScore = quizQuestions.reduce((total, item, index) => total + (answers[index] === item.answer ? 1 : 0), 0);
-
-  const castResult = useMemo(() => {
-    if (lines.length !== 6) return null;
-    const bit = (value: number) => value === 7 || value === 9 ? "1" : "0";
-    const changedBit = (value: number) => value === 6 ? "1" : value === 9 ? "0" : bit(value);
-    const lower = trigrams.find((item) => item.code === lines.slice(0, 3).map(bit).join(""));
-    const upper = trigrams.find((item) => item.code === lines.slice(3, 6).map(bit).join(""));
-    const changedLower = trigrams.find((item) => item.code === lines.slice(0, 3).map(changedBit).join(""));
-    const changedUpper = trigrams.find((item) => item.code === lines.slice(3, 6).map(changedBit).join(""));
-    return {
-      base: hexagrams.find((item) => item.lower === lower?.name && item.upper === upper?.name),
-      changed: hexagrams.find((item) => item.lower === changedLower?.name && item.upper === changedUpper?.name),
-      moving: lines.map((value, index) => value === 6 || value === 9 ? index + 1 : 0).filter(Boolean),
-    };
-  }, [lines]);
+  const drawnHexagram = drawnNumber ? hexagrams[drawnNumber - 1] : null;
+  const drawnDetail = drawnNumber ? hexagramDetails[drawnNumber - 1] : null;
 
   function go(id: string) {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -82,10 +72,19 @@ export default function Home() {
     localStorage.setItem("taiyi-completed", JSON.stringify(next));
   }
 
-  function castLine() {
-    if (lines.length >= 6) return;
-    const coins = crypto.getRandomValues(new Uint8Array(3));
-    setLines((previous) => [...previous, [...coins].reduce((sum, coin) => sum + (coin % 2 ? 3 : 2), 0)]);
+  function prepareDeck() {
+    setDeck(shuffleDeck(freshDeck()));
+    setDrawnNumber(null);
+    setDeckReady(true);
+  }
+
+  function drawHexagramCard() {
+    const [card, remaining] = drawCard(deck);
+    if (!card) return;
+    setDeck(remaining);
+    setDrawnNumber(card);
+    setDeckReady(false);
+    requestAnimationFrame(() => go("card-result"));
   }
 
   function nextQuizGroup() {
@@ -102,7 +101,7 @@ export default function Home() {
           <button className="nav-item active" onClick={() => go("home")}><span>⌂</span>學習首頁</button>
           <button className="nav-item" onClick={() => go("courses")}><span>冊</span>完整課程</button>
           <button className="nav-item" onClick={() => go("hexagrams")}><span>䷀</span>六十四卦</button>
-          <button className="nav-item" onClick={() => go("casting")}><span>◎</span>起卦實作</button>
+          <button className="nav-item" onClick={() => go("casting")}><span>◎</span>六十四卦牌</button>
           <button className="nav-item" onClick={() => go("glossary")}><span>字</span>術語庫</button>
           <button className="nav-item" onClick={() => go("quiz")}><span>✓</span>綜合測驗</button>
         </nav>
@@ -119,7 +118,7 @@ export default function Home() {
 
         <div className="page-body">
           <section className="welcome">
-            <div><p className="eyebrow">從經典到實修 · 完整自學版</p><h1>從一陰一陽，<em>讀懂變化之理</em></h1><p className="lead">先建立文本與符號基礎，再學八卦、讀六十四卦，最後完成起卦、解卦與生活決策札記。</p></div>
+            <div><p className="eyebrow">從經典到實修 · 完整自學版</p><h1>從一陰一陽，<em>讀懂變化之理</em></h1><p className="lead">先建立文本與符號基礎，再學八卦、讀六十四卦，最後以一副 64 張卦牌練習提問、抽牌與生活反思。</p></div>
             <div className="daily-mark" aria-label="今日一字：易"><span>今日一字</span><b>易</b></div>
           </section>
 
@@ -185,13 +184,20 @@ export default function Home() {
           </section>
 
           <section className="section-block casting-section" id="casting">
-            <div className="section-title"><div><p className="section-kicker light">實務演練</p><h2>三錢起卦</h2></div><p>模擬結果只供學習記爻與解讀流程，不替你做重大決定。</p></div>
-            <div className="casting-layout">
-              <div className="cast-controls"><span>第 {Math.min(lines.length + 1, 6)} 爻 · 由下往上</span><h3>{lines.length < 6 ? "靜心後，擲出下一爻" : "六爻已成，開始讀卦"}</h3><p>三枚錢每面分別記 2 或 3：六老陰、七少陽、八少陰、九老陽。</p><button className="primary-button" onClick={castLine} disabled={lines.length === 6}>擲第 {lines.length + 1} 爻 <span>◎</span></button><button className="text-button" onClick={() => setLines([])}>重新起卦</button></div>
-              <div className="line-stack" aria-label="起卦結果">{[...lines].reverse().map((value, reverseIndex) => { const moving = value === 6 || value === 9; const yang = value === 7 || value === 9; return <div className="cast-line" key={`${reverseIndex}-${value}`}><span>{lines.length - reverseIndex}</span><i className={yang ? "yang" : "yin"}>{yang ? <b /> : <><b /><b /></>}</i><em>{value} · {moving ? "動" : "靜"}</em></div>; })}{Array.from({ length: 6 - lines.length }).map((_, index) => <div className="cast-line placeholder" key={index}><span>·</span><i /><em>待擲</em></div>)}</div>
-              <div className="cast-result">{castResult?.base ? <><p className="section-kicker">本卦</p><div className="result-name"><span>{castResult.base.symbol}</span><div><small>第 {castResult.base.number} 卦</small><h3>{castResult.base.name}</h3></div></div><p>{castResult.base.summary}</p><hr /><b>動爻</b><p>{castResult.moving.length ? `第 ${castResult.moving.join("、")} 爻` : "無動爻，聚焦本卦整體。"}</p>{castResult.changed && castResult.moving.length > 0 && <><b>之卦 · {castResult.changed.name}</b><p>{castResult.changed.summary}</p></>}<button onClick={() => { setHexagramNumber(castResult.base!.number); go("hexagrams"); }}>到卦庫研讀 →</button></> : <><p className="section-kicker">七步解卦</p><ol><li>寫清問題與時間範圍</li><li>確認上下卦與卦名</li><li>先讀本卦整體情境</li><li>辨認動爻與爻位</li><li>比較之卦的條件變化</li><li>列出證據、資源與風險</li><li>形成一個可回顧的小步驟</li></ol></>}</div>
+            <div className="section-title"><div><p className="section-kicker light">64 張 · 一卦一牌</p><h2>六十四卦牌占習</h2></div><p>這是現代學習式抽牌介面，用來開啟反思；並非《周易》本經所載筮法，也不替你做重大決定。</p></div>
+            <div className="card-reading-layout">
+              <div className="draw-ritual">
+                <p className="section-kicker light">第一步 · 定問</p><h3>把注意力放回一個問題</h3><label htmlFor="reading-question">我想理解的是</label><textarea id="reading-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="例如：面對這份新工作，我最需要留意什麼？" rows={4} /><ol><li>一次只問一件事</li><li>聚焦自己的選擇與條件</li><li>避免反覆抽到滿意答案</li></ol><button className="primary-button" onClick={prepareDeck}>{drawnNumber ? "收牌並重新洗牌" : deckReady ? "重新洗牌" : "開始洗牌"}<span>↻</span></button>
+              </div>
+              <div className="deck-stage" aria-live="polite">
+                <p className="section-kicker light">第二步 · 抽牌</p>
+                <button className={`hex-card ${drawnHexagram ? "revealed" : ""}`} onClick={drawnHexagram ? () => openHexagram(drawnHexagram.number) : drawHexagramCard} disabled={!drawnHexagram && !deckReady} aria-label={drawnHexagram ? `查看${drawnHexagram.name}卦完整解讀` : deckReady ? "從六十四卦牌抽一張" : "請先洗牌"}>{drawnHexagram ? <><small>第 {drawnHexagram.number} 卦</small><b>{drawnHexagram.symbol}</b><strong>{drawnHexagram.name}</strong><span>{drawnHexagram.upper}上 · {drawnHexagram.lower}下</span></> : <><i aria-hidden="true">易</i><b>䷀</b><span>{deckReady ? "輕觸抽一張" : "等待洗牌"}</span></>}</button>
+                <small className="deck-count">牌庫 {deck.length} 張 · 每輪不重複</small>
+              </div>
+              <article className="draw-reading" id="card-result">
+                {drawnHexagram && drawnDetail ? <><p className="section-kicker">第三步 · 解牌</p><header><span>{drawnHexagram.symbol}</span><div><small>你抽到第 {drawnHexagram.number} 卦</small><h3>{drawnHexagram.name} · {drawnHexagram.theme}</h3></div></header>{question && <blockquote>「{question}」</blockquote>}<div className="reading-block"><b>卦辭</b><p>{drawnDetail.judgment}</p></div><div className="reading-block"><b>此刻的核心課題</b><p>{drawnDetail.core}</p></div><div className="reading-block"><b>先做的一步</b><p>{drawnDetail.application}</p></div><div className="reading-prompts"><span>我正處在哪個階段？</span><span>哪些條件尚未具備？</span><span>今天可驗證哪一步？</span></div><button onClick={() => openHexagram(drawnHexagram.number)}>閱讀完整卦頁 →</button></> : <><p className="section-kicker">閱讀原則</p><h3>牌不替你決定，它幫你換一個角度看</h3><ol><li><b>先看情境</b><span>把卦義放回你的問題，不急著判吉凶。</span></li><li><b>再看條件</b><span>分辨資源、界線、時機與盲點。</span></li><li><b>形成行動</b><span>寫下一個可觀察、可回顧的小步驟。</span></li></ol></>}
+              </article>
             </div>
-            <div className="method-chooser"><div><p className="section-kicker light">傳承選擇器</p><h3>多動爻沒有唯一通行規則</h3><p>先保留完整原始結果，再選一種閱讀傳承；系統不替任何一家宣稱唯一正統。</p></div><nav>{movingLineMethods.map((method, index) => <button className={movingMethod === index ? "selected" : ""} onClick={() => setMovingMethod(index)} key={method.name}>{method.name}</button>)}</nav><article><h4>{movingLineMethods[movingMethod].name}</h4><p>{movingLineMethods[movingMethod].rule}</p><small>{movingLineMethods[movingMethod].note}</small></article></div>
           </section>
 
           <section className="section-block classical-section" id="classical-cases">
@@ -211,12 +217,12 @@ export default function Home() {
             <div className="quiz-footer">{submitted ? <p className="score-message"><b>{quizScore} / 5</b>{quizScore === 5 ? "本組全對，可以進入下一組。" : "看完解說，再換一組練習。"}</p> : <p>五題皆作答後即可核對答案。</p>}<button className="primary-button" disabled={Object.keys(answers).length < 5} onClick={() => setSubmitted(true)}>核對答案</button></div>
           </section>
 
-          <section className="sources"><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>深度教材以通行本《周易》經傳為核心，每課直接連到原典；白話、推導與案例均明確作為教學詮釋，不冒充唯一古義。先後天圖式、五行配卦與三錢法標示為後世常用系統；互體與多動爻取法保留注家、傳承差異。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>
+          <section className="sources"><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>深度教材以通行本《周易》經傳為核心，每課直接連到原典；白話、推導與案例均明確作為教學詮釋，不冒充唯一古義。六十四卦牌屬本 App 的現代學習介面，不宣稱為本經筮法；抽牌結果只作反思提示。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>
 
           <footer className="site-footer"><span>太易學堂</span><p>以經典為本，以生活為用。</p><small>文化與哲理學習內容；醫療、法律、財務及安全事項請諮詢合格專業人士。</small></footer>
         </div>
 
-        <nav className="mobile-nav" aria-label="手機導覽"><button onClick={() => go("home")}><span>⌂</span>首頁</button><button onClick={() => go("courses")}><span>冊</span>課程</button><button onClick={() => go("hexagrams")}><span>䷀</span>卦庫</button><button onClick={() => go("casting")}><span>◎</span>起卦</button><button onClick={() => go("quiz")}><span>✓</span>測驗</button></nav>
+        <nav className="mobile-nav" aria-label="手機導覽"><button onClick={() => go("home")}><span>⌂</span>首頁</button><button onClick={() => go("courses")}><span>冊</span>課程</button><button onClick={() => go("hexagrams")}><span>䷀</span>卦庫</button><button onClick={() => go("casting")}><span>◎</span>抽牌</button><button onClick={() => go("quiz")}><span>✓</span>測驗</button></nav>
       </section>
     </main>
   );
