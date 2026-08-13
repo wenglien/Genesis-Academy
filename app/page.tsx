@@ -14,6 +14,7 @@ export default function Home() {
   const [completed, setCompleted] = useState<number[]>([]);
   const [trigramName, setTrigramName] = useState("坎");
   const [hexagramNumber, setHexagramNumber] = useState(1);
+  const [mobileHexOpen, setMobileHexOpen] = useState(false);
   const [lines, setLines] = useState<number[]>([]);
   const [movingMethod, setMovingMethod] = useState(0);
   const [quizGroup, setQuizGroup] = useState(0);
@@ -24,6 +25,14 @@ export default function Home() {
     const saved = localStorage.getItem("taiyi-completed");
     if (saved) setCompleted(JSON.parse(saved));
   }, []);
+
+  useEffect(() => {
+    if (!mobileHexOpen) return;
+    document.getElementById("hexagram-detail")?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => event.key === "Escape" && setMobileHexOpen(false);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [mobileHexOpen]);
 
   const currentLesson = lessons.find((lesson) => lesson.id === lessonId) ?? lessons[0];
   const currentDepth = lessonDepth[currentLesson.id];
@@ -63,7 +72,8 @@ export default function Home() {
 
   function openHexagram(number: number) {
     setHexagramNumber(number);
-    requestAnimationFrame(() => go("hexagram-detail"));
+    if (window.matchMedia("(max-width: 720px)").matches) setMobileHexOpen(true);
+    else requestAnimationFrame(() => go("hexagram-detail"));
   }
 
   function finishLesson(id: number) {
@@ -162,7 +172,8 @@ export default function Home() {
               <div className="hexagram-grid">{visibleHexagrams.map((item) => <button className={hexagramNumber === item.number ? "selected" : ""} onClick={() => openHexagram(item.number)} aria-pressed={hexagramNumber === item.number} key={item.number}><small>{String(item.number).padStart(2, "0")}</small><b>{item.symbol}</b><span>{item.name}</span></button>)}</div>
               <aside className="hexagram-sheet"><div className="hex-top"><span>{currentHexagram.symbol}</span><div><small>第 {currentHexagram.number} 卦</small><h3>{currentHexagram.name}</h3><p>{currentHexagram.theme}</p></div></div><dl><div><dt>上卦</dt><dd>{trigrams.find((item) => item.name === currentHexagram.upper)?.symbol} {currentHexagram.upper}</dd></div><div><dt>下卦</dt><dd>{trigrams.find((item) => item.name === currentHexagram.lower)?.symbol} {currentHexagram.lower}</dd></div><div><dt>卦對</dt><dd>{currentHexagramDetail.pair}</dd></div><div><dt>主題</dt><dd>{currentHexagram.theme}</dd></div></dl><div className="plain-reading"><b>一句掌握</b><p>{currentHexagram.summary}</p></div><div className="hex-jump"><button onClick={() => setHexagramNumber(Math.max(1, currentHexagram.number - 1))} disabled={currentHexagram.number === 1}>← 前一卦</button><button onClick={() => setHexagramNumber(Math.min(64, currentHexagram.number + 1))} disabled={currentHexagram.number === 64}>後一卦 →</button></div></aside>
             </div>
-            <article className="hexagram-detail" id="hexagram-detail" aria-live="polite">
+            <article className={`hexagram-detail ${mobileHexOpen ? "mobile-open" : ""}`} id="hexagram-detail" role={mobileHexOpen ? "dialog" : undefined} aria-modal={mobileHexOpen || undefined} aria-label={`${currentHexagram.name}卦解讀`} aria-live="polite" tabIndex={mobileHexOpen ? -1 : undefined}>
+              <nav className="mobile-modal-actions" aria-label="卦象閱讀控制"><button onClick={() => setHexagramNumber(Math.max(1, currentHexagram.number - 1))} disabled={currentHexagram.number === 1}>← 上一卦</button><button onClick={() => setMobileHexOpen(false)} aria-label="關閉卦象解讀">關閉</button><button onClick={() => setHexagramNumber(Math.min(64, currentHexagram.number + 1))} disabled={currentHexagram.number === 64}>下一卦 →</button></nav>
               <header><div><p className="section-kicker">第 {currentHexagram.number} 卦 · {currentHexagram.upper}上{currentHexagram.lower}下</p><h3><span>{currentHexagram.symbol}</span>{currentHexagram.name}卦</h3><p>{currentHexagramDetail.structure}</p></div><a href={currentHexagramDetail.url} target="_blank" rel="noreferrer">查看原典全文 ↗</a></header>
               <div className="hex-classics"><blockquote><span>本經 · 卦辭</span><p>「{currentHexagramDetail.judgment}」</p><footer>{currentHexagramDetail.judgmentReading}</footer></blockquote><blockquote><span>易傳 · 大象</span><p>「{currentHexagramDetail.image}」</p><footer>{currentHexagramDetail.imageReading}</footer></blockquote></div>
               <section className="hex-core"><div><p className="section-kicker">結構推導</p><h4>上下卦如何形成此卦</h4><p>{currentHexagramDetail.structureReading}</p></div><div><p className="section-kicker">時義核心</p><h4>這一卦真正處理什麼</h4><p>{currentHexagramDetail.core}</p></div></section>

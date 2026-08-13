@@ -20,6 +20,7 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /六爻發展主線/);
   assert.match(html, /實務運用/);
   assert.match(html, /手機導覽/);
+  assert.match(html, /關閉卦象解讀/);
   assert.match(html, /三錢起卦/);
   assert.match(html, /綜合測驗/);
   assert.match(html, /四條知識主線/);
@@ -39,4 +40,5 @@ test("keeps mobile navigation touch-friendly and safe-area aware", async () => {
   assert.match(css, /bottom: max\(10px, env\(safe-area-inset-bottom\)\)/);
   assert.match(css, /\.mobile-nav button \{ flex: 1;[^}]*min-height: 48px/);
   assert.match(css, /\.line-development > div \{ grid-template-columns: 1fr; \}/);
+  assert.match(css, /\.hexagram-detail\.mobile-open \{ display: block; position: fixed;[^}]*max-height: 88dvh/);
 });

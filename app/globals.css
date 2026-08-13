@@ -274,6 +274,7 @@ footer small { margin-left: auto; }
 .hex-jump button { border: 1px solid rgba(255,255,255,.2); background: transparent; color: #f5f0e6; padding: 10px; cursor: pointer; font-size: 10px; }
 .hex-jump button:disabled { opacity: .25; cursor: default; }
 .hexagram-detail { margin-top: 28px; border: 1px solid var(--line); background: var(--cream); }
+.mobile-modal-actions { display: none; }
 .hexagram-detail > header { padding: 31px 35px; display: flex; justify-content: space-between; gap: 25px; align-items: center; border-bottom: 1px solid var(--line); }
 .hexagram-detail > header h3 { margin: 8px 0; font-size: 29px; font-weight: 500; }
 .hexagram-detail > header h3 span { margin-right: 14px; font-size: 39px; }
@@ -555,7 +556,14 @@ footer small { margin-left: auto; }
   .hexagram-sheet { min-height: 0; padding: 25px 20px; }
   .hex-top > span { font-size: 60px; }
   .hex-jump button { min-height: 44px; }
-  .hexagram-detail { scroll-margin-top: 78px; }
+  .hexagram-detail { display: none; }
+  .hexagram-detail.mobile-open { display: block; position: fixed; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); max-height: 88dvh; margin: 0; z-index: 60; overflow-y: auto; overscroll-behavior: contain; border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  body:has(.hexagram-detail.mobile-open) { overflow: hidden; }
+  body:has(.hexagram-detail.mobile-open)::before { content: ""; position: fixed; inset: 0; z-index: 50; background: rgba(10,17,14,.62); backdrop-filter: blur(3px); }
+  .mobile-modal-actions { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; background: rgba(23,35,31,.97); color: #f5f0e6; }
+  .mobile-modal-actions button { min-height: 48px; padding: 0 14px; border: 0; background: transparent; color: inherit; font-size: 11px; cursor: pointer; }
+  .mobile-modal-actions button:nth-child(2) { border-inline: 1px solid rgba(255,255,255,.12); color: #e3a58d; }
+  .mobile-modal-actions button:disabled { opacity: .28; }
   .hexagram-detail > header, .hex-classics blockquote, .hex-core > div, .line-development, .use-card, .warning-card, .hex-review { padding: 24px 20px; }
   .hexagram-detail > header h3 { font-size: 25px; }
   .hexagram-detail > header h3 span { font-size: 34px; }
