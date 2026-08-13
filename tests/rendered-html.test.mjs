@@ -18,11 +18,14 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /不只知道名詞，還要會推導/);
   assert.match(html, /六十四卦全庫/);
   assert.match(html, /本經 · 卦辭/);
-  assert.match(html, /六爻發展主線/);
-  assert.match(html, /實務運用/);
+  assert.match(html, /30 秒看懂這一卦/);
+  assert.match(html, /想深入再看：卦辭、結構與六爻/);
+  assert.match(html, /六個階段 · 由下往上/);
+  assert.match(html, /現在先做什麼？/);
   assert.match(html, /手機導覽/);
   assert.match(html, /關閉卦象解讀/);
   assert.match(html, /六十四卦牌占習/);
+  assert.match(html, /先用生活語言掌握處境與下一步/);
   assert.match(html, /現代學習式抽牌介面/);
   assert.match(html, /綜合測驗/);
   assert.match(html, /四條知識主線/);

@@ -142,11 +142,11 @@ export const hexagramDetails = raw.split("\n").filter(Boolean).map((line, index)
   return {
     url: `https://ctext.org/book-of-changes/${slug}/zh`,
     structure, judgment, image, lines, pair, application, misreading,
-    judgmentReading: `卦辭先界定全局及其條件。此卦宜讀成：「${application}」；吉、凶、亨、利都要連同前後限制語理解。`,
-    imageReading: `《大象》把自然結構轉成修養原則，落點是「${imageAction}」。這是傳文的行動提示，不是自然現象的吉凶預報。`,
-    structureReading: `下卦${current.lower}以「${trigramActions[current.lower]}」為內在起點，上卦${current.upper}再以「${trigramActions[current.upper]}」形成外在條件。兩者合看，才能理解「${current.summary}」如何展開。`,
-    core: `${application} 六爻再把主題由初始、承擔、轉折、近君、主位一路推到極處，不能只摘一句吉凶。`,
-    actions: [`圈出卦辭中的限制語，先判斷自己正處在哪個階段。`, application, `再以卦對「${pair}」檢查被忽略的反面。`],
+    judgmentReading: `先別急著只看吉或凶。這段話真正提醒你的是：${application}。`,
+    imageReading: `把這幅景象放回日常生活，可以理解成：「${imageAction}」；它是在提示行動方向，不是在預告命運。`,
+    structureReading: `可以把下卦${current.lower}看成事情裡面的動力「${trigramActions[current.lower]}」，上卦${current.upper}則像外在環境「${trigramActions[current.upper]}」。內外放在一起，就會形成「${current.summary}」這種處境。`,
+    core: `這一卦不是直接回答你會不會成功，而是提醒你：${application}`,
+    actions: [`先用一句話說清楚，你現在遇到的「${current.theme}」情境是什麼。`, application, `如果還不確定，就從今天能觀察、能回顧的一小步開始。`],
     pairReading: pair.includes("：") ? pair.split("：").at(-1)! : pair,
   };
 });

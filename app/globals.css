@@ -280,6 +280,18 @@ footer small { margin-left: auto; }
 .hexagram-detail > header h3 span { margin-right: 14px; font-size: 39px; }
 .hexagram-detail > header p:last-child { margin: 0; color: #68716b; font-size: 12px; line-height: 1.7; }
 .hexagram-detail > header a { flex: none; color: var(--red); font-size: 10px; }
+.plain-guide { padding: 32px 35px; background: #e7ede8; border-bottom: 1px solid #ccd7ce; }
+.plain-guide > div:first-child { max-width: 760px; }
+.plain-guide h4 { margin: 7px 0 10px; font-size: 24px; }
+.plain-guide > div:first-child > p:last-child { margin: 0; color: #45534b; font-size: 17px; line-height: 1.8; }
+.plain-guide-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 24px; }
+.plain-guide-grid article { padding: 18px; background: rgba(255,255,255,.58); border: 1px solid #d0dbd2; }
+.plain-guide-grid b { color: var(--red); font-size: 10px; }
+.plain-guide-grid p { margin: 8px 0 0; color: #59675f; font-size: 11px; line-height: 1.75; }
+.hex-more > summary { min-height: 58px; padding: 0 35px; list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; background: #f0e9dc; color: #5d6761; font-size: 12px; }
+.hex-more > summary::-webkit-details-marker { display: none; }
+.hex-more > summary b { color: var(--red); font: 20px system-ui, sans-serif; transition: transform .2s ease; }
+.hex-more[open] > summary b { transform: rotate(45deg); }
 .hex-classics, .hex-core, .hex-application { display: grid; grid-template-columns: repeat(2, 1fr); }
 .hex-classics blockquote { margin: 0; padding: 30px 35px; border-right: 1px solid var(--line); }
 .hex-classics blockquote > span { color: var(--red); font: 9px system-ui, sans-serif; letter-spacing: .12em; }
@@ -343,6 +355,9 @@ footer small { margin-left: auto; }
 .reading-block { padding: 14px 0; border-top: 1px solid #dfd8cd; }
 .reading-block b { color: var(--red); font-size: 10px; }
 .reading-block p { margin: 7px 0 0; color: #616a64; font-size: 11px; line-height: 1.75; }
+.reading-original { margin: 8px 0 14px; padding: 12px 14px; background: #eee7db; }
+.reading-original summary { cursor: pointer; color: var(--red); font-size: 10px; }
+.reading-original p { margin: 10px 0 0; color: #5f6862; font-size: 11px; line-height: 1.75; }
 .reading-prompts { display: grid; gap: 6px; margin-top: 10px; }
 .reading-prompts span { padding: 9px 11px; background: #e8eee9; color: #526158; font-size: 10px; }
 .draw-reading > button { margin-top: 18px; border: 0; border-bottom: 1px solid var(--red); background: transparent; color: var(--red); padding: 8px 0; cursor: pointer; font-size: 11px; }
@@ -433,7 +448,7 @@ footer small { margin-left: auto; }
   .hexagram-grid { grid-template-columns: repeat(4, 1fr); }
   .hexagram-grid button { min-height: 84px; }
   .hexagram-detail > header, .hex-review { align-items: flex-start; flex-direction: column; }
-  .hex-classics, .hex-core, .hex-application { grid-template-columns: 1fr; }
+  .plain-guide-grid, .hex-classics, .hex-core, .hex-application { grid-template-columns: 1fr; }
   .line-development > div { grid-template-columns: 1fr 1fr; }
   .line-development article { min-height: 140px; }
   .card-reading-layout { grid-template-columns: 1fr; }
@@ -566,7 +581,10 @@ footer small { margin-left: auto; }
   .mobile-modal-actions button { min-height: 48px; padding: 0 14px; border: 0; background: transparent; color: inherit; font-size: 11px; cursor: pointer; }
   .mobile-modal-actions button:nth-child(2) { border-inline: 1px solid rgba(255,255,255,.12); color: #e3a58d; }
   .mobile-modal-actions button:disabled { opacity: .28; }
-  .hexagram-detail > header, .hex-classics blockquote, .hex-core > div, .line-development, .use-card, .warning-card, .hex-review { padding: 24px 20px; }
+  .hexagram-detail > header, .plain-guide, .hex-classics blockquote, .hex-core > div, .line-development, .use-card, .warning-card, .hex-review { padding: 24px 20px; }
+  .plain-guide > div:first-child > p:last-child { font-size: 16px; }
+  .plain-guide-grid { margin-top: 18px; }
+  .hex-more > summary { min-height: 54px; padding: 0 20px; }
   .hexagram-detail > header h3 { font-size: 25px; }
   .hexagram-detail > header h3 span { font-size: 34px; }
   .hexagram-detail > header a, .hex-review button { width: 100%; min-height: 44px; display: grid; place-items: center; }
