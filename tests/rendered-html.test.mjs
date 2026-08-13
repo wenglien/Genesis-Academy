@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 async function render() {
@@ -18,6 +19,7 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /本經 · 卦辭/);
   assert.match(html, /六爻發展主線/);
   assert.match(html, /實務運用/);
+  assert.match(html, /手機導覽/);
   assert.match(html, /三錢起卦/);
   assert.match(html, /綜合測驗/);
   assert.match(html, /四條知識主線/);
@@ -30,4 +32,11 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /觀之否/);
   assert.match(html, /艮之隨/);
   assert.doesNotMatch(html, /codex-preview|Building your site|react-loading-skeleton/);
+});
+
+test("keeps mobile navigation touch-friendly and safe-area aware", async () => {
+  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /bottom: max\(10px, env\(safe-area-inset-bottom\)\)/);
+  assert.match(css, /\.mobile-nav button \{ flex: 1;[^}]*min-height: 48px/);
+  assert.match(css, /\.line-development > div \{ grid-template-columns: 1fr; \}/);
 });
