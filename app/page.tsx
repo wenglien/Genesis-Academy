@@ -39,6 +39,9 @@ export default function Home() {
   const [deckReady, setDeckReady] = useState(false);
   const [drawnNumbers, setDrawnNumbers] = useState<number[]>([]);
   const [revealedNumbers, setRevealedNumbers] = useState<number[]>([]);
+  const [aiInterpretation, setAiInterpretation] = useState("");
+  const [aiError, setAiError] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
   const [quizGroup, setQuizGroup] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -103,6 +106,8 @@ export default function Home() {
     setDeck(shuffleDeck(freshDeck()));
     setDrawnNumbers([]);
     setRevealedNumbers([]);
+    setAiInterpretation("");
+    setAiError("");
     setDeckReady(true);
   }
 
@@ -121,6 +126,22 @@ export default function Home() {
     const next = [...revealedNumbers, number];
     setRevealedNumbers(next);
     if (next.length === 3) setTimeout(() => go("card-result"), 450);
+  }
+
+  async function askGroq() {
+    if (!question.trim() || !allCardsRevealed) return;
+    setAiLoading(true);
+    setAiError("");
+    try {
+      const response = await fetch("/api/interpret", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: question.trim(), cards: drawnNumbers }) });
+      const result = await response.json() as { interpretation?: string; error?: string };
+      if (!response.ok || !result.interpretation) throw new Error(result.error || "AI 暫時無法完成解讀。");
+      setAiInterpretation(result.interpretation);
+    } catch (error) {
+      setAiError(error instanceof Error ? error.message : "AI 暫時無法完成解讀。");
+    } finally {
+      setAiLoading(false);
+    }
   }
 
   function nextQuizGroup() {
@@ -222,7 +243,7 @@ export default function Home() {
             <div className="section-title"><div><p className="section-kicker light">64 張 · 一卦一牌</p><h2>六十四卦牌占習</h2></div><p>這是現代學習式抽牌介面，用來開啟反思；並非《周易》本經所載筮法，也不替你做重大決定。</p></div>
             <div className="card-reading-layout">
               <div className="draw-ritual">
-                <p className="section-kicker light">第一步 · 定問</p><h3>把注意力放回一個問題</h3><label htmlFor="reading-question">我想理解的是</label><textarea id="reading-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="例如：面對這份新工作，我最需要留意什麼？" rows={4} /><ol><li>一次只問一件事</li><li>聚焦自己的選擇與條件</li><li>避免反覆抽到滿意答案</li></ol><button className="primary-button" onClick={prepareDeck}>{drawnNumbers.length ? "收牌並重新洗牌" : deckReady ? "重新洗牌" : "開始洗牌"}<span>↻</span></button>
+                <p className="section-kicker light">第一步 · 定問</p><h3>把注意力放回一個問題</h3><label htmlFor="reading-question">我想理解的是</label><textarea id="reading-question" value={question} onChange={(event) => { setQuestion(event.target.value); setAiInterpretation(""); setAiError(""); }} maxLength={500} placeholder="例如：面對這份新工作，我最需要留意什麼？" rows={4} /><ol><li>一次只問一件事</li><li>聚焦自己的選擇與條件</li><li>避免反覆抽到滿意答案</li></ol><button className="primary-button" onClick={prepareDeck}>{drawnNumbers.length ? "收牌並重新洗牌" : deckReady ? "重新洗牌" : "開始洗牌"}<span>↻</span></button>
               </div>
               <div className="deck-stage" aria-live="polite">
                 <p className="section-kicker light">第二步 · 點牌堆抽三次</p>
@@ -233,7 +254,7 @@ export default function Home() {
                 {drawnNumbers.length === 3 && !allCardsRevealed && <p className="flip-instruction">三張牌已抽完，請依序點擊牌背翻開</p>}
               </div>
               <article className="draw-reading" id="card-result">
-                {allCardsRevealed ? <><p className="section-kicker">第三步 · 三張合看</p><h3>過去、現在與下一步</h3>{question && <blockquote>「{question}」</blockquote>}<div className="three-readings">{drawnHexagrams.map((item, index) => { const detail = hexagramDetails[item.number - 1]; return <section key={item.number}><header><span>{item.symbol}</span><div><small>{spreadPositions[index][0]} · {spreadPositions[index][1]}</small><h4>{item.name} · {item.theme}</h4></div></header><div className="reading-block"><b>先用白話說</b><p>{item.summary}</p></div><div className="reading-block"><b>這張牌的提醒</b><p>{detail.application}</p></div><button onClick={() => openHexagram(item.number)}>閱讀完整卦頁 →</button></section>; })}</div><div className="reading-prompts"><span>過去留下了什麼影響？</span><span>現在最需要看清什麼？</span><span>今天可以先做哪一小步？</span></div></> : <><p className="section-kicker">三張牌陣</p><h3>{drawnNumbers.length === 3 ? "牌已就位，等待你親手翻開" : "過去、現在與下一步"}</h3><ol><li><b>第一張 · 過去</b><span>看看事情怎麼走到這裡。</span></li><li><b>第二張 · 現在</b><span>看清此刻真正的核心。</span></li><li><b>第三張 · 下一步</b><span>找到接下來可採取的方向。</span></li></ol></>}
+                {allCardsRevealed ? <><p className="section-kicker">第三步 · 三張合看</p><h3>過去、現在與下一步</h3>{question && <blockquote>「{question}」</blockquote>}<div className="three-readings">{drawnHexagrams.map((item, index) => { const detail = hexagramDetails[item.number - 1]; return <section key={item.number}><header><span>{item.symbol}</span><div><small>{spreadPositions[index][0]} · {spreadPositions[index][1]}</small><h4>{item.name} · {item.theme}</h4></div></header><div className="reading-block"><b>先用白話說</b><p>{item.summary}</p></div><div className="reading-block"><b>這張牌的提醒</b><p>{detail.application}</p></div><button onClick={() => openHexagram(item.number)}>閱讀完整卦頁 →</button></section>; })}</div><div className="reading-prompts"><span>過去留下了什麼影響？</span><span>現在最需要看清什麼？</span><span>今天可以先做哪一小步？</span></div><section className="ai-reading"><div><p className="section-kicker">Groq AI · 問題融合解卦</p><h4>讓三張卦回到你的問題裡</h4><p>AI 會綜合問題、牌位與卦義，整理成可理解的脈絡與行動提示。</p></div><button onClick={askGroq} disabled={aiLoading || !question.trim()}>{aiLoading ? "正在解讀…" : aiInterpretation ? "重新產生解讀" : "產生 AI 解卦"}</button>{!question.trim() && <small>請先在上方輸入你想理解的問題。</small>}{aiError && <p className="ai-error" role="alert">{aiError}</p>}{aiInterpretation && <article aria-live="polite">{aiInterpretation}</article>}<footer>AI 解讀只作學習與反思，不是命運預言，也不替代專業判斷。</footer></section></> : <><p className="section-kicker">三張牌陣</p><h3>{drawnNumbers.length === 3 ? "牌已就位，等待你親手翻開" : "過去、現在與下一步"}</h3><ol><li><b>第一張 · 過去</b><span>看看事情怎麼走到這裡。</span></li><li><b>第二張 · 現在</b><span>看清此刻真正的核心。</span></li><li><b>第三張 · 下一步</b><span>找到接下來可採取的方向。</span></li></ol></>}
               </article>
             </div>
           </section>

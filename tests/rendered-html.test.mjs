@@ -3,11 +3,11 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { drawCards, freshDeck, shuffleDeck } from "../app/card-deck.mjs";
 
-async function render() {
+async function render(path = "/", init = {}) {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
-  return worker.fetch(new Request("http://localhost/", { headers: { accept: "text/html" } }), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
+  return worker.fetch(new Request(`http://localhost${path}`, init), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
 }
 
 test("renders the complete Taiyi curriculum and study tools", async () => {
@@ -68,6 +68,7 @@ test("keeps mobile navigation touch-friendly and safe-area aware", async () => {
   assert.match(css, /\.line-development > div \{ grid-template-columns: 1fr; \}/);
   assert.match(css, /\.hexagram-detail\.mobile-open \{ display: block; position: fixed;[^}]*max-height: 88dvh/);
   assert.match(css, /\.oracle-card\.flipped \.oracle-card-inner \{ transform: rotateY\(180deg\); \}/);
+  assert.match(css, /\.oracle-card-front > b \{[^}]*font-size: 76px/);
 });
 
 test("shows one focused learning view at a time", async () => {
@@ -77,4 +78,12 @@ test("shows one focused learning view at a time", async () => {
   assert.match(source, /hidden=\{view !== "casting"\}/);
   assert.match(source, /drawnNumbers\.length < 3/);
   assert.match(source, /revealedNumbers\.includes/);
+  assert.match(source, /產生 AI 解卦/);
+  assert.doesNotMatch(source, /GROQ_API_KEY/);
+});
+
+test("keeps Groq credentials on the server", async () => {
+  const response = await render("/api/interpret", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: "我現在最需要留意什麼？", cards: [1, 2, 3] }) });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "AI 解卦尚未啟用。" });
 });
