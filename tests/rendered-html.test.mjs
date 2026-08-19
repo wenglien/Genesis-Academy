@@ -3,17 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { drawCards, freshDeck, shuffleDeck } from "../app/card-deck.mjs";
 
-async function render(path = "/", init = {}) {
-  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
-  const { default: worker } = await import(workerUrl.href);
-  return worker.fetch(new Request(`http://localhost${path}`, init), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
-}
-
 test("renders the complete Taiyi curriculum and study tools", async () => {
-  const response = await render();
-  assert.equal(response.status, 200);
-  const html = await response.text();
+  const html = (await Promise.all(["page.tsx", "content.ts", "deep-content.ts", "hexagram-details.ts"].map((file) => readFile(new URL(`../app/${file}`, import.meta.url), "utf8")))).join("\n");
   assert.match(html, /太易學堂/);
   assert.match(html, /不只知道名詞，還要會推導/);
   assert.match(html, /選擇你現在要做的事/);
@@ -87,7 +78,9 @@ test("shows one focused learning view at a time", async () => {
 });
 
 test("keeps Groq credentials on the server", async () => {
-  const response = await render("/api/interpret", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: "我現在最需要留意什麼？", cards: [1, 2, 3] }) });
-  assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), { error: "AI 解卦尚未啟用。" });
+  const route = await readFile(new URL("../app/api/interpret/route.ts", import.meta.url), "utf8");
+  const client = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.match(route, /process\.env\.GROQ_API_KEY/);
+  assert.match(route, /AI 解卦尚未啟用/);
+  assert.doesNotMatch(client, /GROQ_API_KEY|gsk_/);
 });

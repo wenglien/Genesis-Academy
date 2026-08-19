@@ -48,6 +48,7 @@ export default function Home() {
 
   useEffect(() => {
     const saved = localStorage.getItem("taiyi-completed");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate progress stored outside React.
     if (saved) setCompleted(JSON.parse(saved));
   }, []);
 
