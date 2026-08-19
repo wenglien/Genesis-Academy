@@ -19,10 +19,13 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /選擇你現在要做的事/);
   assert.match(html, /六十四卦全庫/);
   assert.match(html, /本經 · 卦辭/);
-  assert.match(html, /30 秒看懂這一卦/);
+  assert.match(html, /5 分鐘學會這一卦/);
+  assert.match(html, /換到不同情境，怎麼變通/);
+  assert.match(html, /真正學會的三個問題/);
+  assert.match(html, /哪些條件已具備、哪些還缺少/);
   assert.match(html, /想深入再看：卦辭、結構與六爻/);
   assert.match(html, /六個階段 · 由下往上/);
-  assert.match(html, /現在先做什麼？/);
+  assert.match(html, /抓住判斷條件/);
   assert.match(html, /手機導覽/);
   assert.match(html, /關閉卦象解讀/);
   assert.match(html, /六十四卦牌占習/);
@@ -66,6 +69,7 @@ test("keeps mobile navigation touch-friendly and safe-area aware", async () => {
   assert.match(css, /bottom: max\(10px, env\(safe-area-inset-bottom\)\)/);
   assert.match(css, /\.mobile-nav button \{ flex: 1;[^}]*min-height: 48px/);
   assert.match(css, /\.line-development > div \{ grid-template-columns: 1fr; \}/);
+  assert.match(css, /\.learning-flow, \.transfer-grid, \.plain-caution,[^{]*\{ grid-template-columns: 1fr; \}/);
   assert.match(css, /\.hexagram-detail\.mobile-open \{ display: block; position: fixed;[^}]*max-height: 88dvh/);
   assert.match(css, /\.oracle-card\.flipped \.oracle-card-inner \{ transform: rotateY\(180deg\); \}/);
   assert.match(css, /\.oracle-card-front > b \{[^}]*font-size: 76px/);

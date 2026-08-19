@@ -299,11 +299,22 @@ footer small { margin-left: auto; }
 .plain-guide { padding: 32px 35px; background: #e7ede8; border-bottom: 1px solid #ccd7ce; }
 .plain-guide > div:first-child { max-width: 760px; }
 .plain-guide h4 { margin: 7px 0 10px; font-size: 24px; }
-.plain-guide > div:first-child > p:last-child { margin: 0; color: #45534b; font-size: 17px; line-height: 1.8; }
-.plain-guide-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 24px; }
-.plain-guide-grid article { padding: 18px; background: rgba(255,255,255,.58); border: 1px solid #d0dbd2; }
-.plain-guide-grid b { color: var(--red); font-size: 10px; }
-.plain-guide-grid p { margin: 8px 0 0; color: #59675f; font-size: 11px; line-height: 1.75; }
+.plain-guide > div:first-child > p { margin: 0; color: #45534b; font-size: 17px; line-height: 1.8; }
+.plain-guide > div:first-child > small { display: block; margin-top: 9px; color: #718078; font-size: 11px; line-height: 1.7; }
+.learning-flow { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 24px; }
+.learning-flow article { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 18px; background: rgba(255,255,255,.58); border: 1px solid #d0dbd2; }
+.learning-flow article > span { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font: 9px system-ui, sans-serif; }
+.learning-flow b, .transfer-grid b, .plain-caution b { color: var(--red); font-size: 10px; }
+.learning-flow p, .transfer-grid p, .plain-caution p { margin: 8px 0 0; color: #59675f; font-size: 11px; line-height: 1.75; }
+.transfer-guide, .transfer-questions { margin-top: 28px; }
+.transfer-guide h4, .transfer-questions h4 { margin-top: 7px; font-size: 17px; }
+.transfer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.transfer-grid article { padding: 18px; background: #f4f1e9; border-top: 2px solid #9ca99f; }
+.transfer-questions ol { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; counter-reset: transfer-question; }
+.transfer-questions li { counter-increment: transfer-question; display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: center; color: #4e5d55; font-size: 11px; line-height: 1.7; }
+.transfer-questions li::before { content: counter(transfer-question); width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid #9ba99f; border-radius: 50%; color: var(--red); font: 9px system-ui, sans-serif; }
+.plain-caution { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 28px; padding-top: 22px; border-top: 1px solid #c6d2c9; }
+.plain-caution > div { padding: 18px; background: rgba(255,255,255,.46); }
 .hex-more > summary { min-height: 58px; padding: 0 35px; list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; background: #f0e9dc; color: #5d6761; font-size: 12px; }
 .hex-more > summary::-webkit-details-marker { display: none; }
 .hex-more > summary b { color: var(--red); font: 20px system-ui, sans-serif; transition: transform .2s ease; }
@@ -503,7 +514,7 @@ footer small { margin-left: auto; }
   .hexagram-grid { grid-template-columns: repeat(4, 1fr); }
   .hexagram-grid button { min-height: 84px; }
   .hexagram-detail > header, .hex-review { align-items: flex-start; flex-direction: column; }
-  .plain-guide-grid, .hex-classics, .hex-core, .hex-application { grid-template-columns: 1fr; }
+  .learning-flow, .transfer-grid, .plain-caution, .hex-classics, .hex-core, .hex-application { grid-template-columns: 1fr; }
   .line-development > div { grid-template-columns: 1fr 1fr; }
   .line-development article { min-height: 140px; }
   .card-reading-layout { grid-template-columns: 1fr; }
@@ -638,8 +649,8 @@ footer small { margin-left: auto; }
   .mobile-modal-actions button:nth-child(2) { border-inline: 1px solid rgba(255,255,255,.12); color: #e3a58d; }
   .mobile-modal-actions button:disabled { opacity: .28; }
   .hexagram-detail > header, .plain-guide, .hex-classics blockquote, .hex-core > div, .line-development, .use-card, .warning-card, .hex-review { padding: 24px 20px; }
-  .plain-guide > div:first-child > p:last-child { font-size: 16px; }
-  .plain-guide-grid { margin-top: 18px; }
+  .plain-guide > div:first-child > p { font-size: 16px; }
+  .learning-flow { margin-top: 18px; }
   .hex-more > summary { min-height: 54px; padding: 0 20px; }
   .hexagram-detail > header h3 { font-size: 25px; }
   .hexagram-detail > header h3 span { font-size: 34px; }

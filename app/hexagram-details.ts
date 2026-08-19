@@ -142,11 +142,12 @@ export const hexagramDetails = raw.split("\n").filter(Boolean).map((line, index)
   return {
     url: `https://ctext.org/book-of-changes/${slug}/zh`,
     structure, judgment, image, lines, pair, application, misreading,
-    judgmentReading: `先別急著只看吉或凶。這段話真正提醒你的是：${application}。`,
+    judgmentReading: `卦辭說「${judgment}」。這不是無條件的吉凶標籤，而是把處境、可行條件與警告放在一起；對照這一卦，判斷的關鍵是：${application}。`,
     imageReading: `把這幅景象放回日常生活，可以理解成：「${imageAction}」；它是在提示行動方向，不是在預告命運。`,
     structureReading: `可以把下卦${current.lower}看成事情裡面的動力「${trigramActions[current.lower]}」，上卦${current.upper}則像外在環境「${trigramActions[current.upper]}」。內外放在一起，就會形成「${current.summary}」這種處境。`,
     core: `這一卦不是直接回答你會不會成功，而是提醒你：${application}`,
     actions: [`先用一句話說清楚，你現在遇到的「${current.theme}」情境是什麼。`, application, `如果還不確定，就從今天能觀察、能回顧的一小步開始。`],
-    pairReading: pair.includes("：") ? pair.split("：").at(-1)! : pair,
+    questions: [`我現在遇到的「${current.theme}」具體情境是什麼？`, `依照「${application}」，眼前哪些條件已具備、哪些還缺少？`, `如果角色、時機或力量對比改變，我的做法要怎麼調整？`],
+    pairReading: `${pair}。把兩面放回同一件事檢查：角色、方向或條件一改變，合適的做法也可能改變；卦義不是永久標籤。`,
   };
 });
