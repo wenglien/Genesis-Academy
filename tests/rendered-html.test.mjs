@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { stripReasoning } from "../app/ai-response.mjs";
 import { drawCards, freshDeck, shuffleDeck } from "../app/card-deck.mjs";
 
 test("renders the complete Taiyi curriculum and study tools", async () => {
@@ -82,7 +83,15 @@ test("keeps Groq credentials on the server", async () => {
   const client = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   assert.match(route, /process\.env\.GROQ_API_KEY/);
   assert.match(route, /qwen\/qwen3\.6-27b/);
+  assert.match(route, /reasoning_format: "hidden"/);
   assert.doesNotMatch(route, /llama-3\.3-70b-versatile/);
   assert.match(route, /AI 解卦尚未啟用/);
   assert.doesNotMatch(client, /GROQ_API_KEY|gsk_/);
+});
+
+test("removes model reasoning from the reader-facing answer", () => {
+  assert.equal(stripReasoning("<think>private reasoning</think>\n一、整體脈絡"), "一、整體脈絡");
+  assert.equal(stripReasoning("orphaned reasoning</think>\n二、現在"), "二、現在");
+  assert.equal(stripReasoning("<think>unfinished reasoning"), "");
+  assert.equal(stripReasoning("五、一個值得自問的問題"), "五、一個值得自問的問題");
 });
