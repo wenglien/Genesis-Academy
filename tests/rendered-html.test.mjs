@@ -27,6 +27,8 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /關閉卦象解讀/);
   assert.match(html, /六十四卦牌占習/);
   assert.match(html, /三張牌陣/);
+  assert.match(html, /點牌堆抽三次/);
+  assert.match(html, /九鳳山 · 瑤台炁道院/);
   assert.match(html, /過去、現在與下一步/);
   assert.match(html, /先用生活語言掌握處境與下一步/);
   assert.match(html, /現代學習式抽牌介面/);
@@ -42,11 +44,17 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.doesNotMatch(html, /codex-preview|Building your site|react-loading-skeleton/);
 });
 
-test("shuffles one complete 64-card deck and draws without replacement", () => {
+test("draws three cards one click at a time without replacement", () => {
   const shuffled = shuffleDeck(freshDeck(), () => 0);
   assert.equal(shuffled.length, 64);
   assert.equal(new Set(shuffled).size, 64);
-  const [cards, remaining] = drawCards(shuffled, 3);
+  const cards = [];
+  let remaining = shuffled;
+  for (let click = 0; click < 3; click++) {
+    const [[card], next] = drawCards(remaining, 1);
+    cards.push(card);
+    remaining = next;
+  }
   assert.equal(cards.length, 3);
   assert.equal(new Set(cards).size, 3);
   assert.equal(remaining.length, 61);
@@ -59,6 +67,7 @@ test("keeps mobile navigation touch-friendly and safe-area aware", async () => {
   assert.match(css, /\.mobile-nav button \{ flex: 1;[^}]*min-height: 48px/);
   assert.match(css, /\.line-development > div \{ grid-template-columns: 1fr; \}/);
   assert.match(css, /\.hexagram-detail\.mobile-open \{ display: block; position: fixed;[^}]*max-height: 88dvh/);
+  assert.match(css, /\.oracle-card\.flipped \.oracle-card-inner \{ transform: rotateY\(180deg\); \}/);
 });
 
 test("shows one focused learning view at a time", async () => {
@@ -66,4 +75,6 @@ test("shows one focused learning view at a time", async () => {
   assert.match(source, /hidden=\{view !== "courses"\}/);
   assert.match(source, /hidden=\{view !== "hexagrams"\}/);
   assert.match(source, /hidden=\{view !== "casting"\}/);
+  assert.match(source, /drawnNumbers\.length < 3/);
+  assert.match(source, /revealedNumbers\.includes/);
 });

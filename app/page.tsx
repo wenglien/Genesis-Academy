@@ -38,6 +38,7 @@ export default function Home() {
   const [deck, setDeck] = useState<number[]>(() => freshDeck());
   const [deckReady, setDeckReady] = useState(false);
   const [drawnNumbers, setDrawnNumbers] = useState<number[]>([]);
+  const [revealedNumbers, setRevealedNumbers] = useState<number[]>([]);
   const [quizGroup, setQuizGroup] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -67,6 +68,7 @@ export default function Home() {
   const quizQuestions = quizBank.slice(quizGroup * 5, quizGroup * 5 + 5);
   const quizScore = quizQuestions.reduce((total, item, index) => total + (answers[index] === item.answer ? 1 : 0), 0);
   const drawnHexagrams = drawnNumbers.map((number) => hexagrams[number - 1]);
+  const allCardsRevealed = drawnNumbers.length === 3 && revealedNumbers.length === 3;
 
   function go(id: string) {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -100,16 +102,25 @@ export default function Home() {
   function prepareDeck() {
     setDeck(shuffleDeck(freshDeck()));
     setDrawnNumbers([]);
+    setRevealedNumbers([]);
     setDeckReady(true);
   }
 
-  function drawHexagramCards() {
-    const [cards, remaining] = drawCards(deck, 3);
-    if (cards.length < 3) return;
+  function drawHexagramCard() {
+    const [[card], remaining] = drawCards(deck, 1);
+    if (!card || drawnNumbers.length >= 3) return;
+    const next = [...drawnNumbers, card];
     setDeck(remaining);
-    setDrawnNumbers(cards);
-    setDeckReady(false);
-    requestAnimationFrame(() => go("card-result"));
+    setDrawnNumbers(next);
+    setDeckReady(next.length < 3);
+    if (next.length === 3) requestAnimationFrame(() => go("selected-cards"));
+  }
+
+  function revealCard(number: number) {
+    if (drawnNumbers.length < 3 || revealedNumbers.includes(number)) return;
+    const next = [...revealedNumbers, number];
+    setRevealedNumbers(next);
+    if (next.length === 3) setTimeout(() => go("card-result"), 450);
   }
 
   function nextQuizGroup() {
@@ -214,12 +225,15 @@ export default function Home() {
                 <p className="section-kicker light">第一步 · 定問</p><h3>把注意力放回一個問題</h3><label htmlFor="reading-question">我想理解的是</label><textarea id="reading-question" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="例如：面對這份新工作，我最需要留意什麼？" rows={4} /><ol><li>一次只問一件事</li><li>聚焦自己的選擇與條件</li><li>避免反覆抽到滿意答案</li></ol><button className="primary-button" onClick={prepareDeck}>{drawnNumbers.length ? "收牌並重新洗牌" : deckReady ? "重新洗牌" : "開始洗牌"}<span>↻</span></button>
               </div>
               <div className="deck-stage" aria-live="polite">
-                <p className="section-kicker light">第二步 · 抽三張</p>
-                {drawnHexagrams.length ? <div className="three-cards">{drawnHexagrams.map((item, index) => <button className="hex-card revealed" onClick={() => openHexagram(item.number)} aria-label={`查看${item.name}卦完整解讀`} key={item.number}><small>{spreadPositions[index][0]} · 第 {item.number} 卦</small><b>{item.symbol}</b><strong>{item.name}</strong><span>{item.upper}上 · {item.lower}下</span></button>)}</div> : <button className="hex-card" onClick={drawHexagramCards} disabled={!deckReady} aria-label={deckReady ? "從六十四卦牌抽三張" : "請先洗牌"}><i aria-hidden="true">易</i><b>䷀</b><span>{deckReady ? "輕觸抽三張" : "等待洗牌"}</span></button>}
-                <small className="deck-count">牌庫 {deck.length} 張 · 每輪不重複</small>
+                <p className="section-kicker light">第二步 · 點牌堆抽三次</p>
+                <div className="casting-table">
+                  <div className="pile-area"><button className="card-pile" onClick={drawHexagramCard} disabled={!deckReady || drawnNumbers.length >= 3} aria-label={deckReady ? `抽第 ${drawnNumbers.length + 1} 張牌` : drawnNumbers.length === 3 ? "三張牌已抽完" : "請先洗牌"}><span className="oracle-card-back"><small>九鳳山 · 瑤台炁道院</small><i>炁</i><b>桃園宇宙炁道場</b><em>道法自然</em></span></button><p>{drawnNumbers.length === 3 ? "三張牌已就位" : deckReady ? `點擊牌堆 · 還要抽 ${3 - drawnNumbers.length} 張` : "請先定問並洗牌"}</p><small>牌庫 {deck.length} 張 · 每輪不重複</small></div>
+                  <div className="three-cards" id="selected-cards">{[0, 1, 2].map((index) => { const item = drawnHexagrams[index]; const revealed = item ? revealedNumbers.includes(item.number) : false; return item ? <button className={`oracle-card ${revealed ? "flipped" : ""}`} onClick={() => revealCard(item.number)} disabled={drawnNumbers.length < 3} aria-label={revealed ? `${spreadPositions[index][0]}：${item.name}卦` : `翻開第 ${index + 1} 張牌，${spreadPositions[index][0]}`} aria-pressed={revealed} key={item.number}><span className="oracle-card-inner"><span className="oracle-card-back"><small>九鳳山 · 瑤台炁道院</small><i>炁</i><b>桃園宇宙炁道場</b><em>道法自然</em></span><span className="oracle-card-front"><small>{spreadPositions[index][0]} · 第 {item.number} 卦</small><strong>{item.name}卦</strong><span>{item.theme}</span><b aria-label={`${item.name}卦卦圖`}>{item.symbol}</b><em>{item.upper}上 · {item.lower}下</em></span></span></button> : <div className="card-slot" key={index}><b>{index + 1}</b><span>{spreadPositions[index][0]}</span></div>; })}</div>
+                </div>
+                {drawnNumbers.length === 3 && !allCardsRevealed && <p className="flip-instruction">三張牌已抽完，請依序點擊牌背翻開</p>}
               </div>
               <article className="draw-reading" id="card-result">
-                {drawnHexagrams.length === 3 ? <><p className="section-kicker">第三步 · 三張合看</p><h3>過去、現在與下一步</h3>{question && <blockquote>「{question}」</blockquote>}<div className="three-readings">{drawnHexagrams.map((item, index) => { const detail = hexagramDetails[item.number - 1]; return <section key={item.number}><header><span>{item.symbol}</span><div><small>{spreadPositions[index][0]} · {spreadPositions[index][1]}</small><h4>{item.name} · {item.theme}</h4></div></header><div className="reading-block"><b>先用白話說</b><p>{item.summary}</p></div><div className="reading-block"><b>這張牌的提醒</b><p>{detail.application}</p></div><button onClick={() => openHexagram(item.number)}>閱讀完整卦頁 →</button></section>; })}</div><div className="reading-prompts"><span>過去留下了什麼影響？</span><span>現在最需要看清什麼？</span><span>今天可以先做哪一小步？</span></div></> : <><p className="section-kicker">三張牌陣</p><h3>過去、現在與下一步</h3><ol><li><b>第一張 · 過去</b><span>看看事情怎麼走到這裡。</span></li><li><b>第二張 · 現在</b><span>看清此刻真正的核心。</span></li><li><b>第三張 · 下一步</b><span>找到接下來可採取的方向。</span></li></ol></>}
+                {allCardsRevealed ? <><p className="section-kicker">第三步 · 三張合看</p><h3>過去、現在與下一步</h3>{question && <blockquote>「{question}」</blockquote>}<div className="three-readings">{drawnHexagrams.map((item, index) => { const detail = hexagramDetails[item.number - 1]; return <section key={item.number}><header><span>{item.symbol}</span><div><small>{spreadPositions[index][0]} · {spreadPositions[index][1]}</small><h4>{item.name} · {item.theme}</h4></div></header><div className="reading-block"><b>先用白話說</b><p>{item.summary}</p></div><div className="reading-block"><b>這張牌的提醒</b><p>{detail.application}</p></div><button onClick={() => openHexagram(item.number)}>閱讀完整卦頁 →</button></section>; })}</div><div className="reading-prompts"><span>過去留下了什麼影響？</span><span>現在最需要看清什麼？</span><span>今天可以先做哪一小步？</span></div></> : <><p className="section-kicker">三張牌陣</p><h3>{drawnNumbers.length === 3 ? "牌已就位，等待你親手翻開" : "過去、現在與下一步"}</h3><ol><li><b>第一張 · 過去</b><span>看看事情怎麼走到這裡。</span></li><li><b>第二張 · 現在</b><span>看清此刻真正的核心。</span></li><li><b>第三張 · 下一步</b><span>找到接下來可採取的方向。</span></li></ol></>}
               </article>
             </div>
           </section>
