@@ -83,7 +83,8 @@ test("keeps Groq credentials on the server", async () => {
   const client = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   assert.match(route, /process\.env\.GROQ_API_KEY/);
   assert.match(route, /qwen\/qwen3\.6-27b/);
-  assert.match(route, /reasoning_format: "hidden"/);
+  assert.match(route, /reasoning_effort: "none"/);
+  assert.doesNotMatch(route, /reasoning_format: "hidden"/);
   assert.doesNotMatch(route, /llama-3\.3-70b-versatile/);
   assert.match(route, /AI 解卦尚未啟用/);
   assert.doesNotMatch(client, /GROQ_API_KEY|gsk_/);
