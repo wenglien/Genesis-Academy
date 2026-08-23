@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { stripReasoning } from "../app/ai-response.mjs";
-import { drawCards, freshDeck, shuffleDeck } from "../app/card-deck.mjs";
+import { drawCards, freshDeck, randomIndex, shuffleDeck } from "../app/card-deck.mjs";
 
 test("renders the complete Taiyi curriculum and study tools", async () => {
   const html = (await Promise.all(["page.tsx", "content.ts", "deep-content.ts", "hexagram-details.ts"].map((file) => readFile(new URL(`../app/${file}`, import.meta.url), "utf8")))).join("\n");
@@ -11,13 +11,19 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /選擇你現在要做的事/);
   assert.match(html, /六十四卦全庫/);
   assert.match(html, /本經 · 卦辭/);
-  assert.match(html, /5 分鐘學會這一卦/);
-  assert.match(html, /換到不同情境，怎麼變通/);
+  assert.match(html, /卦代表什麼？/);
+  assert.match(html, /本課圖解/);
+  assert.match(html, /的三步理解/);
+  assert.match(html, /這是在說什麼處境/);
+  assert.match(html, /為什麼會形成這個處境/);
+  assert.match(html, /此刻可以怎麼做/);
+  assert.match(html, /最容易誤會什麼/);
+  assert.match(html, /今天先做一小步/);
   assert.match(html, /真正學會的三個問題/);
   assert.match(html, /哪些條件已具備、哪些還缺少/);
   assert.match(html, /想深入再看：卦辭、結構與六爻/);
   assert.match(html, /六個階段 · 由下往上/);
-  assert.match(html, /抓住判斷條件/);
+  assert.match(html, /這不是無條件的吉凶標籤/);
   assert.match(html, /手機導覽/);
   assert.match(html, /關閉卦象解讀/);
   assert.match(html, /六十四卦牌占習/);
@@ -26,8 +32,12 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /九鳳山 · 瑤台炁道院/);
   assert.match(html, /過去、現在與下一步/);
   assert.match(html, /先用生活語言掌握處境與下一步/);
-  assert.match(html, /現代學習式抽牌介面/);
+  assert.match(html, /Web Crypto 公平洗牌/);
   assert.match(html, /綜合測驗/);
+  assert.match(html, /36 題 · 六階段/);
+  assert.match(html, /做本階段測驗/);
+  assert.match(html, /只重練錯題/);
+  assert.match(html, /回到第 .* 課複習/);
   assert.match(html, /四條知識主線/);
   assert.match(html, /原典錨點/);
   assert.match(html, /一步一步推導/);
@@ -37,6 +47,15 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /觀之否/);
   assert.match(html, /艮之隨/);
   assert.doesNotMatch(html, /codex-preview|Building your site|react-loading-skeleton/);
+});
+
+test("provides six complete curriculum-linked quiz groups", async () => {
+  const content = await readFile(new URL("../app/content.ts", import.meta.url), "utf8");
+  const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.equal((content.match(/lessonId: \d+, level: "(?:理解|應用)"/g) ?? []).length, 36);
+  assert.equal((content.match(/title: "(?:經典入門|八卦成象|讀卦方法|卦序會通|占筮實務|生活實修)"/g) ?? []).length, 6);
+  assert.match(source, /taiyi-quiz-best/);
+  assert.match(source, /quizGroups\.findIndex/);
 });
 
 test("draws three cards one click at a time without replacement", () => {
@@ -56,13 +75,24 @@ test("draws three cards one click at a time without replacement", () => {
   assert.ok(cards.every((card) => !remaining.includes(card)));
 });
 
+test("rejects biased uint32 values before choosing a card", () => {
+  const values = [0xffffffff, 3];
+  assert.equal(randomIndex(10, () => values.shift()), 3);
+  assert.equal(values.length, 0);
+});
+
 test("keeps mobile navigation touch-friendly and safe-area aware", async () => {
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /bottom: max\(10px, env\(safe-area-inset-bottom\)\)/);
   assert.match(css, /\.mobile-nav button \{ flex: 1;[^}]*min-height: 48px/);
   assert.match(css, /\.line-development > div \{ grid-template-columns: 1fr; \}/);
-  assert.match(css, /\.learning-flow, \.transfer-grid, \.plain-caution,[^{]*\{ grid-template-columns: 1fr; \}/);
-  assert.match(css, /\.hexagram-detail\.mobile-open \{ display: block; position: fixed;[^}]*max-height: 88dvh/);
+  assert.match(css, /\.lesson-diagram \{ grid-template-columns: 1fr;/);
+  assert.match(css, /\.lesson-diagram ol \{ grid-template-columns: 1fr;/);
+  assert.match(css, /\.hexagram-detail\.mobile-open \{ display: block; position: fixed; top: max\(8px, env\(safe-area-inset-top\)\);[^}]*bottom: max\(8px, env\(safe-area-inset-bottom\)\)/);
+  assert.match(css, /@media \(max-width: 420px\)[\s\S]*\.hexagram-grid \{ grid-template-columns: repeat\(3/);
+  assert.match(css, /\.deck-stage \{ min-height: 0; padding: 24px 12px; \}/);
+  assert.match(css, /\.quiz-groups \{ grid-template-columns: repeat\(2, 1fr\); \}/);
+  assert.match(css, /\.quiz-options \{ grid-template-columns: 1fr; \}/);
   assert.match(css, /\.oracle-card\.flipped \.oracle-card-inner \{ transform: rotateY\(180deg\); \}/);
   assert.match(css, /\.oracle-card-front > b \{[^}]*font-size: 76px/);
 });
