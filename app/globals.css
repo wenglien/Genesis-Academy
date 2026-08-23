@@ -327,6 +327,18 @@ footer small { margin-left: auto; }
 .plain-story b, .pair-angle b { color: var(--red); font-size: 10px; }
 .plain-story h5 { margin: 8px 0 0; font-size: 16px; font-weight: 600; }
 .plain-story p, .pair-angle p { margin: 8px 0 0; color: #59675f; font-size: 12px; line-height: 1.85; }
+.plain-development { margin-top: 28px; }
+.plain-development > h4 { max-width: 680px; font-size: 18px; }
+.plain-development > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.plain-development article { min-width: 0; padding: 18px; background: #f5f1e8; border-top: 2px solid #9ca99f; }
+.plain-development article > span { color: #9b9589; font: 8px system-ui, sans-serif; }
+.plain-development article > b { display: block; margin-top: 8px; color: var(--red); font-size: 11px; }
+.plain-development article > p { margin: 8px 0 0; color: #59675f; font-size: 11px; line-height: 1.75; }
+.plain-decision { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+.plain-decision article { padding: 20px; background: rgba(255,255,255,.62); }
+.plain-decision b { color: var(--red); font-size: 10px; }
+.plain-decision h5 { margin: 9px 0 0; font-size: 15px; }
+.plain-decision p { margin: 8px 0 0; color: #59675f; font-size: 11px; line-height: 1.8; }
 .meaning-action { margin-top: 12px; padding: 24px; background: var(--pine); color: #f7f2e8; }
 .meaning-action h4 { line-height: 1.65; }
 .meaning-action ul { display: grid; gap: 9px; margin: 14px 0 0; padding: 0; list-style: none; }
@@ -568,7 +580,7 @@ footer small { margin-left: auto; }
   .hexagram-grid { grid-template-columns: repeat(4, 1fr); }
   .hexagram-grid button { min-height: 84px; }
   .hexagram-detail > header, .hex-review { align-items: flex-start; flex-direction: column; }
-  .hex-classics, .hex-core, .hex-application { grid-template-columns: 1fr; }
+  .plain-development > div, .plain-decision, .hex-classics, .hex-core, .hex-application { grid-template-columns: 1fr; }
   .line-development > div { grid-template-columns: 1fr 1fr; }
   .line-development article { min-height: 140px; }
   .card-reading-layout { grid-template-columns: 1fr; }
@@ -738,6 +750,7 @@ footer small { margin-left: auto; }
   .deck-stage { min-height: 0; padding: 24px 12px; }
   .casting-table { grid-template-columns: 1fr; gap: 34px; }
   .card-pile { width: 112px; }
+  .three-cards, .draw-reading { scroll-margin-top: 128px; }
   .three-cards { gap: 7px; }
   .oracle-card-back small, .oracle-card-back b, .oracle-card-back em { transform: scale(.8); white-space: nowrap; }
   .oracle-card-back i { width: 42px; height: 42px; margin: 11px 0; font-size: 23px; }
@@ -767,6 +780,9 @@ footer small { margin-left: auto; }
   .hexagram-detail.mobile-open { inset: 0; border-radius: 0; }
   .hexagram-detail > header, .plain-guide, .hex-classics blockquote, .hex-core > div, .line-development, .use-card, .warning-card, .hex-review { padding-inline: 16px; }
   .three-cards { gap: 5px; }
+  .three-cards .oracle-card-back small, .three-cards .oracle-card-back em { display: none; }
+  .three-cards .oracle-card-back b { max-width: 100%; padding-inline: 4px; transform: none; white-space: normal; font-size: 7px; line-height: 1.4; letter-spacing: .04em; text-align: center; }
+  .three-cards .oracle-card-back i { width: 34px; height: 34px; margin: 0 0 8px; font-size: 19px; }
   .oracle-card-front > b { font-size: clamp(38px, 13vw, 52px); }
   .mobile-nav { left: 6px; right: 6px; }
 }

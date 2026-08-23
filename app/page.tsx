@@ -276,11 +276,11 @@ export default function Home() {
               <section className="plain-guide">
                 <div className="hex-meaning-lead"><p className="section-kicker">本卦解讀 · 核心主題「{currentHexagram.theme}」</p><h4>{currentHexagram.name}卦代表什麼？</h4><p>{currentHexagram.summary}</p><small>先把它當成一種處境與提醒，不是對結果的固定判決。</small></div>
                 <div className="plain-story">
-                  <article><span>01</span><div><b>這是在說什麼處境？</b><h5>{currentHexagram.theme}</h5><p>{currentHexagramDetail.core}</p></div></article>
-                  <article><span>02</span><div><b>為什麼會形成這個處境？</b><h5>{currentHexagram.lower}在內 · {currentHexagram.upper}在外</h5><p>{currentHexagramDetail.structureReading}</p></div></article>
-                  <article><span>03</span><div><b>此刻可以怎麼做？</b><h5>{currentHexagramDetail.application}</h5><p>{currentHexagramDetail.judgmentReading}</p></div></article>
-                  <article><span>04</span><div><b>最容易誤會什麼？</b><h5>不是固定的吉凶標籤</h5><p>{currentHexagramDetail.misreading.replace(/^誤讀：/, "")}</p></div></article>
+                  <article><span>01</span><div><b>這一卦真正難在哪裡？</b><h5>先抓住「{currentHexagram.name}」獨有的矛盾</h5><p>{currentHexagramDetail.tension}</p></div></article>
+                  <article><span>02</span><div><b>放進生活裡怎麼理解？</b><h5>這是教學示例，不是古文唯一原義</h5><p>{currentHexagramDetail.everydayScene}</p></div></article>
                 </div>
+                <div className="plain-development"><p className="section-kicker">從六爻看變化</p><h4>事情通常不是停在一句吉凶，而會經過三段發展</h4><div>{currentHexagramDetail.development.map((item, index) => <article key={item.label}><span>{String(index + 1).padStart(2, "0")}</span><b>{item.label}</b><p>{item.text}</p></article>)}</div></div>
+                <div className="plain-decision"><article><b>卦辭給的判斷重點</b><h5>{currentHexagramDetail.application}</h5><p>{currentHexagramDetail.judgmentReading}</p></article><article><b>最容易誤會什麼？</b><h5>不是固定的吉凶標籤</h5><p>{currentHexagramDetail.misreading.replace(/^誤讀：/, "")}</p></article></div>
                 <div className="meaning-action"><p className="section-kicker light">今天先做一小步</p><h4>把卦義放回自己的情境</h4><ul>{currentHexagramDetail.actions.map((item) => <li key={item}>{item}</li>)}</ul></div>
                 <div className="transfer-questions"><p className="section-kicker">真正學會的三個問題</p><h4>讀完後，請用自己的情境回答</h4><ol>{currentHexagramDetail.questions.map((item) => <li key={item}>{item}</li>)}</ol></div>
                 <div className="pair-angle"><b>用卦對換個角度 · {currentHexagramDetail.pair}</b><p>{currentHexagramDetail.pairReading}</p></div>

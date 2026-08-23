@@ -14,9 +14,10 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /卦代表什麼？/);
   assert.match(html, /本課圖解/);
   assert.match(html, /的三步理解/);
-  assert.match(html, /這是在說什麼處境/);
-  assert.match(html, /為什麼會形成這個處境/);
-  assert.match(html, /此刻可以怎麼做/);
+  assert.match(html, /這一卦真正難在哪裡/);
+  assert.match(html, /放進生活裡怎麼理解/);
+  assert.match(html, /從六爻看變化/);
+  assert.match(html, /卦辭給的判斷重點/);
   assert.match(html, /最容易誤會什麼/);
   assert.match(html, /今天先做一小步/);
   assert.match(html, /真正學會的三個問題/);
@@ -56,6 +57,19 @@ test("provides six complete curriculum-linked quiz groups", async () => {
   assert.equal((content.match(/title: "(?:經典入門|八卦成象|讀卦方法|卦序會通|占筮實務|生活實修)"/g) ?? []).length, 6);
   assert.match(source, /taiyi-quiz-best/);
   assert.match(source, /quizGroups\.findIndex/);
+});
+
+test("gives all 64 hexagrams distinct plain-language interpretations", async () => {
+  const source = await readFile(new URL("../app/hexagram-details.ts", import.meta.url), "utf8");
+  const plain = source.match(/const plainRaw = String\.raw`([\s\S]+?)`;/)?.[1] ?? "";
+  const rows = plain.split("\n").filter(Boolean).map((line) => line.split("｜"));
+  assert.equal(rows.length, 64);
+  assert.equal(new Set(rows.map(([, tension]) => tension)).size, 64);
+  assert.equal(new Set(rows.map(([, , scene]) => scene)).size, 64);
+  assert.match(plain, /乾卦真正處理的是創造力與時機的張力/);
+  assert.match(plain, /未濟不是單純「還沒成功」/);
+  assert.match(source, /development: \[/);
+  assert.match(source, /把現況寫成/);
 });
 
 test("draws three cards one click at a time without replacement", () => {
