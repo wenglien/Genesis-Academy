@@ -36,7 +36,7 @@
 .trigram .scenery { border: 1px solid #e0d9cd; }
 .trigram span { display: flex; align-items: center; gap: 9px; margin-top: 7px; font-size: 18px; }
 .trigram span .gua { width: 24px; }
-.trigram small { font-size: 12px; }
+.trigram small { font-size: 13px; }
 .trigram.selected .gua { color: var(--red); }
 .board-center .taiji { flex: none; width: 74px; height: 74px; }
 .trigram-sheet > .scenery { margin-bottom: 24px; border: 1px solid var(--line); }
@@ -114,7 +114,7 @@
 .record-lessons { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); background: var(--cream); }
 .record-lessons button { padding: 18px 6px 12px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; display: grid; justify-items: center; gap: 10px; cursor: pointer; }
 .record-lessons .gua { width: 100%; max-width: 40px; }
-.record-lessons small { color: #5f6a64; font-size: 13px; }
+.record-lessons small { color: var(--muted); font-size: 13px; }
 .record-lessons .done small { color: var(--red); }
 .record-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 34px; }
 .record-columns ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }

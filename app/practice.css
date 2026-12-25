@@ -18,7 +18,7 @@
 .figure-compass > div { display: grid; justify-items: center; align-content: center; gap: 4px; }
 .figure-compass .gua { width: 44px; }
 .figure-compass b { font-size: 18px; }
-.figure-compass small { color: #5f6a64; font-size: 13px; }
+.figure-compass small { color: var(--muted); font-size: 13px; }
 
 /* 同類分頁 */
 .related-tabs { margin: 0; padding: 0; flex-wrap: wrap; }
@@ -38,9 +38,9 @@
 .beginner-reader > aside { align-self: stretch; position: static; }
 .beginner-reader > aside .back-button { display: block; min-height: 44px; margin-bottom: 8px; font-size: 14px; }
 .beginner-reader > aside .gua { width: 112px; margin: 26px 0; }
-.lesson-reader .beginner-page > .section-kicker { margin-bottom: 12px; color: var(--red); font-size: 12px; line-height: 1.4; }
+.lesson-reader .beginner-page > .section-kicker { margin-bottom: 12px; color: var(--red); font-size: 13px; line-height: 1.4; }
 .reader-steps { margin: 0; padding: 0; list-style: none; border-top: 1px solid #cec4b4; }
-.reader-steps button { width: 100%; min-height: 44px; padding: 8px 0; border: 0; border-bottom: 1px solid #cec4b4; background: transparent; color: #5f6a64; font-size: 14px; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+.reader-steps button { width: 100%; min-height: 44px; padding: 8px 0; border: 0; border-bottom: 1px solid #cec4b4; background: transparent; color: var(--muted); font-size: 14px; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
 .reader-steps button:disabled { opacity: .55; cursor: default; }
 .reader-steps button.active { color: var(--red); font-weight: 600; }
 .reader-steps b { color: var(--red); }
@@ -59,7 +59,7 @@
 .beginner-links button { min-height: 44px; padding: 8px 16px; border: 1px solid #c9c1b4; background: transparent; color: var(--red); font-size: 14px; cursor: pointer; }
 /* 每課三部分：基礎、深入、原典資料 */
 .reader-parts { margin-bottom: 30px; border-bottom: 1px solid #dcd5c8; display: flex; gap: 26px; }
-.reader-parts button { min-height: 46px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; color: #5f6a64; font-size: 16px; cursor: pointer; }
+.reader-parts button { min-height: 46px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; }
 .reader-parts button.selected { border-color: var(--red); color: var(--red); font-weight: 600; }
 .reader-parts small { margin-left: 6px; font-size: 13px; font-weight: 400; }
 .lesson-reader .deeper-page > p:not(.section-kicker) { margin-bottom: 18px; font-size: 17px; }
@@ -90,7 +90,7 @@
 .deeper-invite button { flex: none; min-height: 46px; padding: 10px 20px; border: 0; background: var(--red); color: #fff; font-size: 15px; cursor: pointer; }
 .beginner-source { margin-top: 30px; }
 .beginner-source section { display: grid; grid-template-columns: 30px 1fr; gap: 17px; margin-bottom: 35px; }
-.beginner-source section > span { padding-top: 5px; color: var(--red); font: 12px system-ui, sans-serif; }
+.beginner-source section > span { padding-top: 5px; color: var(--red); font: 13px system-ui, sans-serif; }
 .beginner-reader > article > .reader-actions { margin-top: auto; }
 .beginner-reader .reader-actions button { min-height: 46px; font-size: 15px; }
 .beginner-reader .complete-button:disabled { opacity: .4; }
@@ -100,12 +100,12 @@
 .practice-list > button { min-height: 168px; padding: 22px; border: 1px solid var(--line); background: var(--cream); text-align: left; cursor: pointer; display: flex; flex-direction: column; }
 .practice-list small { color: var(--red); font-size: 13px; }
 .practice-list h3 { margin: 10px 0 6px; font-size: 20px; font-weight: 600; line-height: 1.45; }
-.practice-list p { margin: 0; color: #5f6a64; font-size: 14px; }
-.practice-list footer { width: 100%; margin-top: auto; padding: 16px 0 0; border: 0; display: flex; flex-wrap: nowrap; justify-content: space-between; color: #5f6a64; font-size: 13px; }
+.practice-list p { margin: 0; color: var(--muted); font-size: 14px; }
+.practice-list footer { width: 100%; margin-top: auto; padding: 16px 0 0; border: 0; display: flex; flex-wrap: nowrap; justify-content: space-between; color: var(--muted); font-size: 13px; }
 .practice-list footer b { color: var(--red); }
 .practice-tabs { display: flex; flex-wrap: wrap; }
 .practice-tabs button { min-height: 44px; padding-inline: 18px; }
-.practice-note { margin: 22px 0 0; color: #5f6a64; font-size: 13px; line-height: 1.7; }
+.practice-note { margin: 22px 0 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
 
 /* 單一情境 */
 .practice-case { max-width: 780px; margin: 0 auto; }
@@ -117,7 +117,7 @@
 .practice-background { margin: 0; color: #46534c; font-size: 16px; line-height: 1.8; }
 .practice-background b { display: block; color: var(--ink); font-size: 14px; }
 .practice-steps { scroll-margin-top: 92px; margin: 28px 0 22px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.practice-steps li { padding: 10px 0; border-top: 3px solid #d5cdbf; color: #6b746f; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.practice-steps li { padding: 10px 0; border-top: 3px solid #d5cdbf; color: var(--muted); font-size: 15px; display: flex; align-items: center; gap: 8px; }
 .practice-steps li.active { border-color: var(--red); color: var(--ink); font-weight: 600; }
 .practice-steps li.done { border-color: var(--pine); color: var(--pine); }
 .practice-question h3, .practice-result > h3 { margin: 0 0 18px; font-size: 21px; font-weight: 600; line-height: 1.55; scroll-margin-top: 92px; outline: none; }
@@ -129,7 +129,7 @@
 .practice-option.correct { border-color: #4f7a66; background: #e6eee7; }
 .practice-option.correct button > span { color: #2f6049; }
 .practice-option.wrong { border-color: #d1a79c; background: #f6e9e3; }
-.practice-hint { color: #5f6a64; font-size: 15px; }
+.practice-hint { color: var(--muted); font-size: 15px; }
 
 .cast-panel { margin-bottom: 28px; padding: 22px 24px; border: 1px solid var(--line); background: #ebe5d8; display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; }
 .cast-panel p { margin: 0 0 8px; color: #46534c; font-size: 14px; line-height: 1.75; }
@@ -138,11 +138,11 @@
 .cast-figures figure { margin: 0; text-align: center; }
 .cast-figures .gua { width: 66px; color: var(--ink); }
 .cast-figures figcaption { margin-top: 10px; display: grid; }
-.cast-figures small { color: #5f6a64; font-size: 13px; }
+.cast-figures small { color: var(--muted); font-size: 13px; }
 .cast-figures b { font-size: 17px; }
 
 .practice-result label { display: grid; gap: 4px; font-size: 15px; }
-.practice-result label span { color: #5f6a64; }
+.practice-result label span { color: var(--muted); }
 .practice-result textarea { width: 100%; margin-top: 10px; padding: 14px 16px; border: 1px solid #c9c1b4; background: #fff; color: var(--ink); font-size: 16px; line-height: 1.75; resize: vertical; }
 .practice-demo { margin-top: 20px; padding: 22px 24px; background: #e6eee7; }
 .practice-demo p { margin: 8px 0 0; font-size: 17px; line-height: 1.9; }

@@ -34,7 +34,7 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /九鳳山 · 瑤台炁道院/);
   assert.match(html, /過去、現在與下一步/);
   assert.match(html, /先用生活語言掌握處境與下一步/);
-  assert.match(html, /Web Crypto 公平洗牌/);
+  assert.match(html, /每次隨機洗牌，不會抽到重複的卦/);
   assert.match(html, /綜合測驗/);
   assert.match(html, /36 題 · 六階段/);
   assert.match(html, /做本階段測驗/);
@@ -297,4 +297,12 @@ test("draws every trigram scene and gives every scenario topic an icon", async (
   for (const { topic } of scenarios) assert.ok(known.has(icons.match(new RegExp(`${topic}: "(\\w+)"`))?.[1]), topic);
   // 導覽與入口不再用文字符號充當圖示。
   assert.doesNotMatch(await read("page.tsx"), /<span>[⌂冊䷀◎問字✓]<\/span>/u);
+});
+
+test("keeps secondary text readable and respects reduced motion", async () => {
+  const css = await read("globals.css");
+  const luminance = (hex) => hex.match(/../g).map((part) => parseInt(part, 16) / 255).map((value) => value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+  const muted = luminance(css.match(/--muted: #(\w{6})/)[1]);
+  for (const surface of ["f3efe5", "fbf9f3", "e9e3d7"]) assert.ok((luminance(surface) + 0.05) / (muted + 0.05) >= 4.5, surface);
+  assert.match(css, /prefers-reduced-motion: reduce[^\n]*animation: none/);
 });

@@ -1,0 +1,81 @@
+/* 元件一致性：同一套圓角、選取樣式、按壓回饋與閱讀節奏。配色與字體沿用原本設計。 */
+
+/* 文字 */
+h1, h2, h3, h4, h5 { text-wrap: balance; }
+p, dd, li, small { text-wrap: pretty; }
+.welcome h1 em { display: inline-block; }
+
+/* 圓角：容器 14，控制項 10 */
+.curriculum-hero, .home-menu, .course-card, .bagua-study, .bagua-board, .trigram-sheet, .hexagram-grid, .hexagram-sheet, .hexagram-detail, .lesson-reader, .beginner-source .lesson-diagram, .integration-grid > article, .classical-grid > article, .bagua-section, .record-lessons, .practice-list > button, .practice-case blockquote, .cast-panel, .record-week, .quiz-panel, .quiz-section, .draw-ritual, .deck-stage, .draw-reading, .three-readings > section, .ai-reading, .side-note, .glossary-list details, .deeper-invite, .deeper-result, .deeper-page blockquote, .canon-grid blockquote, .deep-case, .pitfall-box, .mastery-box, .comparison-box { border-radius: var(--radius); }
+.curriculum-hero, .hexagram-grid, .record-lessons, .lesson-reader, .hexagram-sheet, .hexagram-detail { overflow: hidden; overflow: clip; }
+.primary-button, .home-menu button, .course-overview button, .quiz-groups button, .quiz-options label, .quiz-list label, .practice-option, .practice-links button, .practice-actions > button, .quiz-actions > button, .beginner-links button, .deeper-invite button, .reader-actions .complete-button, .ai-reading > button, .casting-steps span, .draw-ritual textarea, .practice-case textarea, .trigram, .figure-row, .figure-flow, .figure-compass, .term-figure, .deeper-myths > div, .quiz-intro, .question-hint, .card-slot, .integration-grid button, .hex-review button { border-radius: var(--radius-control); }
+.practice-option, .deeper-myths > div { overflow: hidden; }
+
+/* 主要按鈕只有一種長相 */
+.primary-button, .reader-actions .complete-button, .deeper-invite button, .ai-reading > button { min-height: 46px; font-size: 15px; font-weight: 600; letter-spacing: .04em; }
+
+/* 同組分頁：分段控制。與下方的篩選做出層級差別 */
+.related-tabs { width: fit-content; max-width: 100%; padding: 3px; gap: 2px; border-radius: 12px; background: #e4ddcf; display: flex; flex-wrap: nowrap; overflow: visible; }
+.related-tabs button { min-height: 44px; padding: 8px 20px; border: 0; border-radius: 9px; color: var(--ink); font-size: 15px; }
+.related-tabs button.selected { background: var(--cream); color: var(--red); font-weight: 600; box-shadow: 0 1px 3px rgba(23,35,31,.16); }
+.stage-tabs:not(.related-tabs) button { min-height: 44px; padding-inline: 18px; border-radius: 22px; font-size: 14px; }
+
+/* 課程 */
+.course-overview button.selected { border-color: var(--pine); box-shadow: inset 0 0 0 1px var(--pine); }
+.course-filter { min-height: 44px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 15px; }
+.course-filter button { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--red); cursor: pointer; }
+.course-card footer { align-items: baseline; gap: 12px; letter-spacing: 0; }
+.course-card footer span { letter-spacing: 0; }
+.course-card footer b { white-space: nowrap; }
+
+.hexagram-grid button.selected small { color: #c9d2cc; }
+
+/* 深色底上的次要文字 */
+.hexagram-sheet dt { color: #a9b5ad; }
+
+/* 沒有同組分頁時，不需要額外的上方空白 */
+.page-body > .section-block { margin-top: 0; }
+.page-body > .related-tabs ~ .section-block { margin-top: 30px; }
+
+/* 測驗：題目不壓在分隔線上；選取後圖示也要看得清楚 */
+.quiz-list legend { float: left; width: 100%; margin-bottom: 16px; }
+.quiz-list legend + * { clear: both; }
+.quiz-groups button.selected > span { border-color: rgba(255,255,255,.5); color: #fff; }
+
+/* 觸控範圍 */
+.mobile-brand { min-height: 44px; }
+.search-wrap { min-height: 44px; }
+.text-button { min-height: 44px; }
+.cross-links button { min-height: 44px; }
+.integration-grid button { min-width: 44px; min-height: 44px; }
+.classical-grid a, .canon-grid blockquote > a, .sources a { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* 回饋：按下立即縮一點，放開彈回 */
+button { transition: transform .22s var(--ease), scale .22s var(--ease), background-color .18s ease, border-color .18s ease, color .18s ease; }
+button:not(:disabled):active { scale: .97; transition-duration: .06s; }
+.hexagram-grid button:not(:disabled):active, .trigram:not(:disabled):active { scale: .94; }
+.reader-steps button:not(:disabled):active, .nav-item:active { scale: 1; opacity: .6; }
+
+/* 換頁淡入，閱讀步驟輕移 */
+.page-body > section:not([hidden]), .page-body > div:not([hidden]) { animation: appear .28s ease-out; }
+.beginner-page { animation: settle .32s var(--ease); }
+@keyframes appear { from { opacity: 0; } }
+@keyframes settle { from { opacity: 0; transform: translateY(8px); } }
+
+@media (max-width: 860px) {
+  .related-tabs { width: 100%; }
+  .related-tabs button { flex: 1; min-width: 0; padding-inline: 6px; }
+  .stage-tabs:not(.related-tabs) { display: flex; flex-wrap: wrap; }
+  .casting-section { margin-inline: 0; border-radius: var(--radius); }
+  /* 點卦會打開完整頁面，下方不必再放一份摘要 */
+  .hexagram-sheet { display: none; }
+  .hexagram-grid button { min-height: 88px; }
+  .hexagram-detail { overflow: auto; }
+  .hexagram-detail.mobile-open { animation: sheet .42s var(--ease); }
+  .hexagram-detail.mobile-open .mobile-modal-actions button:active { scale: 1; opacity: .6; }
+  @keyframes sheet { from { transform: translateY(100%); } }
+}
+@media (min-width: 341px) and (max-width: 600px) { .hexagram-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 861px) { .casting-section { border-radius: var(--radius); } }
+
+@media (prefers-contrast: more) { :root { --muted: #35403a; --line: #8d8779; } }
