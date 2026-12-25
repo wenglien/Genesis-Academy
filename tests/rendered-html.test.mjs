@@ -217,9 +217,11 @@ test("pairs every course with a short plain-language lesson", async () => {
 
 test("draws every labelled figure in the lessons correctly", async () => {
   const { beginnerLessons } = await load("beginner-lessons.ts");
+  const { deeperLessons } = await load("deeper-lessons.ts");
   let checked = 0;
-  for (const lesson of beginnerLessons) {
-    for (const figure of [lesson.figure, lesson.example.figure, ...lesson.points.map((point) => point.figure)]) {
+  for (const [index, lesson] of beginnerLessons.entries()) {
+    const { why, walk } = deeperLessons[index];
+    for (const figure of [lesson.figure, lesson.example.figure, ...lesson.points.map((point) => point.figure), why.figure, walk.figure]) {
       for (const { code, label, hot = [] } of figure?.items ?? []) {
         assert.ok(hot.every((line) => line >= 1 && line <= code.length), label);
         const words = label.replace(/^這是|卦$/g, "").split(" ");
@@ -234,7 +236,34 @@ test("draws every labelled figure in the lessons correctly", async () => {
       }
     }
   }
-  assert.ok(checked >= 40, `只核對到 ${checked} 個圖`);
+  assert.ok(checked >= 75, `只核對到 ${checked} 個圖`);
+});
+
+test("gives every lesson a complete deeper part", async () => {
+  const { deeperLessons } = await load("deeper-lessons.ts");
+  assert.equal(deeperLessons.length, lessons.length);
+  for (const { why, text, walk, myths, tests } of deeperLessons) {
+    assert.ok(why.body.length >= 3 && text.words.length >= 2 && text.plain && text.insight && walk.steps.length >= 3 && walk.result && myths.length === 2, why.title);
+    for (const paragraph of [...why.body, ...walk.steps.map((step) => step.body)]) assert.ok(paragraph.length <= 110, `${why.title} 有一段太長`);
+    assert.equal(tests.length, 2);
+    assert.notEqual(tests[0].answer, tests[1].answer, `${why.title} 正解位置重複`);
+    for (const { q, options, answer } of tests) options.forEach((option, index) => assert.equal(option.feedback.startsWith("對。"), index === answer, q));
+  }
+});
+
+test("quotes hexagram texts in the deeper lessons the same way as the hexagram library", async () => {
+  const { deeperLessons } = await load("deeper-lessons.ts");
+  const { hexagramDetails } = await load("hexagram-details.ts");
+  const plain = (value) => value.replace(/[^\p{Script=Han}]/gu, "").replaceAll("於", "于");
+  let checked = 0;
+  for (const { text } of deeperLessons) {
+    const name = text.source.match(/^《周易．(.+)卦》(?:卦辭|大象傳)$/)?.[1];
+    if (!name) continue;
+    const detail = hexagramDetails[hexagrams.find((item) => item.name === name).number - 1];
+    assert.ok(plain(detail.judgment + detail.image).includes(plain(text.quote)), text.quote);
+    checked++;
+  }
+  assert.ok(checked >= 2);
 });
 
 test("keeps the home page short and leaves every other page reachable", async () => {

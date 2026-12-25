@@ -74,6 +74,7 @@ export default function Home() {
   const [quizGroup, setQuizGroup] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [deeperRead, setDeeperRead] = useState<number[]>([]);
   const [quizBest, setQuizBest] = useState<Record<number, number>>({});
   const [scenarioId, setScenarioId] = useState<number | null>(null);
   const [practiceBest, setPracticeBest] = useState<Record<number, number>>({});
@@ -94,6 +95,7 @@ export default function Home() {
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- hydrate progress, date and route stored outside React. */
     setCompleted(readStored("taiyi-completed", []));
+    setDeeperRead(readStored("taiyi-deeper", []));
     setQuizBest(readStored("taiyi-quiz-best", {}));
     setPracticeBest(readStored("taiyi-practice-best", {}));
     setStudyDays(readStored("taiyi-study-days", []));
@@ -154,7 +156,7 @@ export default function Home() {
     { icon: "hexagram", title: "今日一卦", description: `${dailyHexagram.name}卦，${dailyHexagram.theme}`, open: () => openHexagram(dailyHexagram.number) },
     { icon: "talk", title: "練習解卦", description: dailyScenario.title, open: () => openScenario(dailyScenario.id) },
     { icon: "cards", title: "抽三張牌", description: "看看過去、現在與下一步", open: () => show("casting") },
-    { icon: "book", title: "所有課程", description: "十八堂白話短課", open: () => show("courses") },
+    { icon: "book", title: "所有課程", description: "十八課，從白話讀到原典", open: () => show("courses") },
   ];
   const castingStep = allCardsRevealed ? 3 : deckReady || drawnNumbers.length ? 2 : 1;
 
@@ -222,6 +224,14 @@ export default function Home() {
     const next = [...completed, id];
     setCompleted(next);
     localStorage.setItem("taiyi-completed", JSON.stringify(next));
+  }
+
+  function finishDeeper(id: number) {
+    recordStudy();
+    if (deeperRead.includes(id)) return;
+    const next = [...deeperRead, id];
+    setDeeperRead(next);
+    localStorage.setItem("taiyi-deeper", JSON.stringify(next));
   }
 
   function prepareDeck() {
@@ -343,17 +353,17 @@ export default function Home() {
           </section>
 
           <section className="section-block" id="courses" hidden={view !== "courses"}>
-            <div className="section-title"><div><p className="section-kicker">系統學習</p><h2>完整課程</h2></div><p>每課約三分鐘，只講一件事。建議依序學習。</p></div>
+            <div className="section-title"><div><p className="section-kicker">系統學習</p><h2>完整課程</h2></div><p>每課先用三分鐘弄懂基礎，再花五分鐘讀深一層。建議依序學習。</p></div>
             <div className="course-overview">{stages.map((item, index) => { const stageLessons = lessons.filter((lesson) => lesson.stage === item); const done = stageLessons.filter((lesson) => completed.includes(lesson.id)).length; return <button className={stage === item ? "selected" : ""} onClick={() => setStage(item)} aria-pressed={stage === item} key={item}><span><Icon name={stageIcons[index]} /></span><b>{item.replace(/第.+階 · /, "")}</b><small>完成 {done}／{stageLessons.length} 課</small><i><em style={{ width: `${done / stageLessons.length * 100}%` }} /></i></button>; })}</div>
             <div className="stage-tabs" role="tablist" aria-label="課程階段"><button role="tab" aria-selected={stage === "全部"} className={stage === "全部" ? "selected" : ""} onClick={() => setStage("全部")}>全部</button>{stages.map((item) => <button role="tab" aria-selected={stage === item} className={stage === item ? "selected" : ""} onClick={() => setStage(item)} key={item}>{item.replace(/第.+階 · /, "")}</button>)}</div>
             <div className="course-grid">
-              {visibleLessons.map((lesson) => <button className={`course-card ${completed.includes(lesson.id) ? "done" : ""}`} onClick={() => openLesson(lesson.id)} key={lesson.id}><span className="course-no">{String(lesson.id).padStart(2, "0")}</span><Gua code={codeOf(beginnerLessons[lesson.id - 1].hexagram)} drawn={completed.includes(lesson.id) ? 6 : 0} /><small>{lesson.stage}</small><h3>{beginnerLessons[lesson.id - 1].title}</h3><p>{beginnerLessons[lesson.id - 1].answer}</p><footer><span>約 3 分鐘</span><b>{completed.includes(lesson.id) ? "已完成 ✓" : "閱讀 →"}</b></footer></button>)}
+              {visibleLessons.map((lesson) => <button className={`course-card ${completed.includes(lesson.id) ? "done" : ""}`} onClick={() => openLesson(lesson.id)} key={lesson.id}><span className="course-no">{String(lesson.id).padStart(2, "0")}</span><Gua code={codeOf(beginnerLessons[lesson.id - 1].hexagram)} drawn={completed.includes(lesson.id) ? 6 : 0} /><small>{lesson.stage}</small><h3>{beginnerLessons[lesson.id - 1].title}</h3><p>{beginnerLessons[lesson.id - 1].answer}</p><footer><span>基礎 3 分＋深入 5 分</span><b>{deeperRead.includes(lesson.id) ? "已讀透 ✓" : completed.includes(lesson.id) ? "繼續深入 →" : "閱讀 →"}</b></footer></button>)}
               {!visibleLessons.length && <p className="empty-state">找不到符合「{query}」的課程。</p>}
             </div>
           </section>
 
           <div id="reader" hidden={view !== "lesson"}>
-            <BeginnerReader key={currentLesson.id} id={currentLesson.id} done={completed.includes(currentLesson.id)} onFinish={finishLesson} onBack={() => show("courses")} onLesson={openLesson} onQuiz={openLessonQuiz} onHexagram={openHexagram}>
+            <BeginnerReader key={currentLesson.id} id={currentLesson.id} done={completed.includes(currentLesson.id)} deeperDone={deeperRead.includes(currentLesson.id)} onFinish={finishLesson} onDeeper={finishDeeper} onBack={() => show("courses")} onLesson={openLesson} onQuiz={openLessonQuiz} onHexagram={openHexagram}>
               <div className="reader-part-heading" id="lesson-foundation"><span>第一部</span><h3>觀念基礎</h3><p>先建立這一課的基本語言，再進入原典與推導。</p></div>
               <figure className="lesson-diagram">
                 <div className="lesson-diagram-symbol" aria-hidden="true"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" /><circle cx="80" cy="80" r="49" /><path d="M80 10v21M80 129v21M10 80h21M129 80h21M31 31l15 15M114 114l15 15M129 31l-15 15M46 114l-15 15" /></svg><b>{lessonSymbols[currentLesson.id - 1]}</b></div>
@@ -448,7 +458,7 @@ export default function Home() {
             <div className="quiz-footer">{submitted ? <p className="score-message"><b>{quizScore} / 6</b>{quizScore === 6 ? "本階段全對，可以進入下一階段。" : `還有 ${6 - quizScore} 題需要釐清。`}</p> : <p>六題皆作答後核對；題目同時檢查記憶、辨別與情境應用。</p>}<div className="quiz-actions">{submitted && quizScore < 6 && <button onClick={retryWrongAnswers}>只重練錯題</button>}<button className="primary-button" disabled={answeredCount < 6} onClick={submitQuiz}>核對答案</button></div></div>
           </section>
 
-          {view === "progress" && <section className="section-block study-record"><StudyRecord completed={completed} quizBest={quizBest} practiceBest={practiceBest} studyDays={studyDays} today={today ?? 0} streakDays={streakDays} onLesson={openLesson} onQuiz={(group) => { selectQuizGroup(group); show("quiz"); }} onScenario={openScenario} /></section>}
+          {view === "progress" && <section className="section-block study-record"><StudyRecord deeperRead={deeperRead} completed={completed} quizBest={quizBest} practiceBest={practiceBest} studyDays={studyDays} today={today ?? 0} streakDays={streakDays} onLesson={openLesson} onQuiz={(group) => { selectQuizGroup(group); show("quiz"); }} onScenario={openScenario} /></section>}
 
           <section className="sources" hidden={view !== "about"}><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>深度教材以通行本《周易》經傳為核心，每課直接連到原典；白話、推導與案例均明確作為教學詮釋，不冒充唯一古義。六十四卦牌屬本 App 的現代學習介面，不宣稱為本經筮法；抽牌結果只作反思提示。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>
 

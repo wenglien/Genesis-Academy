@@ -5,7 +5,8 @@
 ## 課程內容
 
 - `app/beginner-lessons.ts`：十八課的白話版，每課一句話、三個重點、一個例子、一題小測。
-- `app/content.ts`、`app/deep-content.ts`：深度教材，收在每課完成後的展開區。
+- `app/deeper-lessons.ts`：每課的「深入」，用白話講背後的道理、逐詞讀一句原文、完整解一次、兩個常見誤會、兩題進階題。
+- `app/content.ts`、`app/deep-content.ts`：原典、推導與完整案例，放在每課的「原典資料」。
 
 ## 實占情境
 
