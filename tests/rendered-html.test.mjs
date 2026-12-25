@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import ts from "typescript";
 import { stripReasoning } from "../app/ai-response.mjs";
+import { dailyPick, dayNumber, streak } from "../app/study-log.mjs";
 import { drawCards, freshDeck, randomIndex, shuffleDeck } from "../app/card-deck.mjs";
 
 test("renders the complete Taiyi curriculum and study tools", async () => {
-  const html = (await Promise.all(["page.tsx", "content.ts", "deep-content.ts", "hexagram-details.ts"].map((file) => readFile(new URL(`../app/${file}`, import.meta.url), "utf8")))).join("\n");
+  const html = (await Promise.all(["page.tsx", "beginner-reader.tsx", "content.ts", "deep-content.ts", "hexagram-details.ts"].map((file) => readFile(new URL(`../app/${file}`, import.meta.url), "utf8")))).join("\n");
   assert.match(html, /太易學堂/);
-  assert.match(html, /不只知道名詞，還要會推導/);
-  assert.match(html, /選擇你現在要做的事/);
+  assert.match(html, /今日一卦/);
   assert.match(html, /六十四卦全庫/);
   assert.match(html, /本經 · 卦辭/);
   assert.match(html, /卦代表什麼？/);
@@ -139,4 +140,120 @@ test("removes model reasoning from the reader-facing answer", () => {
   assert.equal(stripReasoning("orphaned reasoning</think>\n二、現在"), "二、現在");
   assert.equal(stripReasoning("<think>unfinished reasoning"), "");
   assert.equal(stripReasoning("五、一個值得自問的問題"), "五、一個值得自問的問題");
+});
+
+test("keeps every divination scenario complete and its changing line correct", async () => {
+  const { scenarios } = await load("scenarios.ts");
+
+  assert.equal(scenarios.length, 12);
+  scenarios.forEach((item, index) => {
+    const { hexagram, line, lineText, becomes } = item.cast;
+    const lines = [...codeOf(hexagram)];
+    const yang = lines[line - 1] === "1";
+    lines[line - 1] = yang ? "0" : "1";
+    assert.equal(item.id, index + 1);
+    assert.equal(lines.join(""), codeOf(becomes), `${item.title} 之卦不符`);
+    const digit = yang ? "九" : "六";
+    const label = line === 1 ? `初${digit}` : line === 6 ? `上${digit}` : `${digit}${"二三四五"[line - 2]}`;
+    assert.ok(lineText.startsWith(`${label}：`), `${item.title} 爻名不符`);
+    assert.equal(item.steps.length, 3);
+    for (const step of item.steps) {
+      assert.equal(new Set(step.options.map((option) => option.text)).size, 3);
+      assert.ok(step.options.every((option) => option.feedback));
+      step.options.forEach((option, option_) => assert.equal(option.feedback.startsWith("對。"), option_ === step.answer, `${item.title}：${step.prompt}`));
+    }
+    assert.equal(new Set(item.steps.map((step) => step.answer)).size, 3, `${item.title} 正解位置重複`);
+    assert.ok(item.lessons.every((id) => lessons[id - 1]));
+  });
+  assert.match(scenarios.find((item) => item.topic === "情緒危機").boundary, /1925.*1995.*1980/);
+  assert.match(scenarios.find((item) => item.topic === "健康").boundary, /不建議用藥或停藥/);
+});
+
+test("counts study streaks by local calendar day", () => {
+  const today = dayNumber(new Date(2026, 11, 25, 23, 59));
+  assert.equal(today, dayNumber(new Date(2026, 11, 25, 0, 1)));
+  assert.equal(dayNumber(new Date(2026, 11, 26)), today + 1);
+  assert.equal(streak([], today), 0);
+  assert.equal(streak([today - 2, today - 1, today], today), 3);
+  assert.equal(streak([today - 2, today - 1], today), 2);
+  assert.equal(streak([today - 3, today], today), 1);
+  assert.equal(streak([today - 2], today), 0);
+  assert.equal(dailyPick(-1, 12), 11);
+});
+
+test("opens hexagram details at the same width where CSS hides them", async () => {
+  const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  const hiddenAt = css.slice(0, css.indexOf(".hexagram-detail { display: none; }")).match(/@media \(max-width: (\d+)px\)/g).at(-1).match(/\d+/)[0];
+  assert.match(source, new RegExp(`matchMedia\\("\\(max-width: ${hiddenAt}px\\)"\\)`));
+});
+
+const read = (file) => readFile(new URL(`../app/${file}`, import.meta.url), "utf8");
+
+// Node 22 需加旗標才能直接載入 TypeScript，因此用專案內的編譯器轉換；相依的模組一併內嵌。
+const toUrl = async (file) => {
+  let { outputText } = ts.transpileModule(await read(file), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
+  for (const [statement, name] of [...outputText.matchAll(/from "\.\/([\w-]+)"/g)]) outputText = outputText.replace(statement, `from "${await toUrl(`${name}.ts`)}"`);
+  return `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`;
+};
+const load = async (file) => import(await toUrl(file));
+
+const { hexagrams, lessons, trigrams } = await load("content.ts");
+const codeOf = (number) => [hexagrams[number - 1].lower, hexagrams[number - 1].upper].map((name) => trigrams.find((item) => item.name === name).code).join("");
+
+test("pairs every course with a short plain-language lesson", async () => {
+  const { beginnerLessons, stageNames } = await load("beginner-lessons.ts");
+  assert.equal(beginnerLessons.length, lessons.length);
+  assert.equal(stageNames.length, new Set(lessons.map((lesson) => lesson.stage)).size);
+  assert.equal(new Set(beginnerLessons.map((lesson) => lesson.hexagram)).size, lessons.length);
+  for (const lesson of beginnerLessons) {
+    assert.equal(lesson.points.length, 3, lesson.title);
+    assert.ok(lesson.answer.length <= 45, `${lesson.title} 的一句話太長`);
+    for (const { body } of [...lesson.points, lesson.example]) assert.ok(body.length <= 110, `${lesson.title} 有一段太長：${body.length} 字`);
+    assert.equal(new Set(lesson.check.options).size, 3);
+    assert.ok(lesson.check.answer >= 0 && lesson.check.answer < 3 && lesson.check.why && lesson.task && lesson.words.length);
+  }
+});
+
+test("draws every labelled figure in the lessons correctly", async () => {
+  const { beginnerLessons } = await load("beginner-lessons.ts");
+  let checked = 0;
+  for (const lesson of beginnerLessons) {
+    for (const figure of [lesson.figure, lesson.example.figure, ...lesson.points.map((point) => point.figure)]) {
+      for (const { code, label, hot = [] } of figure?.items ?? []) {
+        assert.ok(hot.every((line) => line >= 1 && line <= code.length), label);
+        const words = label.replace(/^這是|卦$/g, "").split(" ");
+        if (code.length === 6) {
+          const hexagram = hexagrams.find((item) => words.includes(item.name));
+          if (hexagram) { assert.equal(code, codeOf(hexagram.number), `${lesson.title}：${label}`); checked++; }
+        }
+        if (code.length === 3) {
+          const trigram = trigrams.find((item) => words.includes(item.name));
+          if (trigram) { assert.equal(code, trigram.code, `${lesson.title}：${label}`); checked++; }
+        }
+      }
+    }
+  }
+  assert.ok(checked >= 40, `只核對到 ${checked} 個圖`);
+});
+
+test("keeps the home page short and leaves every other page reachable", async () => {
+  const page = await read("page.tsx");
+  const home = page.slice(page.indexOf("const homeSections"), page.indexOf("const castingStep"));
+  assert.equal(home.match(/icon: "/g).length, 4);
+  assert.doesNotMatch(page, /curriculum-stats/);
+  const related = page.match(/const relatedViews[^;]+;/)[0];
+  for (const view of ["paths", "quiz", "bagua", "glossary", "cases"]) assert.match(related, new RegExp(`"${view}"`));
+  assert.match(page, /show\("about"\)/);
+});
+
+test("draws every trigram scene and gives every scenario topic an icon", async () => {
+  const scenery = await read("scenery.tsx");
+  for (const { name } of trigrams) assert.match(scenery, new RegExp(`\\n  ${name}: <>`), name);
+  const icons = await read("icons.tsx");
+  const known = new Set([...icons.slice(0, icons.indexOf("} as const")).matchAll(/^ {2}(\w+): "/gm)].map((match) => match[1]));
+  const { scenarios } = await load("scenarios.ts");
+  for (const { topic } of scenarios) assert.ok(known.has(icons.match(new RegExp(`${topic}: "(\\w+)"`))?.[1]), topic);
+  // 導覽與入口不再用文字符號充當圖示。
+  assert.doesNotMatch(await read("page.tsx"), /<span>[⌂冊䷀◎問字✓]<\/span>/u);
 });

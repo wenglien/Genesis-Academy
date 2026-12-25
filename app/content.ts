@@ -10,14 +10,14 @@ export type Lesson = {
 };
 
 export const trigrams = [
-  { name: "乾", symbol: "☰", code: "111", nature: "天", element: "金", direction: "西北", family: "父", body: "首", virtue: "健", note: "剛健而主動，重點不是逞強，而是持續創造並守正。", grid: "qian" },
-  { name: "坎", symbol: "☵", code: "010", nature: "水", element: "水", direction: "北", family: "中男", body: "耳", virtue: "陷", note: "一陽陷於二陰；面對風險時，保持內在誠信與流動。", grid: "kan" },
-  { name: "艮", symbol: "☶", code: "001", nature: "山", element: "土", direction: "東北", family: "少男", body: "手", virtue: "止", note: "界線與停止；停得其時，才能重新確定方向。", grid: "gen" },
-  { name: "兌", symbol: "☱", code: "110", nature: "澤", element: "金", direction: "西", family: "少女", body: "口", virtue: "悅", note: "以真誠交流形成喜悅；悅不等於一味討好。", grid: "dui" },
-  { name: "震", symbol: "☳", code: "100", nature: "雷", element: "木", direction: "東", family: "長男", body: "足", virtue: "動", note: "一陽始動，如雷驚醒；先穩住，再採取第一步。", grid: "zhen" },
-  { name: "坤", symbol: "☷", code: "000", nature: "地", element: "土", direction: "西南", family: "母", body: "腹", virtue: "順", note: "承載與成全；柔順須有方向，不是消極服從。", grid: "kun" },
-  { name: "離", symbol: "☲", code: "101", nature: "火", element: "火", direction: "南", family: "中女", body: "目", virtue: "麗", note: "火有所附而明；辨明依據，讓理解照見關係。", grid: "li" },
-  { name: "巽", symbol: "☴", code: "011", nature: "風／木", element: "木", direction: "東南", family: "長女", body: "股", virtue: "入", note: "柔和而深入；用持續的小影響穿透僵局。", grid: "xun" },
+  { name: "乾", symbol: "☰", code: "111", nature: "天", element: "金", direction: "西北", family: "父", body: "首", virtue: "健", note: "三條都是陽線，像天空一直在運行。代表主動、持續、帶頭去做。", grid: "qian" },
+  { name: "坎", symbol: "☵", code: "010", nature: "水", element: "水", direction: "北", family: "中男", body: "耳", virtue: "陷", note: "一條陽線夾在兩條陰線中間，像水流過深谷。代表風險，也代表在危險中守住內心。", grid: "kan" },
+  { name: "艮", symbol: "☶", code: "001", nature: "山", element: "土", direction: "東北", family: "少男", body: "手", virtue: "止", note: "陽線在最上面，像山擋在前面。代表停下來、守住界線。", grid: "gen" },
+  { name: "兌", symbol: "☱", code: "110", nature: "澤", element: "金", direction: "西", family: "少女", body: "口", virtue: "悅", note: "陰線在最上面，像湖面的波光。代表喜悅、說話、互相交流。", grid: "dui" },
+  { name: "震", symbol: "☳", code: "100", nature: "雷", element: "木", direction: "東", family: "長男", body: "足", virtue: "動", note: "陽線在最下面，像地底傳來的雷聲。代表開始行動、被喚醒。", grid: "zhen" },
+  { name: "坤", symbol: "☷", code: "000", nature: "地", element: "土", direction: "西南", family: "母", body: "腹", virtue: "順", note: "三條都是陰線，像大地承載萬物。代表包容、配合、把事情好好接住。", grid: "kun" },
+  { name: "離", symbol: "☲", code: "101", nature: "火", element: "火", direction: "南", family: "中女", body: "目", virtue: "麗", note: "一條陰線夾在兩條陽線中間，像火焰照亮四周。代表看清楚、說明白，也要找對依靠。", grid: "li" },
+  { name: "巽", symbol: "☴", code: "011", nature: "風／木", element: "木", direction: "東南", family: "長女", body: "股", virtue: "入", note: "陰線在最下面，像風從縫隙鑽進來。代表慢慢影響、一點一點深入。", grid: "xun" },
 ];
 
 export const lessons: Lesson[] = [

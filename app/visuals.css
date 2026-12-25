@@ -1,0 +1,173 @@
+/* 圖示 */
+.icon { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.nav-item span { width: 22px; }
+.nav-item.active .icon { color: #e3a58d; }
+.mobile-nav .icon { width: 23px; height: 23px; }
+.search-wrap .icon { width: 20px; height: 20px; }
+.home-menu button > span { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid #d3a99d; border-radius: 50%; background: var(--cream); }
+.home-menu button { grid-template-columns: 40px 1fr auto; }
+.avatar:hover, .avatar[aria-current] { border-color: var(--red); color: var(--red); }
+
+/* 進度格 */
+.pips { display: flex; gap: 3px; }
+.pips i { flex: 1; min-width: 4px; height: 5px; background: #ddd7cc; }
+.pips i.on { background: var(--red); }
+.side-note .pips i { background: #53615a; }
+.side-note .pips i.on { background: #d0705c; }
+
+/* 景象圖 */
+.scenery { display: block; width: 100%; height: auto; }
+.scenery-frame { position: relative; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 0 0 5px var(--cream), 0 0 0 6px var(--line); }
+.scenery-badge { position: absolute; right: 10px; bottom: 10px; padding: 9px 10px; background: rgba(251,249,243,.94); }
+.scenery-badge .gua { width: 34px; }
+.curriculum-hero.compact { grid-template-columns: 1fr minmax(200px, 290px); }
+.curriculum-hero.compact .scenery-frame { box-shadow: 0 0 0 5px rgba(247,242,232,.12); border-color: rgba(247,242,232,.35); }
+.curriculum-hero.compact .scenery-badge .gua { width: 34px; margin: 0; color: var(--pine); }
+
+/* 課程 */
+.course-overview span .icon { width: 24px; height: 24px; }
+.course-card > .gua { position: absolute; top: 24px; right: 24px; width: 38px; }
+.beginner-page .scenery-frame { max-width: 420px; margin: 6px 6px 28px; }
+
+/* 八卦 */
+.bagua-board { height: auto; grid-template-rows: repeat(3, auto); }
+.trigram { gap: 4px; padding: 8px; }
+.trigram .scenery, .trigram-sheet > .scenery { flex: none; }
+.trigram .scenery { border: 1px solid #e0d9cd; }
+.trigram span { display: flex; align-items: center; gap: 9px; margin-top: 7px; font-size: 18px; }
+.trigram span .gua { width: 24px; }
+.trigram small { font-size: 12px; }
+.trigram.selected .gua { color: var(--red); }
+.board-center .taiji { flex: none; width: 74px; height: 74px; }
+.trigram-sheet > .scenery { margin-bottom: 24px; border: 1px solid var(--line); }
+.trigram-sheet h3 { display: flex; align-items: center; gap: 16px; }
+.trigram-sheet h3 .gua { width: 44px; }
+
+/* 六十四卦 */
+.hexagram-grid button { gap: 5px; }
+.hexagram-grid .gua { width: 31px; }
+.hexagram-grid button.selected .gua { color: #fff; }
+.hexagram-sheet .scenery-frame { margin: 5px 5px 26px; border: 0; box-shadow: 0 0 0 5px rgba(255,255,255,.08); }
+.hex-top .gua { flex: none; width: 66px; color: #f5f0e6; }
+.hexagram-detail > header { display: grid; grid-template-columns: 1fr 250px; align-items: center; }
+.hexagram-detail > header > .scenery-frame { grid-column: 2; grid-row: 1 / span 2; margin: 6px; }
+.hexagram-detail > header > a { justify-self: start; font-size: 14px; }
+.hexagram-detail > header h3 { display: flex; align-items: center; gap: 18px; }
+.hexagram-detail > header h3 .gua { width: 46px; }
+.plain-story article > span { width: 38px; height: 38px; }
+.plain-story article { grid-template-columns: 40px 1fr; }
+.plain-development article > .gua { width: 46px; color: #a9b3ab; }
+.plain-development article > .gua .hot { fill: var(--red); }
+.line-development article > .gua { width: 54px; margin: 16px 0; color: var(--red); }
+
+/* 抽牌 */
+.oracle-card-front > .gua { width: 50%; max-width: 84px; margin: auto; color: #e8c987; filter: drop-shadow(0 3px 4px #000); }
+.oracle-card-front small { font-size: 12px; letter-spacing: .02em; white-space: nowrap; }
+.oracle-card-front strong { white-space: nowrap; }
+.oracle-card-front > span { font-size: 14px; color: #c4ad7d; }
+.oracle-card-front > em { font-size: 12px; letter-spacing: .04em; white-space: nowrap; }
+/* 三張抽滿後收起牌堆，把位置讓給牌面。 */
+.casting-table:has(.three-cards > :nth-child(3).oracle-card) { grid-template-columns: 1fr; }
+.casting-table:has(.three-cards > :nth-child(3).oracle-card) .pile-area { display: none; }
+.casting-table:has(.three-cards > :nth-child(3).oracle-card) .three-cards { width: 100%; max-width: 560px; margin-inline: auto; gap: clamp(6px, 2vw, 18px); }
+.use-card .section-kicker { color: #efc0ae; }
+.three-readings > section > .scenery-frame { margin: 5px 5px 20px; }
+.three-readings header { display: flex; align-items: center; gap: 14px; }
+.three-readings header > .gua { flex: none; width: 40px; }
+
+/* 實占情境 */
+.topic-seal { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #d3a99d; background: #f6e9e3; color: var(--red); }
+.practice-list > button { position: relative; }
+.practice-list .topic-seal { position: absolute; top: 20px; right: 20px; }
+.practice-list small, .practice-list h3 { padding-right: 56px; }
+.speech { margin: 20px 0; display: grid; grid-template-columns: 46px 1fr; gap: 20px; align-items: start; }
+.speech .topic-seal { margin-top: 14px; }
+.practice-case .speech blockquote { position: relative; margin: 0; }
+.speech blockquote::before { content: ""; position: absolute; left: -11px; top: 27px; width: 12px; height: 20px; background: var(--pine); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.cast-panel { grid-template-columns: auto 1fr; }
+.cast-scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.cast-scenes .scenery-frame { box-shadow: none; }
+.cast-text { grid-column: 1 / -1; }
+
+/* 測驗、案例、術語 */
+.quiz-progress { margin: 20px 0 26px; }
+.quiz-progress .pips { flex: 1; gap: 5px; }
+.quiz-progress .pips i { height: 7px; }
+.quiz-groups button > span .icon { width: 19px; height: 19px; }
+.score-message b { flex: none; padding: 9px 13px; border: 3px double var(--red); border-radius: 5px; transform: rotate(-4deg); line-height: 1; }
+.classical-grid > article > .icon { width: 34px; height: 34px; margin-bottom: 14px; color: var(--red); stroke-width: 1.2; }
+.term-figure { margin-top: 16px; padding: 16px; background: #e7ede8; display: flex; justify-content: center; align-items: center; gap: 28px; }
+.term-figure .gua { width: 48px; }
+
+/* 學習紀錄 */
+.record-week { padding: 26px 30px; background: var(--pine); color: #f7f2e8; display: flex; justify-content: space-between; align-items: center; gap: 30px; }
+.record-week > div { display: flex; align-items: baseline; gap: 10px; }
+.record-week b { font-size: 48px; font-weight: 400; line-height: 1; }
+.record-week ol { margin: 0; padding: 0; list-style: none; display: flex; gap: 16px; }
+.record-week li { display: grid; justify-items: center; gap: 8px; }
+.record-week li i { width: 30px; height: 30px; border: 1px solid rgba(247,242,232,.4); border-radius: 50%; }
+.record-week li.on i { border-color: #c8644f; background: #c8644f; }
+.record-week li.today i { box-shadow: 0 0 0 3px var(--pine), 0 0 0 4px rgba(247,242,232,.7); }
+.record-week small { color: #c9d2cc; font-size: 13px; }
+.record-title { margin: 38px 0 16px; display: flex; align-items: center; gap: 11px; font-size: 20px; font-weight: 600; }
+.record-title .icon { color: var(--red); }
+.record-lessons { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); background: var(--cream); }
+.record-lessons button { padding: 18px 6px 12px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; display: grid; justify-items: center; gap: 10px; cursor: pointer; }
+.record-lessons .gua { width: 100%; max-width: 40px; }
+.record-lessons small { color: #5f6a64; font-size: 13px; }
+.record-lessons .done small { color: var(--red); }
+.record-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 34px; }
+.record-columns ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.record-columns li button { width: 100%; min-height: 50px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; display: grid; grid-template-columns: 24px 1fr 96px; gap: 14px; align-items: center; text-align: left; font-size: 15px; cursor: pointer; }
+.record-columns li .icon { color: var(--moss); }
+.record-scenarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 158px), 1fr)); column-gap: 22px; }
+.record-columns .record-scenarios button { grid-template-columns: 24px 1fr 34px; }
+
+@media (hover: hover) {
+  .record-lessons button:hover, .record-columns li button:hover { background: #eee8dd; }
+}
+@media (max-width: 1050px) {
+  .hexagram-sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; min-height: 0; }
+  .hexagram-sheet > .scenery-frame { grid-row: 1 / span 2; align-self: center; }
+  .record-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .avatar { display: block; flex: none; width: 44px; height: 44px; margin-left: auto; }
+  .search-wrap ~ .avatar { margin-left: 0; }
+  .curriculum-hero.compact { grid-template-columns: 1fr minmax(150px, 230px); }
+  .curriculum-hero.compact .scenery-badge .gua { display: block; }
+  .home-menu button { grid-template-columns: 40px 1fr; }
+  .home-menu button > span { font-size: 0; }
+  .bagua-board { height: auto; padding: 8px; gap: 5px; }
+  .trigram { padding: 5px; }
+  .hexagram-detail > header { display: grid; }
+  .record-lessons { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .hexagram-grid button { min-height: 98px; }
+  .line-development article { grid-template-columns: 30px 48px 1fr; align-items: center; }
+  .line-development article > .gua { width: 44px; margin: 0; }
+}
+@media (max-width: 600px) {
+  .curriculum-hero.compact { grid-template-columns: 1fr 118px; gap: 16px; padding: 24px 20px; }
+  .curriculum-hero.compact h2 { font-size: 25px; letter-spacing: .03em; }
+  .curriculum-hero.compact .scenery-badge { display: none; }
+  .curriculum-hero.compact .primary-button { padding-inline: 16px; white-space: nowrap; }
+  .curriculum-hero.compact .primary-button span { margin-left: 12px; }
+  .home-menu button { min-height: 0; grid-template-columns: 1fr; gap: 10px; }
+  .hexagram-sheet { grid-template-columns: 1fr; }
+  .hexagram-detail > header { grid-template-columns: 1fr; }
+  .hexagram-detail > header > .scenery-frame { grid-column: 1; grid-row: 1; }
+  .trigram span { gap: 6px; font-size: 16px; }
+  .trigram span .gua { width: 20px; }
+  .oracle-card-front > .gua { width: 54%; }
+  .oracle-card-front small { font-size: 11px; }
+  .oracle-card-front > em { display: none; }
+  .speech { grid-template-columns: 1fr; gap: 14px; }
+  .speech .topic-seal { margin: 0; }
+  .speech blockquote::before { left: 14px; top: -11px; width: 20px; height: 12px; clip-path: polygon(0 100%, 100% 100%, 50% 0); }
+  .cast-panel { grid-template-columns: 1fr; }
+  .record-week { padding: 22px 18px; flex-direction: column; align-items: stretch; }
+  .record-week ol { justify-content: space-between; gap: 4px; }
+}
+@media (min-width: 601px) and (max-width: 860px) {
+  .hexagram-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); max-height: none; }
+}
