@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
-import { stripReasoning, toPlainText } from "../app/ai-response.mjs";
+import { busyMessage, stripReasoning, toPlainText } from "../app/ai-response.mjs";
 import { dailyPick, dayNumber, streak } from "../app/study-log.mjs";
 import { drawCards, freshDeck, randomIndex, shuffleDeck } from "../app/card-deck.mjs";
 
@@ -145,6 +145,13 @@ test("removes model reasoning from the reader-facing answer", () => {
 test("shows the AI answer without Markdown marks", () => {
   assert.equal(toPlainText("## 一、整體脈絡\n1. **過去（需卦）：等待**\n*   **需**提供準備\n- 小行動"), "一、整體脈絡\n1. 過去（需卦）：等待\n・需提供準備\n・小行動");
   assert.equal(toPlainText("3 * 4 = 12"), "3 * 4 = 12");
+});
+
+test("tells readers how long to wait when the AI is rate limited", () => {
+  assert.match(busyMessage("12.4"), /13 秒/);
+  assert.match(busyMessage("2"), /5 秒/);
+  assert.match(busyMessage(null), /60 秒/);
+  assert.match(busyMessage("3600"), /今天的 AI 解讀額度/);
 });
 
 test("keeps every divination scenario complete and its changing line correct", async () => {

@@ -13,3 +13,10 @@ export function toPlainText(content = "") {
     .replace(/^([ \t]*)[*-][ \t]+/gm, "$1・")
     .replace(/\*\*([^*\n]+)\*\*/g, "$1");
 }
+
+/** Groq 的用量限制以秒數告知何時恢復；等待很久代表當日額度已用完。 */
+export function busyMessage(retryAfter) {
+  const seconds = Math.ceil(Number(retryAfter));
+  if (seconds > 600) return "今天的 AI 解讀額度已經用完，請晚一點或明天再試。上方三張卦的解說仍可閱讀。";
+  return `現在使用 AI 解讀的人比較多，請等 ${seconds > 0 ? Math.max(seconds, 5) : 60} 秒再試一次。`;
+}
