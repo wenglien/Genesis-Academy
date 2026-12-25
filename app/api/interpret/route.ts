@@ -1,6 +1,6 @@
 import { hexagrams } from "../../content";
 import { hexagramDetails } from "../../hexagram-details";
-import { stripReasoning } from "../../ai-response.mjs";
+import { stripReasoning, toPlainText } from "../../ai-response.mjs";
 
 const positions = ["過去：事情如何走到這裡", "現在：此刻最需要看清的重點", "下一步：接下來可採取的方向"];
 
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       }),
     });
     const result = await response.json() as { choices?: { message?: { content?: string } }[]; error?: { message?: string } };
-    const interpretation = stripReasoning(result.choices?.[0]?.message?.content);
+    const interpretation = toPlainText(stripReasoning(result.choices?.[0]?.message?.content));
     if (!response.ok || !interpretation) return Response.json({ error: "AI 暫時無法完成解讀，請稍後再試。" }, { status: 502 });
     return Response.json({ interpretation });
   } catch {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
-import { stripReasoning } from "../app/ai-response.mjs";
+import { stripReasoning, toPlainText } from "../app/ai-response.mjs";
 import { dailyPick, dayNumber, streak } from "../app/study-log.mjs";
 import { drawCards, freshDeck, randomIndex, shuffleDeck } from "../app/card-deck.mjs";
 
@@ -140,6 +140,11 @@ test("removes model reasoning from the reader-facing answer", () => {
   assert.equal(stripReasoning("orphaned reasoning</think>\n二、現在"), "二、現在");
   assert.equal(stripReasoning("<think>unfinished reasoning"), "");
   assert.equal(stripReasoning("五、一個值得自問的問題"), "五、一個值得自問的問題");
+});
+
+test("shows the AI answer without Markdown marks", () => {
+  assert.equal(toPlainText("## 一、整體脈絡\n1. **過去（需卦）：等待**\n*   **需**提供準備\n- 小行動"), "一、整體脈絡\n1. 過去（需卦）：等待\n・需提供準備\n・小行動");
+  assert.equal(toPlainText("3 * 4 = 12"), "3 * 4 = 12");
 });
 
 test("keeps every divination scenario complete and its changing line correct", async () => {
