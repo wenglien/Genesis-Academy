@@ -357,7 +357,7 @@ test("never lets the screen size change the layout under saved handwriting", asy
 
 test("syncs handwriting stroke by stroke so devices never overwrite each other", async () => {
   const { applyChange, decodeStroke, encodeStroke, strokeId } = await load("ink.ts");
-  const make = (x, tool = "pen") => ({ tool, color: 1, size: 2, points: [x, 20.3, 0.51, x + 4.7, 18.9, 0.07, x - 3.2, 900, 1] });
+  const make = (x, tool = "pen") => ({ tool, color: 1, size: 2, points: [x, 20.3, 0.51, Math.round(x * 10 + 47) / 10, 18.9, 0.07, Math.round(x * 10 - 32) / 10, 900, 1] });
   const [a, b, c, d] = [make(10), make(20.1), make(30.3, "marker"), make(-4.4)];
   for (const stroke of [a, b, c, d]) {
     assert.deepEqual(decodeStroke(encodeStroke(stroke)), stroke);
