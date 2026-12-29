@@ -12,7 +12,28 @@
 
 `app/scenarios.ts` 收錄替人占卜時會遇到的狀況，每題依「定問 → 讀卦 → 回應」練習。新增一題時，把物件加在陣列最後、`id` 接續編號即可；`npm test` 會依卦畫驗算之卦、檢查爻位名稱與選項是否完整。
 
-學習進度保存在瀏覽器的 localStorage，不會跨裝置同步。
+學習進度保存在瀏覽器的 localStorage，不會跨裝置同步（手寫筆記可以，見下方）。
+
+## 手寫書本
+
+給平板與觸控筆用的書本模式（`#/book`）：十八課、六十四卦與術語排成一本可以翻頁、直接在頁面上書寫的書。
+
+- `app/book-outline.ts`：書頁順序。筆記跟著每頁的 `id` 保存，**已有的 `id` 不能改名**，否則使用者的筆記會對不上。
+- `app/book-pages.tsx`、`app/book.css`：書頁內容固定以 720×900 排版再整頁縮放，筆跡才不會隨螢幕大小或轉向錯位；書頁內不要寫 `@media`。修改課文若讓換行改變，舊筆記的位置也會跟著對不準。
+- `app/ink.ts`、`app/ink-store.ts`、`app/use-ink.ts`：筆跡以向量保存在 IndexedDB，每寫完一筆就存。
+- 筆記先存在裝置，登入後再同步到帳號（`app/api/notes`、`app/ink-store.ts`）。同步以「一筆」為單位合併，兩台裝置離線時寫同一頁也不會互相覆蓋。`encodeStroke` 與 `strokeId` 的算法不能改，否則已同步的筆跡會重複。
+- 「目錄 → 帳號與備份」可以登入、登出，也能匯出與還原 JSON 檔。
+
+## 啟用帳號同步（Vercel）
+
+四個環境變數都有才會出現登入；沒設定時網站照常使用，筆記只留在裝置上。
+
+1. **資料庫**：Vercel 專案 → Storage → 建立 Neon（Postgres）並連到這個專案，`DATABASE_URL` 會自動加入。
+2. **Google 登入**：到 Google Cloud Console 建立「OAuth 用戶端 ID」（網頁應用程式），已授權的重新導向 URI 填 `https://你的正式網域/api/auth/callback/google`，並把 OAuth 同意畫面發布為正式版。用戶端 ID 與密鑰填到 Vercel 的 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`。
+3. **登入金鑰**：用 `openssl rand -base64 32` 產生一串字，填到 `BETTER_AUTH_SECRET`。
+4. 重新部署。建置時 `vercel-build` 會自動建立資料表；如果專案另外設定過 Build Command，請改成 `npm run vercel-build`。
+
+登入固定使用 Vercel 的正式網域；要用別的網域時設定 `BETTER_AUTH_URL`（含 `https://`）。預覽部署的網址沒有登記在 Google，所以不能登入。在本機測試時設為 `http://localhost:3000`，並在 Google 登記 `http://localhost:3000/api/auth/callback/google`。
 
 ## 本機開發
 

@@ -306,3 +306,83 @@ test("keeps secondary text readable and respects reduced motion", async () => {
   for (const surface of ["f3efe5", "fbf9f3", "e9e3d7"]) assert.ok((luminance(surface) + 0.05) / (muted + 0.05) >= 4.5, surface);
   assert.match(css, /prefers-reduced-motion: reduce[^\n]*animation: none/);
 });
+
+test("lays the whole course out as a book with stable page ids", async () => {
+  const { bookPages, hexagramPage, lessonPage, pageOf, spreadOf, turnFrom } = await load("book-outline.ts");
+  const last = bookPages.length - 1;
+  assert.equal(new Set(bookPages.map((page) => page.id)).size, bookPages.length);
+  assert.ok(last % 2 === 1, "封底要落在左邊");
+  // 每一課、每一卦都從左頁開始。
+  for (const lesson of lessons) assert.ok(lessonPage(lesson.id) % 2 === 1, lesson.title);
+  for (const { number, name } of hexagrams) assert.ok(hexagramPage(number) % 2 === 1, name);
+  // 筆記用這些 id 保存，改名會讓使用者的筆記消失。
+  for (const id of ["preface", "wish", "lesson-1-open", "lesson-18-note-2", "hexagram-1-read", "hexagram-64-lines", "glossary-1"]) assert.ok(pageOf(id) > 0, id);
+  assert.deepEqual([spreadOf(0), spreadOf(1), spreadOf(2), spreadOf(last)], [[null, 0], [1, 2], [1, 2], [last, null]]);
+  for (const spread of [true, false]) {
+    let page = 0;
+    const seen = new Set();
+    while (!seen.has(page)) { for (const side of spread ? spreadOf(page) : [page]) if (side !== null) seen.add(side); const next = turnFrom(page, 1, spread); if (next === page) break; page = next; }
+    assert.equal(seen.size, bookPages.length, "往後翻要能看到每一頁");
+    while (page) { const next = turnFrom(page, -1, spread); assert.ok(next < page); page = next; }
+  }
+});
+
+test("keeps handwriting intact through erasing, backup and restore", async () => {
+  const { addPoint, makeBackup, mergeInk, readBackup, touchesStroke } = await load("ink.ts");
+  const stroke = { tool: "pen", color: 1, size: 0, points: [] };
+  assert.equal(addPoint(stroke, 10.04, 10, 0.512), true);
+  assert.equal(addPoint(stroke, 10.2, 10, 0.5), false);
+  assert.equal(addPoint(stroke, 110, 10, 0.5), true);
+  assert.deepEqual(stroke.points, [10, 10, 0.51, 110, 10, 0.5]);
+  assert.equal(touchesStroke(stroke, 60, 14, 9), true);
+  assert.equal(touchesStroke(stroke, 60, 40, 9), false);
+  assert.equal(touchesStroke({ ...stroke, points: [5, 5, 0.5] }, 5, 9, 9), true);
+
+  const other = { ...stroke, color: 2 };
+  const ink = { "lesson-1-open": [stroke], wish: [] };
+  const restored = readBackup(makeBackup(ink));
+  assert.deepEqual(restored, { "lesson-1-open": [stroke] });
+  assert.deepEqual(mergeInk(ink, restored), {}, "重複還原不會多出筆畫");
+  assert.deepEqual(mergeInk({ "lesson-1-open": [other] }, restored), { "lesson-1-open": [other, stroke] });
+  for (const bad of ["", "[]", "{}", '{"kind":"taiyi-book-notes"}', '{"kind":"taiyi-book-notes","pages":{"wish":[{"tool":"pen","color":9,"size":0,"points":[1,2,3]}]}}', '{"kind":"taiyi-book-notes","pages":{"wish":[{"tool":"pen","color":0,"size":0,"points":[1,2]}]}}']) assert.throws(() => readBackup(bad), /不是太易學堂的筆記備份檔/, bad);
+});
+
+test("never lets the screen size change the layout under saved handwriting", async () => {
+  const css = await read("book.css");
+  for (const [block] of css.matchAll(/@media[\s\S]*?\n?\}\s*\}/g)) assert.doesNotMatch(block, /book-page|book-body/);
+  assert.match(css, /\.book-page \{[^}]*width: 720px; height: 900px/);
+  assert.match(css, /\.book-stage \{[^}]*touch-action: none/);
+  assert.match(await read("layout.tsx"), /refine\.css";\nimport "\.\/book\.css"/);
+});
+
+test("syncs handwriting stroke by stroke so devices never overwrite each other", async () => {
+  const { applyChange, decodeStroke, encodeStroke, strokeId } = await load("ink.ts");
+  const make = (x, tool = "pen") => ({ tool, color: 1, size: 2, points: [x, 20.3, 0.51, Math.round(x * 10 + 47) / 10, 18.9, 0.07, Math.round(x * 10 - 32) / 10, 900, 1] });
+  const [a, b, c, d] = [make(10), make(20.1), make(30.3, "marker"), make(-4.4)];
+  for (const stroke of [a, b, c, d]) {
+    assert.deepEqual(decodeStroke(encodeStroke(stroke)), stroke);
+    assert.equal(strokeId(structuredClone(stroke)), strokeId(stroke));
+  }
+  assert.equal(new Set([a, b, c, d].map(strokeId)).size, 4);
+  // 編號已經存在使用者的帳號裡，算法改了會讓所有筆跡重複一份。
+  assert.equal(encodeStroke(a), "pen 1 2 100 203 51 47 -14 -44 -79 8811 93");
+  assert.equal(strokeId(a), "17xzlcx2mkfzcodkw25qxj");
+  for (const bad of ["", "pen", "pen 1 2", "pen 9 0 1 1 1", "pen 1 2 1 1", "brush 1 2 1 1 1", "pen 1 2 1 1 1;", "pen 1 2 NaN 1 1", "pen 1.5 2 1 1 1"]) assert.equal(decodeStroke(bad), null, bad);
+
+  const copy = (strokes) => structuredClone(strokes);
+  // 這台擦掉 a、寫了 c；同時別台寫了 d：結果要是 b、c、d。
+  assert.deepEqual(applyChange(copy([a, b, d]), [a, b], [b, c]), [b, d, c]);
+  // 復原自己的 c，不影響別台的 d。
+  assert.deepEqual(applyChange(copy([b, d, c]), [b, c], [b]), [b, d]);
+  // 別台已經擦掉的，不會因為這台寫了別的而跑回來；重做一次也不會多一筆。
+  assert.deepEqual(applyChange([b], [a, b], [a, b, c]), [b, c]);
+  assert.deepEqual(applyChange(copy([b, c]), [b], [b, c]), [b, c]);
+});
+
+test("only ever adds to the production database when deploying", async () => {
+  const schema = (await readFile(new URL("../db/schema.sql", import.meta.url), "utf8")).replace(/--.*/g, "");
+  for (const statement of schema.split(";").map((item) => item.trim()).filter(Boolean)) assert.match(statement, /^create (?:table|index) if not exists /, statement);
+  assert.match(await readFile(new URL("../package.json", import.meta.url), "utf8"), /"vercel-build": "node scripts\/migrate\.mjs && next build"/);
+  // 金鑰只能出現在伺服器端。
+  for (const file of ["page.tsx", "book-reader.tsx", "use-account.ts", "use-ink.ts", "ink-store.ts"]) assert.doesNotMatch(await read(file), /_SECRET|DATABASE_URL|from "\.\/auth"/, file);
+});
