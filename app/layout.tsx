@@ -3,6 +3,7 @@ import "./globals.css";
 import "./practice.css";
 import "./visuals.css";
 import "./refine.css";
+import "./book.css";
 
 const title = "太易學堂｜互動式易經八卦學習";
 const description = "從陰陽、八卦到六十四卦與實占情境，以互動卦盤和問答循序學習易經。";

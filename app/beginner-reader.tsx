@@ -5,6 +5,7 @@ import { beginnerLessons, type LessonFigure } from "./beginner-lessons";
 import { hexagrams } from "./content";
 import { deeperLessons } from "./deeper-lessons";
 import { Figure, Gua, codeOf } from "./gua";
+import { Icon } from "./icons";
 import { HexagramScene } from "./scenery";
 import { Options } from "./scenario-practice";
 
@@ -18,6 +19,7 @@ type Props = {
   onLesson: (id: number) => void;
   onQuiz: (id: number) => void;
   onHexagram: (number: number) => void;
+  onWrite: (id: number) => void;
   /** 原本的深度教材，放在「原典資料」。 */
   children: ReactNode;
 };
@@ -29,7 +31,7 @@ const SOURCE = 12;
 const deeperNames = ["背後的道理", "讀一句原文", "跟著解一次", "常見誤會", "進階兩題"];
 
 /** 一課六步，對應六條爻：每完成一步，就由下往上畫好一條。深入部分不上鎖，想看隨時可以看。 */
-export function BeginnerReader({ id, done, deeperDone, onFinish, onDeeper, onBack, onLesson, onQuiz, onHexagram, children }: Props) {
+export function BeginnerReader({ id, done, deeperDone, onFinish, onDeeper, onBack, onLesson, onQuiz, onHexagram, onWrite, children }: Props) {
   const lesson = beginnerLessons[id - 1];
   const deeper = deeperLessons[id - 1];
   const hexagram = hexagrams[lesson.hexagram - 1];
@@ -78,6 +80,7 @@ export function BeginnerReader({ id, done, deeperDone, onFinish, onDeeper, onBac
       <Gua code={codeOf(lesson.hexagram)} drawn={finished ? 6 : step < 6 ? Math.max(step, reached) : reached} hot={step < 6 ? [step + 1] : []} label={`這一課共六步，已完成 ${reached} 步`} />
       {step >= DEEPER ? <ol className="reader-steps">{deeperNames.map((name, index) => <li key={name}><button className={step === DEEPER + index ? "active" : ""} onClick={() => goTo(DEEPER + index)} aria-current={step === DEEPER + index ? "step" : undefined}>{name}{deeperDone && <b>✓</b>}</button></li>)}</ol>
         : <ol className="reader-steps">{names.map((name, index) => <li key={name}><button className={step === index ? "active" : ""} onClick={() => goTo(index)} disabled={index > reached} aria-current={step === index ? "step" : undefined}>{name}{index < reached && <b>✓</b>}</button></li>)}</ol>}
+      <button className="write-button" onClick={() => onWrite(id)}><Icon name="pen" />在書本上寫筆記</button>
     </aside>
     <article>
       <nav className="reader-parts" aria-label="這一課的三個部分">{parts.map((part) => <button className={part.active ? "selected" : ""} onClick={() => goTo(part.start)} aria-current={part.active ? "true" : undefined} key={part.name}>{part.name}{part.note && <small>{part.note}</small>}</button>)}</nav>

@@ -7,6 +7,8 @@ import { hexagramDetails } from "./hexagram-details";
 import { drawCards, freshDeck, shuffleDeck } from "./card-deck.mjs";
 import { beginnerLessons } from "./beginner-lessons";
 import { BeginnerReader } from "./beginner-reader";
+import { bookPages, hexagramPage, lessonPage } from "./book-outline";
+import { BookReader, rememberedPage } from "./book-reader";
 import { Gua, codeOf } from "./gua";
 import { Icon, stageIcons, type IconName } from "./icons";
 import { HexagramScene, NatureScene, Taiji } from "./scenery";
@@ -16,8 +18,8 @@ import { scenarios } from "./scenarios";
 import { dailyPick, dayNumber, streak } from "./study-log.mjs";
 
 const stages = [...new Set(lessons.map((lesson) => lesson.stage))];
-type View = "home" | "courses" | "lesson" | "paths" | "bagua" | "hexagrams" | "casting" | "practice" | "cases" | "glossary" | "quiz" | "about" | "progress";
-const viewLabels: Record<View, string> = { home: "學習首頁", courses: "完整課程", lesson: "課程研讀", paths: "學習路徑", bagua: "八卦練習", hexagrams: "六十四卦", casting: "三張牌占習", practice: "實占情境", cases: "古筮案例", glossary: "術語庫", quiz: "綜合測驗", about: "教材來源", progress: "學習紀錄" };
+type View = "home" | "book" | "courses" | "lesson" | "paths" | "bagua" | "hexagrams" | "casting" | "practice" | "cases" | "glossary" | "quiz" | "about" | "progress";
+const viewLabels: Record<View, string> = { home: "學習首頁", book: "手寫書本", courses: "完整課程", lesson: "課程研讀", paths: "學習路徑", bagua: "八卦練習", hexagrams: "六十四卦", casting: "三張牌占習", practice: "實占情境", cases: "古筮案例", glossary: "術語庫", quiz: "綜合測驗", about: "教材來源", progress: "學習紀錄" };
 // 內容相近的分頁放在一起，首頁就不必全部列出。
 const relatedViews: View[][] = [["courses", "paths", "quiz"], ["hexagrams", "bagua", "glossary"], ["practice", "cases"]];
 // 術語庫的小圖：由下往上的卦畫，hot 是要看的那幾條線。
@@ -35,7 +37,7 @@ const spreadPositions = [
 const lessonSymbols = ["易", "陰", "爻", "變", "☰", "象", "方", "生", "䷀", "辭", "位", "↕", "序", "群", "筮", "變", "戒", "行"];
 
 // 網址格式：#/view 或 #/view/編號，讓返回鍵、重新整理與分享連結都能回到原處。
-const routeLimits: Partial<Record<View, number>> = { lesson: lessons.length, hexagrams: 64, practice: scenarios.length };
+const routeLimits: Partial<Record<View, number>> = { lesson: lessons.length, hexagrams: 64, practice: scenarios.length, book: bookPages.length - 1 };
 
 function parseRoute(hash: string): { view: View; id: number | null } | null {
   if (!hash) return { view: "home", id: null };
@@ -80,6 +82,8 @@ export default function Home() {
   const [practiceBest, setPracticeBest] = useState<Record<number, number>>({});
   const [studyDays, setStudyDays] = useState<number[]>([]);
   const [today, setToday] = useState<number | null>(null);
+  const [bookPage, setBookPage] = useState(0);
+  const bookOpenedHere = useRef(false);
   const scrollMemory = useRef<Record<string, number>>({});
   const currentView = useRef<View>("home");
 
@@ -90,6 +94,7 @@ export default function Home() {
     if (next === "hexagrams" && id) setHexagramNumber(id);
     setMobileHexOpen(next === "hexagrams" && id !== null);
     setScenarioId(next === "practice" ? id : null);
+    if (next === "book") setBookPage(id ?? rememberedPage()); else bookOpenedHere.current = false;
   }
 
   useEffect(() => {
@@ -132,6 +137,12 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- closeHexagram only touches refs, setters and history.
   }, [mobileHexOpen, hexagramNumber]);
 
+  // Safari 限制短時間內改網址的次數，連續翻頁時等停下來再記。
+  useEffect(() => {
+    if (view !== "book") return;
+    const timer = setTimeout(() => { if (location.hash !== `#/book/${bookPage}`) history.replaceState(null, "", `#/book/${bookPage}`); }, 400);
+    return () => clearTimeout(timer);
+  }, [view, bookPage]);
 
   const currentLesson = lessons.find((lesson) => lesson.id === lessonId) ?? lessons[0];
   const currentDepth = lessonDepth[currentLesson.id];
@@ -181,6 +192,15 @@ export default function Home() {
   function openLesson(id: number) {
     navigate("lesson", id);
     scrollToTop();
+  }
+
+  function openBook(page: number | null = null) {
+    navigate("book", page);
+    bookOpenedHere.current = true;
+  }
+
+  function closeBook() {
+    if (bookOpenedHere.current) history.back(); else show("home");
   }
 
   function openScenario(id: number | null) {
@@ -309,6 +329,8 @@ export default function Home() {
     setSubmitted(false);
   }
 
+  if (view === "book") return <BookReader page={bookPage} onPage={setBookPage} onExit={closeBook} onStudy={recordStudy} />;
+
   return (
     <main className="app-shell">
       <aside className="sidebar" aria-label="主要導覽">
@@ -316,6 +338,7 @@ export default function Home() {
         <nav>
           <button className={`nav-item ${view === "home" ? "active" : ""}`} onClick={() => show("home")} aria-current={view === "home" ? "page" : undefined}><span><Icon name="home" /></span>學習首頁</button>
           <button className={`nav-item ${view === "courses" || view === "lesson" ? "active" : ""}`} onClick={() => show("courses")} aria-current={view === "courses" || view === "lesson" ? "page" : undefined}><span><Icon name="book" /></span>完整課程</button>
+          <button className="nav-item" onClick={() => openBook()}><span><Icon name="pen" /></span>手寫書本</button>
           <button className={`nav-item ${view === "hexagrams" ? "active" : ""}`} onClick={() => show("hexagrams")} aria-current={view === "hexagrams" ? "page" : undefined}><span><Icon name="hexagram" /></span>六十四卦</button>
           <button className={`nav-item ${view === "casting" ? "active" : ""}`} onClick={() => show("casting")} aria-current={view === "casting" ? "page" : undefined}><span><Icon name="cards" /></span>三張卦牌</button>
           <button className={`nav-item ${view === "practice" ? "active" : ""}`} onClick={() => show("practice")} aria-current={view === "practice" ? "page" : undefined}><span><Icon name="talk" /></span>實占情境</button>
@@ -346,6 +369,8 @@ export default function Home() {
             <HexagramScene number={beginnerLessons[nextLessonId - 1].hexagram} />
           </section>
 
+          <section className="book-invite" hidden={view !== "home"} aria-labelledby="book-invite-title"><div><p className="section-kicker">平板與觸控筆</p><h2 id="book-invite-title">一本可以寫字的易經</h2><p>十八課與六十四卦排成一本書，直接在書頁上畫線、寫筆記，下次打開都還在。</p></div><button className="primary-button" onClick={() => openBook()}>打開書本</button></section>
+
           <section className="home-menu" hidden={view !== "home"} aria-labelledby="home-menu-title"><div><p className="section-kicker">今天想做什麼</p><h2 id="home-menu-title">選一件事開始</h2>{streakDays > 0 && <p className="home-streak">已連續學習 {streakDays} 天</p>}</div><div>{homeSections.map((item) => <button key={item.title} onClick={item.open}><span><Icon name={item.icon} /></span><div><b>{item.title}</b><small>{item.description}</small></div><i>→</i></button>)}</div></section>
 
           <section className="integration-section" hidden={view !== "paths"} aria-labelledby="integration-title">
@@ -364,7 +389,7 @@ export default function Home() {
           </section>
 
           <div id="reader" hidden={view !== "lesson"}>
-            <BeginnerReader key={currentLesson.id} id={currentLesson.id} done={completed.includes(currentLesson.id)} deeperDone={deeperRead.includes(currentLesson.id)} onFinish={finishLesson} onDeeper={finishDeeper} onBack={() => show("courses")} onLesson={openLesson} onQuiz={openLessonQuiz} onHexagram={openHexagram}>
+            <BeginnerReader key={currentLesson.id} id={currentLesson.id} done={completed.includes(currentLesson.id)} deeperDone={deeperRead.includes(currentLesson.id)} onFinish={finishLesson} onDeeper={finishDeeper} onBack={() => show("courses")} onLesson={openLesson} onQuiz={openLessonQuiz} onHexagram={openHexagram} onWrite={(id) => openBook(lessonPage(id))}>
               <div className="reader-part-heading" id="lesson-foundation"><span>第一部</span><h3>觀念基礎</h3><p>先建立這一課的基本語言，再進入原典與推導。</p></div>
               <figure className="lesson-diagram">
                 <div className="lesson-diagram-symbol" aria-hidden="true"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" /><circle cx="80" cy="80" r="49" /><path d="M80 10v21M80 129v21M10 80h21M129 80h21M31 31l15 15M114 114l15 15M129 31l-15 15M46 114l-15 15" /></svg><b>{lessonSymbols[currentLesson.id - 1]}</b></div>
@@ -397,7 +422,7 @@ export default function Home() {
             </div>
             <article className={`hexagram-detail ${mobileHexOpen ? "mobile-open" : ""}`} id="hexagram-detail" role={mobileHexOpen ? "dialog" : undefined} aria-modal={mobileHexOpen || undefined} aria-label={`${currentHexagram.name}卦解讀`} aria-live="polite" tabIndex={mobileHexOpen ? -1 : undefined}>
               <nav className="mobile-modal-actions" aria-label="卦象閱讀控制"><button onClick={() => turnHexagram(currentHexagram.number - 1)} disabled={currentHexagram.number === 1}>← 上一卦</button><button onClick={closeHexagram} aria-label="關閉卦象解讀">關閉</button><button onClick={() => turnHexagram(currentHexagram.number + 1)} disabled={currentHexagram.number === 64}>下一卦 →</button></nav>
-              <header><div><p className="section-kicker">第 {currentHexagram.number} 卦 · {currentHexagram.upper}上{currentHexagram.lower}下</p><h3><Gua code={codeOf(currentHexagram.number)} />{currentHexagram.name}卦</h3><p>{trigrams.find((item) => item.name === currentHexagram.upper)?.nature}在上，{trigrams.find((item) => item.name === currentHexagram.lower)?.nature}在下</p></div><HexagramScene number={currentHexagram.number} badge={false} /><a href={currentHexagramDetail.url} target="_blank" rel="noreferrer">查看原典全文 ↗</a></header>
+              <header><div><p className="section-kicker">第 {currentHexagram.number} 卦 · {currentHexagram.upper}上{currentHexagram.lower}下</p><h3><Gua code={codeOf(currentHexagram.number)} />{currentHexagram.name}卦</h3><p>{trigrams.find((item) => item.name === currentHexagram.upper)?.nature}在上，{trigrams.find((item) => item.name === currentHexagram.lower)?.nature}在下</p><button className="write-button" onClick={() => openBook(hexagramPage(currentHexagram.number))}><Icon name="pen" />在書本上寫筆記</button></div><HexagramScene number={currentHexagram.number} badge={false} /><a href={currentHexagramDetail.url} target="_blank" rel="noreferrer">查看原典全文 ↗</a></header>
               <section className="plain-guide">
                 <div className="hex-meaning-lead"><p className="section-kicker">本卦解讀 · 核心主題「{currentHexagram.theme}」</p><h4>{currentHexagram.name}卦代表什麼？</h4><p>{currentHexagram.summary}</p><small>先把它當成一種處境與提醒，不是對結果的固定判決。</small></div>
                 <div className="plain-story">
@@ -466,7 +491,7 @@ export default function Home() {
           <footer className="site-footer"><span>太易學堂</span><p>以經典為本，以生活為用。</p><button className="link-button" onClick={() => show("about")}>教材來源與使用說明</button><small>文化與哲理學習內容；醫療、法律、財務及安全事項請諮詢合格專業人士。</small></footer>
         </div>
 
-        <nav className="mobile-nav" aria-label="手機導覽"><button className={view === "home" ? "active" : ""} onClick={() => show("home")} aria-current={view === "home" ? "page" : undefined}><span><Icon name="home" /></span>首頁</button><button className={view === "courses" || view === "lesson" ? "active" : ""} onClick={() => show("courses")} aria-current={view === "courses" || view === "lesson" ? "page" : undefined}><span><Icon name="book" /></span>課程</button><button className={view === "hexagrams" ? "active" : ""} onClick={() => show("hexagrams")} aria-current={view === "hexagrams" ? "page" : undefined}><span><Icon name="hexagram" /></span>卦庫</button><button className={view === "casting" ? "active" : ""} onClick={() => show("casting")} aria-current={view === "casting" ? "page" : undefined}><span><Icon name="cards" /></span>抽牌</button><button className={view === "practice" ? "active" : ""} onClick={() => show("practice")} aria-current={view === "practice" ? "page" : undefined}><span><Icon name="talk" /></span>實占</button></nav>
+        <nav className="mobile-nav" aria-label="手機導覽"><button className={view === "home" ? "active" : ""} onClick={() => show("home")} aria-current={view === "home" ? "page" : undefined}><span><Icon name="home" /></span>首頁</button><button className={view === "courses" || view === "lesson" ? "active" : ""} onClick={() => show("courses")} aria-current={view === "courses" || view === "lesson" ? "page" : undefined}><span><Icon name="book" /></span>課程</button><button className="tablet-only" onClick={() => openBook()}><span><Icon name="pen" /></span>書本</button><button className={view === "hexagrams" ? "active" : ""} onClick={() => show("hexagrams")} aria-current={view === "hexagrams" ? "page" : undefined}><span><Icon name="hexagram" /></span>卦庫</button><button className={view === "casting" ? "active" : ""} onClick={() => show("casting")} aria-current={view === "casting" ? "page" : undefined}><span><Icon name="cards" /></span>抽牌</button><button className={view === "practice" ? "active" : ""} onClick={() => show("practice")} aria-current={view === "practice" ? "page" : undefined}><span><Icon name="talk" /></span>實占</button></nav>
       </section>
     </main>
   );

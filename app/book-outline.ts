@@ -1,0 +1,46 @@
+import { beginnerLessons } from "./beginner-lessons";
+import { glossary, hexagrams } from "./content";
+
+export type LessonPage = "open" | "points" | "example" | "check" | "why" | "text" | "walk" | "result" | "myths" | "tests" | "note" | "note-2";
+export type BookPage =
+  | { id: string; title: string; kind: "cover" | "preface" | "lessons" | "hexagrams" | "wish" | "back" }
+  | { id: string; title: string; kind: "lesson"; lesson: number; part: LessonPage }
+  | { id: string; title: string; kind: "hexagram"; hexagram: number; part: "read" | "lines" }
+  | { id: string; title: string; kind: "glossary"; from: number };
+
+const lessonPages: LessonPage[] = ["open", "points", "example", "check", "why", "text", "walk", "result", "myths", "tests", "note", "note-2"];
+export const TERMS_PER_PAGE = 6;
+
+/** 筆記是跟著 id 保存的：可以增加書頁、調整順序，但已有的 id 不能改名。
+ *  封面是第 0 頁，之後奇數在左、偶數在右；每一課、每一卦都從左頁開始。 */
+export const bookPages: BookPage[] = [
+  { id: "cover", title: "封面", kind: "cover" },
+  { id: "preface", title: "這本書怎麼用", kind: "preface" },
+  { id: "lessons", title: "目錄：十八課", kind: "lessons" },
+  { id: "hexagrams", title: "目錄：六十四卦", kind: "hexagrams" },
+  { id: "wish", title: "開卷筆記", kind: "wish" },
+  ...beginnerLessons.flatMap(({ title }, index) => lessonPages.map((part): BookPage => ({ id: `lesson-${index + 1}-${part}`, title: `第 ${index + 1} 課 · ${title}`, kind: "lesson", lesson: index + 1, part }))),
+  ...hexagrams.flatMap(({ number, name }) => (["read", "lines"] as const).map((part): BookPage => ({ id: `hexagram-${number}-${part}`, title: `第 ${number} 卦 · ${name}`, kind: "hexagram", hexagram: number, part }))),
+  ...Array.from({ length: Math.ceil(glossary.length / TERMS_PER_PAGE) }, (_, index): BookPage => ({ id: `glossary-${index + 1}`, title: "附錄 · 術語", kind: "glossary", from: index * TERMS_PER_PAGE })),
+  { id: "back", title: "封底", kind: "back" },
+];
+
+const pageIndex = new Map(bookPages.map((page, index) => [page.id, index]));
+export const pageOf = (id: string) => pageIndex.get(id) ?? 0;
+export const lessonPage = (id: number) => pageOf(`lesson-${id}-open`);
+export const hexagramPage = (number: number) => pageOf(`hexagram-${number}-read`);
+
+/** 攤開時看到的左右兩頁；沒有的那一側是 null。 */
+export function spreadOf(index: number): [number | null, number | null] {
+  if (index === 0) return [null, 0];
+  const left = index % 2 ? index : index - 1;
+  return [left, left + 1 < bookPages.length ? left + 1 : null];
+}
+
+/** 翻一次會到哪一頁；已經在頭尾時停在原處。 */
+export function turnFrom(index: number, direction: 1 | -1, spread: boolean) {
+  const [left, right] = spread ? spreadOf(index) : [index, index];
+  const next = direction === 1 ? (right ?? left!) + 1 : spread ? (left ?? 0) - 2 : index - 1;
+  if (next >= bookPages.length) return index;
+  return Math.max(0, next);
+}

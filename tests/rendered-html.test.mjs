@@ -306,3 +306,51 @@ test("keeps secondary text readable and respects reduced motion", async () => {
   for (const surface of ["f3efe5", "fbf9f3", "e9e3d7"]) assert.ok((luminance(surface) + 0.05) / (muted + 0.05) >= 4.5, surface);
   assert.match(css, /prefers-reduced-motion: reduce[^\n]*animation: none/);
 });
+
+test("lays the whole course out as a book with stable page ids", async () => {
+  const { bookPages, hexagramPage, lessonPage, pageOf, spreadOf, turnFrom } = await load("book-outline.ts");
+  const last = bookPages.length - 1;
+  assert.equal(new Set(bookPages.map((page) => page.id)).size, bookPages.length);
+  assert.ok(last % 2 === 1, "封底要落在左邊");
+  // 每一課、每一卦都從左頁開始。
+  for (const lesson of lessons) assert.ok(lessonPage(lesson.id) % 2 === 1, lesson.title);
+  for (const { number, name } of hexagrams) assert.ok(hexagramPage(number) % 2 === 1, name);
+  // 筆記用這些 id 保存，改名會讓使用者的筆記消失。
+  for (const id of ["preface", "wish", "lesson-1-open", "lesson-18-note-2", "hexagram-1-read", "hexagram-64-lines", "glossary-1"]) assert.ok(pageOf(id) > 0, id);
+  assert.deepEqual([spreadOf(0), spreadOf(1), spreadOf(2), spreadOf(last)], [[null, 0], [1, 2], [1, 2], [last, null]]);
+  for (const spread of [true, false]) {
+    let page = 0;
+    const seen = new Set();
+    while (!seen.has(page)) { for (const side of spread ? spreadOf(page) : [page]) if (side !== null) seen.add(side); const next = turnFrom(page, 1, spread); if (next === page) break; page = next; }
+    assert.equal(seen.size, bookPages.length, "往後翻要能看到每一頁");
+    while (page) { const next = turnFrom(page, -1, spread); assert.ok(next < page); page = next; }
+  }
+});
+
+test("keeps handwriting intact through erasing, backup and restore", async () => {
+  const { addPoint, makeBackup, mergeInk, readBackup, touchesStroke } = await load("ink.ts");
+  const stroke = { tool: "pen", color: 1, size: 0, points: [] };
+  assert.equal(addPoint(stroke, 10.04, 10, 0.512), true);
+  assert.equal(addPoint(stroke, 10.2, 10, 0.5), false);
+  assert.equal(addPoint(stroke, 110, 10, 0.5), true);
+  assert.deepEqual(stroke.points, [10, 10, 0.51, 110, 10, 0.5]);
+  assert.equal(touchesStroke(stroke, 60, 14, 9), true);
+  assert.equal(touchesStroke(stroke, 60, 40, 9), false);
+  assert.equal(touchesStroke({ ...stroke, points: [5, 5, 0.5] }, 5, 9, 9), true);
+
+  const other = { ...stroke, color: 2 };
+  const ink = { "lesson-1-open": [stroke], wish: [] };
+  const restored = readBackup(makeBackup(ink));
+  assert.deepEqual(restored, { "lesson-1-open": [stroke] });
+  assert.deepEqual(mergeInk(ink, restored), {}, "重複還原不會多出筆畫");
+  assert.deepEqual(mergeInk({ "lesson-1-open": [other] }, restored), { "lesson-1-open": [other, stroke] });
+  for (const bad of ["", "[]", "{}", '{"kind":"taiyi-book-notes"}', '{"kind":"taiyi-book-notes","pages":{"wish":[{"tool":"pen","color":9,"size":0,"points":[1,2,3]}]}}', '{"kind":"taiyi-book-notes","pages":{"wish":[{"tool":"pen","color":0,"size":0,"points":[1,2]}]}}']) assert.throws(() => readBackup(bad), /不是太易學堂的筆記備份檔/, bad);
+});
+
+test("never lets the screen size change the layout under saved handwriting", async () => {
+  const css = await read("book.css");
+  for (const [block] of css.matchAll(/@media[\s\S]*?\n?\}\s*\}/g)) assert.doesNotMatch(block, /book-page|book-body/);
+  assert.match(css, /\.book-page \{[^}]*width: 720px; height: 900px/);
+  assert.match(css, /\.book-stage \{[^}]*touch-action: none/);
+  assert.match(await read("layout.tsx"), /refine\.css";\nimport "\.\/book\.css"/);
+});
