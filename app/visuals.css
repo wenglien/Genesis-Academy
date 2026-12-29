@@ -3,9 +3,6 @@
 .nav-item span { width: 22px; }
 .nav-item.active .icon { color: #e3a58d; }
 .mobile-nav .icon { width: 23px; height: 23px; }
-.search-wrap .icon { width: 20px; height: 20px; }
-.home-menu button > span { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid #d3a99d; border-radius: 50%; background: var(--cream); }
-.home-menu button { grid-template-columns: 40px 1fr auto; }
 .avatar:hover, .avatar[aria-current] { border-color: var(--red); color: var(--red); }
 
 /* 進度格 */
@@ -25,8 +22,6 @@
 .curriculum-hero.compact .scenery-badge .gua { width: 34px; margin: 0; color: var(--pine); }
 
 /* 課程 */
-.course-overview span .icon { width: 24px; height: 24px; }
-.course-card > .gua { position: absolute; top: 24px; right: 24px; width: 38px; }
 .beginner-page .scenery-frame { max-width: 420px; margin: 6px 6px 28px; }
 
 /* 八卦 */
@@ -49,16 +44,6 @@
 .hexagram-grid button.selected .gua { color: #fff; }
 .hexagram-sheet .scenery-frame { margin: 5px 5px 26px; border: 0; box-shadow: 0 0 0 5px rgba(255,255,255,.08); }
 .hex-top .gua { flex: none; width: 66px; color: #f5f0e6; }
-.hexagram-detail > header { display: grid; grid-template-columns: 1fr 250px; align-items: center; }
-.hexagram-detail > header > .scenery-frame { grid-column: 2; grid-row: 1 / span 2; margin: 6px; }
-.hexagram-detail > header > a { justify-self: start; font-size: 14px; }
-.hexagram-detail > header h3 { display: flex; align-items: center; gap: 18px; }
-.hexagram-detail > header h3 .gua { width: 46px; }
-.plain-story article > span { width: 38px; height: 38px; }
-.plain-story article { grid-template-columns: 40px 1fr; }
-.plain-development article > .gua { width: 46px; color: #a9b3ab; }
-.plain-development article > .gua .hot { fill: var(--red); }
-.line-development article > .gua { width: 54px; margin: 16px 0; color: var(--red); }
 
 /* 抽牌 */
 .oracle-card-front > .gua { width: 50%; max-width: 84px; margin: auto; color: #e8c987; filter: drop-shadow(0 3px 4px #000); }
@@ -70,16 +55,12 @@
 .casting-table:has(.three-cards > :nth-child(3).oracle-card) { grid-template-columns: 1fr; }
 .casting-table:has(.three-cards > :nth-child(3).oracle-card) .pile-area { display: none; }
 .casting-table:has(.three-cards > :nth-child(3).oracle-card) .three-cards { width: 100%; max-width: 560px; margin-inline: auto; gap: clamp(6px, 2vw, 18px); }
-.use-card .section-kicker { color: #efc0ae; }
 .three-readings > section > .scenery-frame { margin: 5px 5px 20px; }
 .three-readings header { display: flex; align-items: center; gap: 14px; }
 .three-readings header > .gua { flex: none; width: 40px; }
 
 /* 實占情境 */
 .topic-seal { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #d3a99d; background: #f6e9e3; color: var(--red); }
-.practice-list > button { position: relative; }
-.practice-list .topic-seal { position: absolute; top: 20px; right: 20px; }
-.practice-list small, .practice-list h3 { padding-right: 56px; }
 .speech { margin: 20px 0; display: grid; grid-template-columns: 46px 1fr; gap: 20px; align-items: start; }
 .speech .topic-seal { margin-top: 14px; }
 .practice-case .speech blockquote { position: relative; margin: 0; }
@@ -96,8 +77,6 @@
 .quiz-groups button > span .icon { width: 19px; height: 19px; }
 .score-message b { flex: none; padding: 9px 13px; border: 3px double var(--red); border-radius: 5px; transform: rotate(-4deg); line-height: 1; }
 .classical-grid > article > .icon { width: 34px; height: 34px; margin-bottom: 14px; color: var(--red); stroke-width: 1.2; }
-.term-figure { margin-top: 16px; padding: 16px; background: #e7ede8; display: flex; justify-content: center; align-items: center; gap: 28px; }
-.term-figure .gua { width: 48px; }
 
 /* 學習紀錄 */
 .record-week { padding: 26px 30px; background: var(--pine); color: #f7f2e8; display: flex; justify-content: space-between; align-items: center; gap: 30px; }
@@ -133,18 +112,12 @@
 }
 @media (max-width: 860px) {
   .avatar { display: block; flex: none; width: 44px; height: 44px; margin-left: auto; }
-  .search-wrap ~ .avatar { margin-left: 0; }
   .curriculum-hero.compact { grid-template-columns: 1fr minmax(150px, 230px); }
   .curriculum-hero.compact .scenery-badge .gua { display: block; }
-  .home-menu button { grid-template-columns: 40px 1fr; }
-  .home-menu button > span { font-size: 0; }
   .bagua-board { height: auto; padding: 8px; gap: 5px; }
   .trigram { padding: 5px; }
-  .hexagram-detail > header { display: grid; }
   .record-lessons { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .hexagram-grid button { min-height: 98px; }
-  .line-development article { grid-template-columns: 30px 48px 1fr; align-items: center; }
-  .line-development article > .gua { width: 44px; margin: 0; }
 }
 @media (max-width: 600px) {
   .curriculum-hero.compact { grid-template-columns: 1fr 118px; gap: 16px; padding: 24px 20px; }
@@ -152,10 +125,7 @@
   .curriculum-hero.compact .scenery-badge { display: none; }
   .curriculum-hero.compact .primary-button { padding-inline: 16px; white-space: nowrap; }
   .curriculum-hero.compact .primary-button span { margin-left: 12px; }
-  .home-menu button { min-height: 0; grid-template-columns: 1fr; gap: 10px; }
   .hexagram-sheet { grid-template-columns: 1fr; }
-  .hexagram-detail > header { grid-template-columns: 1fr; }
-  .hexagram-detail > header > .scenery-frame { grid-column: 1; grid-row: 1; }
   .trigram span { gap: 6px; font-size: 16px; }
   .trigram span .gua { width: 20px; }
   .oracle-card-front > .gua { width: 54%; }

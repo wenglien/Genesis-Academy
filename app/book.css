@@ -58,7 +58,8 @@ html:has(.book) { overflow: hidden; overscroll-behavior: none; }
 .book-face.is-back { transform: rotateY(180deg); }
 @keyframes turn-leaf { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
 
-/* 書頁 */
+/* 書頁。所有字都用隨網站附上的字型，換行才會在每台裝置上都相同。 */
+.book-page :is(cite, small, footer) { font-family: inherit; }
 .book-page { position: absolute; top: 0; left: 0; width: 720px; height: 900px; transform: scale(var(--scale)); transform-origin: 0 0; isolation: isolate; overflow: hidden; background: #fdfaf2; color: var(--ink); font-size: 21px; line-height: 1.75; text-align: left; }
 .book-page::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(80,60,35,.2), rgba(80,60,35,.05) 4%, transparent 11%); }
 .book-page.is-left::after { transform: scaleX(-1); }
@@ -89,7 +90,7 @@ html:has(.book) { overflow: hidden; overscroll-behavior: none; }
 .book-opening { padding-bottom: 20px; border-bottom: 1px solid #cfc4ad; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
 .book-opening p { color: var(--red); font-size: 17px; }
 .book-opening h2 { margin: 0; font-size: 40px; font-weight: 500; line-height: 1.35; }
-.book-opening h2 small { margin-left: 20px; color: var(--muted); font-size: 24px; }
+.book-opening h2 small { margin-left: 18px; color: var(--muted); font-size: 21px; }
 .book-page .book-opening .gua { flex: none; width: 74px; }
 .book-point + .book-point { margin-top: 26px; }
 .book-point h4 { margin-top: 0; font-size: 24px; }
@@ -120,8 +121,10 @@ html:has(.book) { overflow: hidden; overscroll-behavior: none; }
 .book-myth p + p b { color: var(--red); }
 
 .book-lines { flex: 1; min-height: 0; margin-top: 8px; background: repeating-linear-gradient(transparent 0 42px, #ddd4c2 42px 44px); }
-.book-yao li { height: 56px; border-bottom: 1px solid #e0d7c5; display: grid; grid-template-columns: 60px 2.4em 1fr; gap: 20px; align-items: center; }
-.book-page .book-yao .gua { width: 60px; }
+.book-yao li { padding: 8px 0 7px; border-bottom: 1px solid #e0d7c5; display: grid; grid-template-columns: 50px 2.2em 1fr; gap: 16px; align-items: center; }
+.book-yao p { font-size: 20px; line-height: 1.5; }
+.book-yao small { display: block; color: #4a5750; font-size: 16px; line-height: 1.5; }
+.book-page .book-yao .gua { width: 50px; }
 .book-yao b { color: var(--red); font-weight: 600; }
 
 .book-page dl + p { margin-top: 24px; }

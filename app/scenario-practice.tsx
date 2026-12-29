@@ -29,12 +29,10 @@ export function ScenarioPractice({ scenarioId, scores, onOpen, onFinish, onHexag
   return <>
     <div className="section-title"><div><p className="section-kicker">換你當解卦的人</p><h2>實占情境練習</h2></div><p>對方坐在你面前，你會怎麼問、怎麼看、怎麼說？每題約三分鐘。</p></div>
     <div className="stage-tabs practice-tabs" role="group" aria-label="情境類型">{kinds.map((item) => <button className={kind === item ? "selected" : ""} onClick={() => setKind(item)} aria-pressed={kind === item} key={item}>{item}</button>)}</div>
-    <div className="practice-list">{visible.map((item) => <button onClick={() => onOpen(item.id)} key={item.id}>
+    <div className="list practice-list">{visible.map((item) => <button className="row" onClick={() => onOpen(item.id)} key={item.id}>
       <span className="topic-seal"><Icon name={topicIcons[item.topic]} /></span>
-      <small>{item.kind} · {item.topic}</small>
-      <h3>{item.title}</h3>
-      <p>{item.asker}</p>
-      <footer><span>{hexagrams[item.cast.hexagram - 1].name}卦之{hexagrams[item.cast.becomes - 1].name}</span><b>{scores[item.id] === undefined ? "開始練習 →" : `最佳 ${scores[item.id]}／3 ✓`}</b></footer>
+      <span className="row-text"><b>{item.title}</b><small>{item.topic} · {item.asker}</small></span>
+      {scores[item.id] !== undefined && <em>{scores[item.id]}／3</em>}<Icon name="forward" />
     </button>)}</div>
     <p className="practice-note">情境與人物皆為教學編寫，不是真實個案。解讀是現代教學詮釋，不是唯一答案。</p>
   </>;
