@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import "./fonts.css";
 import "./globals.css";
 import "./practice.css";
 import "./visuals.css";
 import "./refine.css";
+import "./native.css";
 import "./book.css";
 
 const title = "太易學堂｜互動式易經八卦學習";

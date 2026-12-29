@@ -7,7 +7,7 @@ import { dailyPick, dayNumber, streak } from "../app/study-log.mjs";
 import { drawCards, freshDeck, randomIndex, shuffleDeck } from "../app/card-deck.mjs";
 
 test("renders the complete Taiyi curriculum and study tools", async () => {
-  const html = (await Promise.all(["page.tsx", "beginner-reader.tsx", "content.ts", "deep-content.ts", "hexagram-details.ts"].map((file) => readFile(new URL(`../app/${file}`, import.meta.url), "utf8")))).join("\n");
+  const html = (await Promise.all(["page.tsx", "hexagram-detail.tsx", "beginner-reader.tsx", "content.ts", "deep-content.ts", "hexagram-details.ts"].map((file) => readFile(new URL(`../app/${file}`, import.meta.url), "utf8")))).join("\n");
   assert.match(html, /太易學堂/);
   assert.match(html, /今日一卦/);
   assert.match(html, /六十四卦全庫/);
@@ -15,17 +15,10 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /卦代表什麼？/);
   assert.match(html, /本課圖解/);
   assert.match(html, /的三步理解/);
-  assert.match(html, /這一卦真正難在哪裡/);
   assert.match(html, /放進生活裡怎麼理解/);
   assert.match(html, /從六爻看變化/);
-  assert.match(html, /卦辭給的判斷重點/);
   assert.match(html, /最容易誤會什麼/);
-  assert.match(html, /今天先做一小步/);
-  assert.match(html, /真正學會的三個問題/);
-  assert.match(html, /哪些條件已具備、哪些還缺少/);
-  assert.match(html, /想深入再看：卦辭、結構與六爻/);
-  assert.match(html, /六個階段 · 由下往上/);
-  assert.match(html, /這不是無條件的吉凶標籤/);
+  assert.match(html, /六個階段，由下往上讀/);
   assert.match(html, /手機導覽/);
   assert.match(html, /關閉卦象解讀/);
   assert.match(html, /六十四卦牌占習/);
@@ -69,8 +62,6 @@ test("gives all 64 hexagrams distinct plain-language interpretations", async () 
   assert.equal(new Set(rows.map(([, , scene]) => scene)).size, 64);
   assert.match(plain, /乾卦真正處理的是創造力與時機的張力/);
   assert.match(plain, /未濟不是單純「還沒成功」/);
-  assert.match(source, /development: \[/);
-  assert.match(source, /把現況寫成/);
 });
 
 test("draws three cards one click at a time without replacement", () => {
@@ -100,7 +91,6 @@ test("keeps mobile navigation touch-friendly and safe-area aware", async () => {
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /bottom: max\(10px, env\(safe-area-inset-bottom\)\)/);
   assert.match(css, /\.mobile-nav button \{ flex: 1;[^}]*min-height: 48px/);
-  assert.match(css, /\.line-development > div \{ grid-template-columns: 1fr; \}/);
   assert.match(css, /\.lesson-diagram \{ grid-template-columns: 1fr;/);
   assert.match(css, /\.lesson-diagram ol \{ grid-template-columns: 1fr;/);
   assert.match(css, /\.hexagram-detail\.mobile-open \{ display: block; position: fixed; top: max\(8px, env\(safe-area-inset-top\)\);[^}]*bottom: max\(8px, env\(safe-area-inset-bottom\)\)/);
@@ -352,7 +342,7 @@ test("never lets the screen size change the layout under saved handwriting", asy
   for (const [block] of css.matchAll(/@media[\s\S]*?\n?\}\s*\}/g)) assert.doesNotMatch(block, /book-page|book-body/);
   assert.match(css, /\.book-page \{[^}]*width: 720px; height: 900px/);
   assert.match(css, /\.book-stage \{[^}]*touch-action: none/);
-  assert.match(await read("layout.tsx"), /refine\.css";\nimport "\.\/book\.css"/);
+  assert.match(await read("layout.tsx"), /native\.css";\nimport "\.\/book\.css"/);
 });
 
 test("syncs handwriting stroke by stroke so devices never overwrite each other", async () => {
@@ -385,4 +375,63 @@ test("only ever adds to the production database when deploying", async () => {
   assert.match(await readFile(new URL("../package.json", import.meta.url), "utf8"), /"vercel-build": "node scripts\/migrate\.mjs && next build"/);
   // 金鑰只能出現在伺服器端。
   for (const file of ["page.tsx", "book-reader.tsx", "use-account.ts", "use-ink.ts", "ink-store.ts"]) assert.doesNotMatch(await read(file), /_SECRET|DATABASE_URL|from "\.\/auth"/, file);
+});
+
+test("carries the full original text and a plain reading for all 384 lines", async () => {
+  const { hexagramTexts } = await load("hexagram-lines.ts");
+  assert.equal(hexagramTexts.length, 64);
+  const readings = new Set();
+  hexagramTexts.forEach(({ zhuyin, judgmentPlain, imagePlain, lines, extra }, index) => {
+    const { name } = hexagrams[index];
+    const code = codeOf(index + 1);
+    assert.match(zhuyin, /^[ㄅ-ㄩ]+[ˊˇˋ]?(?: [ㄅ-ㄩ]+[ˊˇˋ]?)?$/, name);
+    assert.equal(zhuyin.split(" ").length, name.length, `${name} 的注音字數`);
+    assert.ok(judgmentPlain && imagePlain, name);
+    // 爻名必須和卦畫一致：陽爻稱九，陰爻稱六。
+    assert.deepEqual(lines.map((line) => line.name), [...code].map((value, at) => { const digit = value === "1" ? "九" : "六"; return at === 0 ? `初${digit}` : at === 5 ? `上${digit}` : `${digit}${"二三四五"[at - 1]}`; }), name);
+    assert.equal(extra?.name, { 乾: "用九", 坤: "用六" }[name]);
+    for (const { name: label, text, plain } of extra ? [...lines, extra] : lines) {
+      assert.match(text, /[。？]$/u, `${name}${label}`);
+      assert.match(plain, /[。？]$/u, `${name}${label}`);
+      assert.ok(plain.length <= 50, `${name}${label} 白話太長`);
+      // 原文說凶，白話不能漏掉；原文沒說，白話也不能自己加。
+      assert.equal(plain.includes("凶"), text.includes("凶"), `${name}${label} 的「凶」不一致：${text}｜${plain}`);
+      readings.add(plain);
+    }
+  });
+  assert.ok(readings.size >= 380, `白話重複太多：${readings.size}`);
+});
+
+test("quotes changing lines in the scenarios exactly as the hexagram library does", async () => {
+  const { scenarios } = await load("scenarios.ts");
+  const { hexagramTexts } = await load("hexagram-lines.ts");
+  const han = (text) => text.replace(/[^\p{Script=Han}]/gu, "");
+  for (const { title, cast } of scenarios) {
+    const { name, text } = hexagramTexts[cast.hexagram - 1].lines[cast.line - 1];
+    assert.equal(han(cast.lineText), han(name + text), title);
+  }
+});
+
+test("links every hexagram to its reversed, inverted and nuclear hexagrams", async () => {
+  const { relationsOf } = await load("hexagram-relations.ts");
+  const names = (number) => Object.fromEntries(relationsOf(number).map(({ kind, number: other }) => [kind, hexagrams[other - 1].name]));
+  assert.deepEqual(names(3), { 綜卦: "蒙", 錯卦: "鼎", 互卦: "剝" });
+  assert.deepEqual(names(1), { 錯卦: "坤" });
+  assert.deepEqual(names(63), { 綜卦: "未濟", 錯卦: "未濟", 互卦: "未濟" });
+  for (const { number } of hexagrams) for (const { kind, number: other } of relationsOf(number)) if (kind !== "互卦") assert.equal(relationsOf(other).find((item) => item.kind === kind).number, number);
+});
+
+test("shows every glossary term in exactly one group", async () => {
+  const { glossary, glossaryGroups } = await load("content.ts");
+  assert.deepEqual(glossaryGroups.flatMap(({ terms }) => terms).sort(), glossary.map(([term]) => term).sort());
+});
+
+test("bundles a glyph for every character so pages wrap the same on every device", async () => {
+  const css = await read("fonts.css");
+  const covered = new Set();
+  for (const [, from, to = from] of css.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/g)) for (let code = parseInt(from, 16); code <= parseInt(to, 16); code++) covered.add(String.fromCodePoint(code));
+  const missing = new Set();
+  for (const file of ["content.ts", "deep-content.ts", "beginner-lessons.ts", "deeper-lessons.ts", "scenarios.ts", "hexagram-details.ts", "hexagram-lines.ts", "book-pages.tsx", "book-outline.ts", "page.tsx", "hexagram-detail.tsx"]) for (const char of await read(file)) if (/\p{Script=Han}/u.test(char) && !covered.has(char)) missing.add(char);
+  assert.deepEqual([...missing], [], "缺字，請重跑 scripts/build-font.py");
+  assert.match(await read("book.css"), /\.book-page :is\(cite, small, footer\) \{ font-family: inherit; \}/);
 });

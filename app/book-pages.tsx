@@ -3,7 +3,7 @@ import { beginnerLessons } from "./beginner-lessons";
 import { bookPages, hexagramPage, lessonPage, TERMS_PER_PAGE, type BookPage, type LessonPage } from "./book-outline";
 import { glossary, hexagrams } from "./content";
 import { deeperLessons } from "./deeper-lessons";
-import { Figure, Gua, codeOf, lineNames } from "./gua";
+import { Figure, Gua, codeOf } from "./gua";
 import { hexagramDetails } from "./hexagram-details";
 import { Taiji } from "./scenery";
 
@@ -56,17 +56,16 @@ function HexagramContent({ number, part }: { number: number; part: "read" | "lin
   const detail = hexagramDetails[number - 1];
   const code = codeOf(number);
   if (part === "read") return <>
-    <header className="book-opening"><div><p>第 {number} 卦 · {item.upper}上{item.lower}下</p><h2>{item.name}<small>{item.theme}</small></h2></div><Gua code={code} /></header>
-    <blockquote><p>{detail.judgment}</p><cite>象：{detail.image}</cite></blockquote>
+    <header className="book-opening"><div><p>第 {number} 卦 · {item.upper}上{item.lower}下</p><h2>{item.name}<small>{detail.zhuyin}</small></h2></div><Gua code={code} /></header>
+    <blockquote><p>{detail.judgment}</p><cite>{detail.judgmentPlain}</cite></blockquote>
     <p className="book-answer">{item.summary}</p>
-    <h4>這一卦真正難在哪裡</h4><p>{detail.core}</p>
+    <h4>這一卦真正難在哪裡</h4><p>{detail.tension}</p>
     <h4>放進生活裡</h4><p>{detail.everydayScene}</p>
   </>;
-  const names = [...code].map((value, index) => { const digit = value === "1" ? "九" : "六"; return index === 0 || index === 5 ? `${lineNames[index]}${digit}` : `${digit}${lineNames[index]}`; });
+  const lines = [...detail.lines.map((line, index) => ({ ...line, code: code[index] })), ...detail.extra ? [{ ...detail.extra, code: "" }] : []];
   return <>
     <h3>{item.name}卦六爻</h3>
-    <ol className="book-yao">{detail.lines.map((line, index) => <li key={index}><Gua code={code[index]} /><b>{names[index]}</b><span>{line}</span></li>).reverse()}</ol>
-    <h4>問自己</h4><p>{detail.questions[0]}</p>
+    <ol className="book-yao">{lines.map((line) => <li key={line.name}>{line.code ? <Gua code={line.code} /> : <i />}<b>{line.name}</b><div><p>{line.text}</p><small>{line.plain}</small></div></li>).reverse()}</ol>
     <div className="book-lines" />
   </>;
 }

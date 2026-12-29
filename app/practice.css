@@ -26,11 +26,8 @@
 .related-tabs ~ .section-block { margin-top: 34px; }
 
 /* 首頁 */
-.welcome .lead { margin-top: 14px; }
 .curriculum-hero.compact { min-height: 0; grid-template-columns: 1fr auto; }
 .curriculum-hero.compact .gua { width: 132px; margin-right: 46px; color: #e9e3d5; }
-.home-menu .home-streak { margin-top: 16px; }
-.site-footer .link-button { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--red); font-size: 13px; cursor: pointer; }
 .quiz-groups button > small { white-space: normal; line-height: 1.45; }
 
 /* 白話課程：沿用課程研讀的雙欄版面 */
@@ -96,13 +93,6 @@
 .beginner-reader .complete-button:disabled { opacity: .4; }
 
 /* 情境列表 */
-.practice-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; }
-.practice-list > button { min-height: 168px; padding: 22px; border: 1px solid var(--line); background: var(--cream); text-align: left; cursor: pointer; display: flex; flex-direction: column; }
-.practice-list small { color: var(--red); font-size: 13px; }
-.practice-list h3 { margin: 10px 0 6px; font-size: 20px; font-weight: 600; line-height: 1.45; }
-.practice-list p { margin: 0; color: var(--muted); font-size: 14px; }
-.practice-list footer { width: 100%; margin-top: auto; padding: 16px 0 0; border: 0; display: flex; flex-wrap: nowrap; justify-content: space-between; color: var(--muted); font-size: 13px; }
-.practice-list footer b { color: var(--red); }
 .practice-tabs { display: flex; flex-wrap: wrap; }
 .practice-tabs button { min-height: 44px; padding-inline: 18px; }
 .practice-note { margin: 22px 0 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
@@ -157,7 +147,7 @@
 .practice-actions .primary-button { margin: 0; }
 
 @media (hover: hover) {
-  .practice-list > button:hover, .practice-option button:not(:disabled):hover, .beginner-links button:hover { background: #eee8dd; }
+  .practice-option button:not(:disabled):hover, .beginner-links button:hover { background: #eee8dd; }
 }
 @media (max-width: 860px) {
   .related-tabs { display: flex; }
