@@ -86,15 +86,66 @@ export function readBackup(text: string): Ink {
   return Object.fromEntries(Object.entries(pages as Ink).map(([id, strokes]) => [id, strokes.map(({ tool, color, size, points }) => ({ tool, color, size, points }))]));
 }
 
+/** 壓成一行字：工具、顏色、粗細，再接每一點與前一點的差。比直接存座標小一半以上。 */
+export function encodeStroke({ tool, color, size, points }: Stroke) {
+  const units = points.map((value, index) => Math.round(value * (index % 3 === 2 ? 100 : 10)));
+  return [tool, color, size, ...units.map((value, index) => index < 3 ? value : value - units[index - 3])].join(" ");
+}
+
+/** 還原 encodeStroke；不是有效的筆跡就回傳 null。 */
+export function decodeStroke(text: string): Stroke | null {
+  if (text.length > 600_000 || !/^(?:pen|marker)(?: -?\d{1,7})+$/.test(text)) return null;
+  const [tool, color, size, ...deltas] = text.split(" ");
+  const units: number[] = [];
+  deltas.forEach((value, index) => units.push(Number(value) + (index < 3 ? 0 : units[index - 3])));
+  const stroke = { tool, color: Number(color), size: Number(size), points: units.map((value, index) => value / (index % 3 === 2 ? 100 : 10)) };
+  return isStroke(stroke) ? stroke : null;
+}
+
+/** cyrb53：不同種子各算一次，合起來約 106 位元，同一頁不會撞號。 */
+function hash(text: string, seed: number) {
+  let a = 0xdeadbeef ^ seed;
+  let b = 0x41c6ce57 ^ seed;
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index);
+    a = Math.imul(a ^ code, 2654435761);
+    b = Math.imul(b ^ code, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+
+const ids = new WeakMap<Stroke, string>();
+
+/** 筆跡的編號由內容決定，所以每台裝置、每份備份算出來都一樣。 */
+export function strokeId(stroke: Stroke) {
+  let id = ids.get(stroke);
+  if (!id) {
+    const text = encodeStroke(stroke);
+    ids.set(stroke, id = `${hash(text, 1)}z${hash(text, 2)}`);
+  }
+  return id;
+}
+
+/** 把「from 改成 to」這個動作套用到 target：只加上新寫的、拿掉擦掉的，target 其他的筆跡都不動。 */
+export function applyChange(target: Stroke[], from: Stroke[], to: Stroke[]): Stroke[] {
+  if (target === from || from === to) return from === to ? target : to;
+  const before = new Set(from.map(strokeId));
+  const after = new Set(to.map(strokeId));
+  const present = new Set(target.map(strokeId));
+  const kept = target.filter((stroke) => !before.has(strokeId(stroke)) || after.has(strokeId(stroke)));
+  const added = to.filter((stroke) => !before.has(strokeId(stroke)) && !present.has(strokeId(stroke)));
+  return added.length || kept.length < target.length ? [...kept, ...added] : target;
+}
+
 /** 把備份併進現有筆記：原本的都留著，同一筆不會重複。只回傳有增加的頁。 */
 export function mergeInk(current: Ink, incoming: Ink): Ink {
   const changed: Ink = {};
-  const key = ({ tool, color, size, points }: Stroke) => `${tool}/${color}/${size}/${points}`;
   for (const [id, strokes] of Object.entries(incoming)) {
     const own = current[id] ?? [];
-    const seen = new Set(own.map(key));
-    const added = strokes.filter((stroke) => !seen.has(key(stroke)));
-    if (added.length) changed[id] = [...own, ...added];
+    const merged = applyChange(own, [], strokes);
+    if (merged.length > own.length) changed[id] = merged;
   }
   return changed;
 }

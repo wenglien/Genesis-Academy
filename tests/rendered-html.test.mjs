@@ -354,3 +354,35 @@ test("never lets the screen size change the layout under saved handwriting", asy
   assert.match(css, /\.book-stage \{[^}]*touch-action: none/);
   assert.match(await read("layout.tsx"), /refine\.css";\nimport "\.\/book\.css"/);
 });
+
+test("syncs handwriting stroke by stroke so devices never overwrite each other", async () => {
+  const { applyChange, decodeStroke, encodeStroke, strokeId } = await load("ink.ts");
+  const make = (x, tool = "pen") => ({ tool, color: 1, size: 2, points: [x, 20.3, 0.51, x + 4.7, 18.9, 0.07, x - 3.2, 900, 1] });
+  const [a, b, c, d] = [make(10), make(20.1), make(30.3, "marker"), make(-4.4)];
+  for (const stroke of [a, b, c, d]) {
+    assert.deepEqual(decodeStroke(encodeStroke(stroke)), stroke);
+    assert.equal(strokeId(structuredClone(stroke)), strokeId(stroke));
+  }
+  assert.equal(new Set([a, b, c, d].map(strokeId)).size, 4);
+  // 編號已經存在使用者的帳號裡，算法改了會讓所有筆跡重複一份。
+  assert.equal(encodeStroke(a), "pen 1 2 100 203 51 47 -14 -44 -79 8811 93");
+  assert.equal(strokeId(a), "17xzlcx2mkfzcodkw25qxj");
+  for (const bad of ["", "pen", "pen 1 2", "pen 9 0 1 1 1", "pen 1 2 1 1", "brush 1 2 1 1 1", "pen 1 2 1 1 1;", "pen 1 2 NaN 1 1", "pen 1.5 2 1 1 1"]) assert.equal(decodeStroke(bad), null, bad);
+
+  const copy = (strokes) => structuredClone(strokes);
+  // 這台擦掉 a、寫了 c；同時別台寫了 d：結果要是 b、c、d。
+  assert.deepEqual(applyChange(copy([a, b, d]), [a, b], [b, c]), [b, d, c]);
+  // 復原自己的 c，不影響別台的 d。
+  assert.deepEqual(applyChange(copy([b, d, c]), [b, c], [b]), [b, d]);
+  // 別台已經擦掉的，不會因為這台寫了別的而跑回來；重做一次也不會多一筆。
+  assert.deepEqual(applyChange([b], [a, b], [a, b, c]), [b, c]);
+  assert.deepEqual(applyChange(copy([b, c]), [b], [b, c]), [b, c]);
+});
+
+test("only ever adds to the production database when deploying", async () => {
+  const schema = (await readFile(new URL("../db/schema.sql", import.meta.url), "utf8")).replace(/--.*/g, "");
+  for (const statement of schema.split(";").map((item) => item.trim()).filter(Boolean)) assert.match(statement, /^create (?:table|index) if not exists /, statement);
+  assert.match(await readFile(new URL("../package.json", import.meta.url), "utf8"), /"vercel-build": "node scripts\/migrate\.mjs && next build"/);
+  // 金鑰只能出現在伺服器端。
+  for (const file of ["page.tsx", "book-reader.tsx", "use-account.ts", "use-ink.ts", "ink-store.ts"]) assert.doesNotMatch(await read(file), /_SECRET|DATABASE_URL|from "\.\/auth"/, file);
+});

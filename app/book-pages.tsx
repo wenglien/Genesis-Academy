@@ -84,9 +84,9 @@ export const PageContent = memo(function PageContent({ page, onOpen }: Props) {
         <div><dt>翻</dt><dd>手指左右滑動，或按下方的箭頭。手掌靠在螢幕上不會留下筆跡。</dd></div>
         <div><dt>擦</dt><dd>橡皮擦碰到哪一筆，就擦掉那一筆。擦錯了可以復原。</dd></div>
         <div><dt>找</dt><dd>打開「目錄」，寫過的頁都列在「我的筆記」。</dd></div>
-        <div><dt>存</dt><dd>每寫完一筆就自動保存在這台裝置，下次打開會回到上次那一頁。</dd></div>
+        <div><dt>存</dt><dd>每寫完一筆就自動保存，下次打開會回到上次那一頁。</dd></div>
       </dl>
-      <p>筆記不會自動傳到別台裝置。換平板或清除瀏覽器資料之前，請先到「目錄」裡的「備份」存一份檔案。</p>
+      <p>在「目錄」的「帳號與備份」登入，筆記就會跟著帳號走，換平板也看得到；也可以在那裡另存一份備份檔。</p>
       <p className="book-owner">這本書屬於</p>
     </>;
     case "lessons": return <><h3>目錄：十八課</h3><ol className="book-contents">{beginnerLessons.map(({ title }, index) => <li key={title}><button onClick={() => onOpen(lessonPage(index + 1))}><i>{index + 1}</i><span>{title}</span><b>{lessonPage(index + 1)}</b></button></li>)}</ol></>;

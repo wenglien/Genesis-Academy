@@ -9,6 +9,7 @@ import { beginnerLessons } from "./beginner-lessons";
 import { BeginnerReader } from "./beginner-reader";
 import { bookPages, hexagramPage, lessonPage } from "./book-outline";
 import { BookReader, rememberedPage } from "./book-reader";
+import { useAccount } from "./use-account";
 import { Gua, codeOf } from "./gua";
 import { Icon, stageIcons, type IconName } from "./icons";
 import { HexagramScene, NatureScene, Taiji } from "./scenery";
@@ -84,6 +85,7 @@ export default function Home() {
   const [today, setToday] = useState<number | null>(null);
   const [bookPage, setBookPage] = useState(0);
   const bookOpenedHere = useRef(false);
+  const account = useAccount();
   const scrollMemory = useRef<Record<string, number>>({});
   const currentView = useRef<View>("home");
 
@@ -329,7 +331,7 @@ export default function Home() {
     setSubmitted(false);
   }
 
-  if (view === "book") return <BookReader page={bookPage} onPage={setBookPage} onExit={closeBook} onStudy={recordStudy} />;
+  if (view === "book") return account.ready ? <BookReader key={account.user?.id ?? "guest"} account={account} page={bookPage} onPage={setBookPage} onExit={closeBook} onStudy={recordStudy} /> : null;
 
   return (
     <main className="app-shell">

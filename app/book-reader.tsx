@@ -7,7 +7,8 @@ import { beginnerLessons } from "./beginner-lessons";
 import { hexagrams } from "./content";
 import { Icon, type IconName } from "./icons";
 import { PAGE_HEIGHT, PAGE_WIDTH, addPoint, drawStroke, inkColors, inkSizes, makeBackup, mergeInk, readBackup, touchesStroke, type Ink, type InkTool, type Stroke } from "./ink";
-import { useInk } from "./use-ink";
+import type { Account } from "./use-account";
+import { useInk, type SyncStatus } from "./use-ink";
 
 const LAST_PAGE = "taiyi-book-page";
 const blank: Stroke[] = [];
@@ -60,7 +61,7 @@ function Page({ index, ink, scale, onOpen }: PageProps) {
 }
 
 type Gesture =
-  | { kind: "draw"; pointer: number; id: string; page: Element; canvas: HTMLCanvasElement; stroke: Stroke }
+  | { kind: "draw"; pointer: number; id: string; page: Element; canvas: HTMLCanvasElement; stroke: Stroke; before: Stroke[] }
   | { kind: "erase"; pointer: number; id: string; page: Element; before: Stroke[]; x: number; y: number }
   | { kind: "swipe"; pointer: number; x: number; y: number; at: number };
 type Tool = InkTool | "eraser";
@@ -77,18 +78,22 @@ function pagePoint(page: Element, event: { clientX: number; clientY: number }) {
 /** 觸控筆才有真正的壓力值；滑鼠與手指一律用中間粗細。 */
 const pressureOf = (event: PointerEvent) => event.pointerType === "pen" && event.pressure ? event.pressure : 0.5;
 
-type Props = { page: number; onPage: (index: number) => void; onExit: () => void; onStudy: () => void };
+/** 登入後才會顯示：筆記存好了，那同步了嗎？ */
+const syncText: Record<SyncStatus, string> = { syncing: "同步中…", synced: "已同步", offline: "離線，已存在裝置", failed: "稍後再同步", "signed-out": "請重新登入" };
+
+type Props = { account: Account; page: number; onPage: (index: number) => void; onExit: () => void; onStudy: () => void };
 
 /** 全螢幕的書：橫放時攤開兩頁，直放時一次一頁。 */
-export function BookReader({ page, onPage, onExit, onStudy }: Props) {
-  const notes = useInk();
+export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
+  const notes = useInk(account.user?.id ?? null);
   const { ink, status, read, write, remember } = notes;
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [turn, setTurn] = useState<{ from: number; to: number } | null>(null);
   const [tool, setTool] = useState<Tool>("pen");
   const [style, setStyle] = useState<Record<InkTool, { color: number; size: number }>>({ pen: { color: 0, size: 1 }, marker: { color: 0, size: 1 } });
   const [finger, setFinger] = useState(false);
-  const [directory, setDirectory] = useState(false);
+  /** 目錄打開在第幾個分類；null 是關著。 */
+  const [directory, setDirectory] = useState<number | null>(null);
   const [homeTip, setHomeTip] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
@@ -102,7 +107,7 @@ export function BookReader({ page, onPage, onExit, onStudy }: Props) {
   const canRedo = notes.future.some(({ id }) => visible.includes(id));
 
   const open = useCallback((to: number) => {
-    setDirectory(false);
+    setDirectory(null);
     if (to === page) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const sameSpread = spread && spreadOf(to)[0] === spreadOf(page)[0];
@@ -155,7 +160,7 @@ export function BookReader({ page, onPage, onExit, onStudy }: Props) {
     }
     const stroke: Stroke = { tool, ...style[tool], points: [] };
     addPoint(stroke, x, y, pressureOf(event.nativeEvent));
-    gesture.current = { kind: "draw", pointer: event.pointerId, id, page: element, canvas: element.querySelector("canvas")!, stroke };
+    gesture.current = { kind: "draw", pointer: event.pointerId, id, page: element, canvas: element.querySelector("canvas")!, stroke, before: read(id) };
   }
 
   function erase(active: Extract<Gesture, { kind: "erase" }>, x: number, y: number) {
@@ -197,7 +202,8 @@ export function BookReader({ page, onPage, onExit, onStudy }: Props) {
       const { canvas, stroke, id } = active;
       const after = [...before, stroke];
       drawStroke(canvas.getContext("2d")!, stroke, stroke.points.length / 3);
-      if (painted.get(canvas) === before || !before.length) painted.set(canvas, after);
+      // 書寫途中若剛好併入別台裝置的筆跡，畫布已經重畫過，就讓這一筆整條再畫一次。
+      if (before === active.before && (painted.get(canvas) === before || !before.length)) painted.set(canvas, after);
       write(id, after);
       if (!before.length) { onStudy(); void navigator.storage?.persist?.().catch(() => false); }
     }
@@ -219,7 +225,7 @@ export function BookReader({ page, onPage, onExit, onStudy }: Props) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (directory || (event.target as Element).closest?.("input")) return;
+      if (directory !== null || (event.target as Element).closest?.("input")) return;
       if (event.key === "ArrowRight" || event.key === "PageDown") flip(1);
       else if (event.key === "ArrowLeft" || event.key === "PageUp") flip(-1);
       else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") { event.preventDefault(); if (event.shiftKey) notes.stepForward(visible); else notes.stepBack(visible); }
@@ -247,12 +253,14 @@ export function BookReader({ page, onPage, onExit, onStudy }: Props) {
   const progress = page / (bookPages.length - 1);
   const clearable = visible.filter((id) => ink?.[id]?.length);
   const numbers = sidesOf(page).filter((index) => index !== null).join("–");
-  const statusText = { loading: "讀取筆記中…", unreadable: "", saved: "已保存", saving: "保存中…", unsaved: "" }[status];
+  const signedOut = account.expired || notes.sync === "signed-out";
+  const savedText = !account.user ? (account.enabled ? "已保存・登入同步" : "已保存") : syncText[signedOut ? "signed-out" : notes.sync];
+  const statusText = { loading: "讀取筆記中…", unreadable: "", saved: savedText, saving: "保存中…", unsaved: "" }[status];
 
   return <main className="book" aria-label="手寫書本">
     <header className="book-bar">
       <button className="book-button with-text" onClick={onExit}>← 回學堂</button>
-      <button className="book-button with-text" onClick={() => setDirectory(true)}><Icon name="list" />目錄</button>
+      <button className="book-button with-text" onClick={() => setDirectory(0)}><Icon name="list" />目錄</button>
       <span className="book-gap" />
       <div className="book-group" role="group" aria-label="書寫工具">{tools.map((item) => <button className="book-button" onClick={() => setTool(item.id)} aria-pressed={tool === item.id} aria-label={item.name} title={item.name} key={item.id}><Icon name={item.icon} /></button>)}</div>
       {tool === "eraser"
@@ -268,9 +276,9 @@ export function BookReader({ page, onPage, onExit, onStudy }: Props) {
       <button className="book-button" onClick={() => setFinger(!finger)} aria-pressed={finger} aria-label="用手指書寫" title="用手指書寫（開啟後請用箭頭翻頁）"><Icon name="hand" /></button>
     </header>
 
-    {status === "unsaved" && <div className="book-alert" role="alert"><p>剛才的筆記沒有存進這台裝置，可能是空間不足。先別關閉這一頁。</p><button onClick={() => void notes.retry()}>再存一次</button><button onClick={() => setDirectory(true)}>先備份</button></div>}
+    {status === "unsaved" && <div className="book-alert" role="alert"><p>剛才的筆記沒有存進這台裝置，可能是空間不足。先別關閉這一頁。</p><button onClick={() => void notes.retry()}>再存一次</button><button onClick={() => setDirectory(ACCOUNT_TAB)}>先備份</button></div>}
     {status === "unreadable" && <div className="book-alert" role="alert"><p>讀不到這台裝置裡的筆記，所以先暫停書寫，避免蓋掉舊的內容。無痕模式可能無法保存筆記。</p><button onClick={() => void notes.reload()}>再讀一次</button></div>}
-    {homeTip && !status.startsWith("un") && <div className="book-alert is-tip"><p>開始寫之前，建議先按 Safari 的「分享」→「加入主畫面」，以後都從主畫面打開。只用瀏覽器的話，太久沒開網站，系統可能會清掉筆記。</p><button onClick={dismissTip}>知道了</button></div>}
+    {homeTip && !account.user && !status.startsWith("un") && <div className="book-alert is-tip"><p>開始寫之前，建議先按 Safari 的「分享」→「加入主畫面」，以後都從主畫面打開。只用瀏覽器的話，太久沒開網站，系統可能會清掉筆記。</p><button onClick={dismissTip}>知道了</button></div>}
 
     <div className="book-stage" ref={stage} onPointerDown={begin} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       {size && <div className={`book-volume ${spread ? "is-spread" : "is-single"} ${!turn && isCover(page) ? "is-closed" : ""} ${page ? "at-end" : ""}`} style={{ "--scale": scale, "--before": progress, "--after": 1 - progress } as CSSProperties}>
@@ -287,25 +295,41 @@ export function BookReader({ page, onPage, onExit, onStudy }: Props) {
       <button className="book-button" onClick={() => flip(-1)} disabled={turnFrom(page, -1, spread) === page} aria-label="上一頁">←</button>
       <input type="range" min={0} max={bookPages.length - 1} value={page} onChange={(event) => { setTurn(null); onPage(Number(event.target.value)); }} aria-label="翻到第幾頁" aria-valuetext={`${bookPages[page].title}，第 ${page} 頁`} />
       <p><b>{bookPages[page].title}</b><span>{isCover(page) ? "" : `第 ${numbers} 頁`}</span></p>
-      <small role="status">{statusText}</small>
+      <button className="book-status" onClick={() => setDirectory(ACCOUNT_TAB)}><span role="status">{statusText}</span></button>
       <button className="book-button" onClick={() => flip(1)} disabled={turnFrom(page, 1, spread) === page} aria-label="下一頁">→</button>
     </div>
 
-    {directory && <Directory page={page} ink={ink} onOpen={open} onClose={() => setDirectory(false)} onRestore={(incoming) => { const changed = mergeInk(ink ?? {}, incoming); for (const [id, strokes] of Object.entries(changed)) write(id, strokes); return Object.keys(changed).length; }} />}
+    {directory !== null && <Directory account={account} sync={signedOut ? "signed-out" : notes.sync} onSync={notes.syncNow} start={directory} page={page} ink={ink} onOpen={open} onClose={() => setDirectory(null)} onRestore={(incoming) => { const changed = mergeInk(ink ?? {}, incoming); for (const [id, strokes] of Object.entries(changed)) write(id, strokes); return Object.keys(changed).length; }} />}
   </main>;
 }
 
-type DirectoryProps = { page: number; ink: Ink | null; onOpen: (index: number) => void; onClose: () => void; onRestore: (incoming: Ink) => number };
-const directoryTabs = ["十八課", "六十四卦", "我的筆記", "備份"];
+const accountText: Record<SyncStatus, string> = {
+  syncing: "正在同步筆記…",
+  synced: "筆記都已經同步到你的帳號。",
+  offline: "現在沒有網路。筆記先存在這台裝置，連上網路就會自動同步。",
+  failed: "暫時連不上伺服器。筆記先存在這台裝置，稍後會再試。",
+  "signed-out": "登入已經過期。筆記先存在這台裝置，重新登入後就會同步。",
+};
+type DirectoryProps = { account: Account; sync: SyncStatus; onSync: () => Promise<unknown>; start: number; page: number; ink: Ink | null; onOpen: (index: number) => void; onClose: () => void; onRestore: (incoming: Ink) => number };
+const directoryTabs = ["十八課", "六十四卦", "我的筆記", "帳號與備份"];
+const ACCOUNT_TAB = 3;
 
-function Directory({ page, ink, onOpen, onClose, onRestore }: DirectoryProps) {
+function Directory({ account, sync, onSync, start, page, ink, onOpen, onClose, onRestore }: DirectoryProps) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(start);
   const [message, setMessage] = useState("");
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
   const written = bookPages.flatMap(({ id, title }, index) => ink?.[id]?.length ? [{ id, title, index }] : []);
   const current = bookPages[page];
 
   useEffect(() => { dialog.current?.showModal(); }, []);
+
+  async function act(work: () => Promise<string | null>) {
+    setBusy(true);
+    setProblem(await work() ?? "");
+    setBusy(false);
+  }
 
   async function backUp() {
     const day = new Date();
@@ -339,8 +363,12 @@ function Directory({ page, ink, onOpen, onClose, onRestore }: DirectoryProps) {
     {tab === 0 && <ol className="directory-lessons">{beginnerLessons.map(({ title }, index) => <li key={title}><button aria-current={current.kind === "lesson" && current.lesson === index + 1 ? "true" : undefined} onClick={() => onOpen(lessonPage(index + 1))}><i>{index + 1}</i>{title}</button></li>)}</ol>}
     {tab === 1 && <ol className="directory-hexagrams">{hexagrams.map(({ number, name }) => <li key={number}><button aria-current={current.kind === "hexagram" && current.hexagram === number ? "true" : undefined} onClick={() => onOpen(hexagramPage(number))}><i>{number}</i>{name}</button></li>)}</ol>}
     {tab === 2 && (written.length ? <ol className="directory-notes">{written.map(({ id, title, index }) => <li key={id}><button onClick={() => onOpen(index)}><span className="directory-thumb"><InkCanvas strokes={ink![id]} scale={0.2} /></span><b>{title}</b><small>第 {index} 頁</small></button></li>)}</ol> : <p>還沒有筆記。在任何一頁寫下第一筆，就會出現在這裡。</p>)}
-    {tab === 3 && <div className="directory-backup">
-      <p>筆記保存在這台裝置的瀏覽器裡，不會自動同步。清除瀏覽器資料或換裝置之前，先存一份備份檔。</p>
+    {tab === ACCOUNT_TAB && <div className="directory-backup">
+      {account.enabled && !account.user && <><h3>帳號</h3><p>登入後，筆記會跟著帳號走，換一台平板也看得到。{written.length > 0 && `這台裝置上已經寫的 ${written.length} 頁，會一起放進你的帳號。`}</p><button className="primary-button" onClick={() => void act(account.signIn)} disabled={busy}>使用 Google 登入</button></>}
+      {account.user && <><h3>帳號</h3><p>{account.user.name}（{account.user.email}）<br />{accountText[sync]}</p><div className="directory-actions">{sync === "signed-out" ? <button className="primary-button" onClick={() => void act(account.signIn)} disabled={busy}>重新登入</button> : <button className="primary-button" onClick={() => void onSync()} disabled={sync === "syncing"}>立即同步</button>}<button className="write-button is-plain" onClick={() => void act(account.signOut)} disabled={busy}>登出</button></div></>}
+      {account.enabled && <p role="alert">{problem}</p>}
+      <h3>備份檔</h3>
+      <p>{account.user ? "想自己留一份的話，可以另外存成檔案。" : "目前筆記只保存在這台裝置的瀏覽器裡。清除瀏覽器資料或換裝置之前，先存一份備份檔。"}</p>
       <button className="primary-button" onClick={() => void backUp()} disabled={!written.length}>備份 {written.length} 頁筆記</button>
       <label>從備份檔還原<input type="file" accept=".json,application/json" disabled={!ink} onChange={(event) => { void restore(event.target.files?.[0]); event.target.value = ""; }} /></label>
       <p>還原時會把備份併進現在的筆記，不會刪掉任何一筆。</p>
