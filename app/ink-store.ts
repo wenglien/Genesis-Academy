@@ -7,8 +7,15 @@ export const notebookOf = (userId: string | null) => userId ? `${GUEST}-${userId
 
 /** at 每次內容改變都會變大，用來判斷手上的版本是不是最新。 */
 export type InkRecord = { id: string; strokes: Stroke[]; at: number };
+/** 裝置裡實際存的樣子：每一筆壓成一行字，並記著編號，存檔與同步都不必重算。舊版直接存 strokes。 */
+type StoredPage = { id: string; at: number; data?: string[]; ids?: string[]; strokes?: Stroke[] };
 /** pages 的摘要。at 與 syncedAt 不同，代表還有內容沒送上雲端。 */
 type Head = { id: string; at: number; syncedAt: number };
+
+const pack = ({ id, at, strokes }: InkRecord): StoredPage => ({ id, at, data: strokes.map(encodeStroke), ids: strokes.map(strokeId) });
+/** 不還原筆跡，只取壓縮後的內容。 */
+const linesOf = (page: StoredPage | undefined) => ({ data: page?.data ?? page?.strokes?.map(encodeStroke) ?? [], ids: page?.ids ?? page?.strokes?.map(strokeId) ?? [] });
+const unpack = (page: StoredPage): InkRecord => ({ id: page.id, at: page.at, strokes: page.strokes ?? page.data?.flatMap((text, index) => decodeStroke(text, page.ids?.[index]) ?? []) ?? [] });
 
 const connections = new Map<string, Promise<IDBDatabase>>();
 
@@ -16,8 +23,10 @@ function connect(name: string) {
   const existing = connections.get(name);
   if (existing) return existing;
   const opening = new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(name, 2);
+    const request = indexedDB.open(name, 3);
     request.onupgradeneeded = ({ oldVersion }) => {
+      // 第 3 版只換了書頁的存法，讀的時候新舊都認得，不必搬資料。
+      if (oldVersion >= 2) return;
       const database = request.result;
       const pages = oldVersion ? request.transaction!.objectStore("pages") : database.createObjectStore("pages", { keyPath: "id" });
       const heads = database.createObjectStore("heads", { keyPath: "id" });
@@ -79,12 +88,12 @@ async function run<T>(name: string, mode: IDBTransactionMode, work: (stores: Sto
   }
 }
 
-export const loadPages = (name: string) => run<InkRecord[]>(name, "readonly", ({ pages }) => ask(pages.getAll()));
+export const loadPages = (name: string) => run<InkRecord[]>(name, "readonly", async ({ pages }) => (await ask<StoredPage[]>(pages.getAll())).map(unpack));
 
 /** 只拿比手上新的書頁；時間戳相同的不必再讀一次。 */
 export const loadNewer = (name: string, seen: (id: string) => number) => run<InkRecord[]>(name, "readonly", async ({ pages, heads }) => {
   const newer = (await ask<Head[]>(heads.getAll())).filter(({ id, at }) => at !== seen(id));
-  return Promise.all(newer.map(({ id }) => ask<InkRecord>(pages.get(id))));
+  return (await Promise.all(newer.map(({ id }) => ask<StoredPage>(pages.get(id))))).map(unpack);
 });
 
 export type InkEdit = { id: string; from: Stroke[]; to: Stroke[]; seenAt: number };
@@ -92,12 +101,38 @@ export type InkEdit = { id: string; from: Stroke[]; to: Stroke[]; seenAt: number
 /** 存的是「改了什麼」。別的分頁或同步剛好也寫了同一頁時，兩邊的筆跡都會留下。 */
 export const saveEdits = (name: string, edits: InkEdit[]) => run<InkRecord[]>(name, "readwrite", ({ pages, heads }) => Promise.all(edits.map(async ({ id, from, to, seenAt }) => {
   const head = await ask<Head | undefined>(heads.get(id));
-  const stored = head && head.at !== seenAt ? (await ask<InkRecord>(pages.get(id))).strokes : null;
+  const stored = head && head.at !== seenAt ? unpack(await ask<StoredPage>(pages.get(id))).strokes : null;
   const strokes = stored ? applyChange(stored, from, to) : head ? to : applyChange([], from, to);
   const at = Math.max(Date.now(), (head?.at ?? 0) + 1);
-  await Promise.all([ask(pages.put({ id, strokes, at } satisfies InkRecord)), ask(heads.put({ id, at, syncedAt: head?.syncedAt ?? 0 } satisfies Head))]);
+  await Promise.all([ask(pages.put(pack({ id, strokes, at }))), ask(heads.put({ id, at, syncedAt: head?.syncedAt ?? 0 } satisfies Head))]);
   return { id, strokes, at };
 })));
+
+const rescueKey = (name: string) => `taiyi-rescue-${name}`;
+
+/** 網頁要關掉時，資料庫可能來不及寫完。先把還沒存的修改同步記在 localStorage，下次打開再補回去。 */
+export function rescueEdits(name: string, edits: Pick<InkEdit, "id" | "from" | "to">[]) {
+  const changes = edits.flatMap(({ id, from, to }) => {
+    const before = new Set(from.map(strokeId)), after = new Set(to.map(strokeId));
+    const added = to.filter((stroke) => !before.has(strokeId(stroke))).map(encodeStroke);
+    const removed = from.filter((stroke) => !after.has(strokeId(stroke))).map(encodeStroke);
+    return added.length || removed.length ? [{ id, added, removed }] : [];
+  });
+  try {
+    if (changes.length) localStorage.setItem(rescueKey(name), JSON.stringify(changes)); else localStorage.removeItem(rescueKey(name));
+  } catch { /* 放不下就只能靠資料庫那一份 */ }
+}
+
+/** 補回上次沒存完的修改；其實已經存好的，再補一次也不會重複。 */
+export async function restoreRescued(name: string) {
+  const saved = localStorage.getItem(rescueKey(name));
+  if (!saved) return;
+  const read = (texts: string[]) => texts.flatMap((text) => decodeStroke(text) ?? []);
+  let changes: { id: string; added: string[]; removed: string[] }[] = [];
+  try { changes = JSON.parse(saved); } catch { /* 內容壞了就放棄，不能擋住打開書本 */ }
+  await saveEdits(name, changes.map(({ id, added, removed }) => ({ id, from: read(removed), to: read(added), seenAt: -1 })));
+  localStorage.removeItem(rescueKey(name));
+}
 
 /** 登入後，把登入前寫的筆記搬進帳號；確定寫好才清掉原本那份。 */
 export async function adoptGuestNotes(name: string) {
@@ -121,16 +156,15 @@ const collect = (name: string) => run(name, "readonly", async ({ pages, heads, k
   for (const head of await ask<Head[]>(heads.getAll())) {
     if (head.at === head.syncedAt) continue;
     if (size > SYNC_LIMIT) { left = true; break; }
-    const { strokes } = await ask<InkRecord>(pages.get(head.id));
+    const page = linesOf(await ask<StoredPage>(pages.get(head.id)));
     const uploaded = new Set(await ask<string[] | undefined>(known.get(head.id)));
     const change: SyncChange = { page: head.id, added: [], removed: [] };
     const ids: string[] = [];
     let whole = true;
-    for (const stroke of strokes) {
-      const id = strokeId(stroke);
+    for (const [index, id] of page.ids.entries()) {
       if (uploaded.delete(id)) continue;
       if (size > SYNC_LIMIT) { whole = false; left = true; break; }
-      const text = encodeStroke(stroke);
+      const text = page.data[index];
       size += text.length;
       change.added.push(text);
       ids.push(id);
@@ -164,27 +198,26 @@ const settle = (name: string, outgoing: Outgoing[], reply: SyncResponse) => run(
     }
     const rows = incoming.get(id);
     if (rows) {
-      let strokes = (await ask<InkRecord | undefined>(pages.get(id)))?.strokes ?? [];
-      const own = new Set(strokes.map(strokeId));
+      const page = linesOf(await ask<StoredPage | undefined>(pages.get(id)));
+      const own = new Set(page.ids);
       const erased = new Set<string>();
-      const added: Stroke[] = [];
+      const added: { id: string; data: string }[] = [];
       for (const row of rows) {
         // 這台裝置在等待回應時做的修改還沒送出，不能被較舊的雲端內容蓋掉，所以只處理雲端真正有變的筆跡。
         if (row.data === null) {
           if (uploaded.delete(row.id) && own.has(row.id)) erased.add(row.id);
         } else if (!uploaded.has(row.id)) {
-          const stroke = decodeStroke(row.data);
-          if (!stroke) continue;
+          if (!decodeStroke(row.data)) continue;
           uploaded.add(row.id);
-          if (!own.has(row.id)) added.push(stroke);
+          if (!own.has(row.id)) added.push({ id: row.id, data: row.data });
         }
       }
       if (erased.size || added.length) {
-        strokes = [...strokes.filter((stroke) => !erased.has(strokeId(stroke))), ...added];
+        const kept = [...page.ids.map((stroke, index) => ({ id: stroke, data: page.data[index] })).filter((stroke) => !erased.has(stroke.id)), ...added];
         const clean = head.at === head.syncedAt;
         head.at = Math.max(Date.now(), head.at + 1);
         if (clean) head.syncedAt = head.at;
-        await ask(pages.put({ id, strokes, at: head.at } satisfies InkRecord));
+        await ask(pages.put({ id, at: head.at, data: kept.map(({ data }) => data), ids: kept.map((stroke) => stroke.id) } satisfies StoredPage));
         changed = true;
       }
     }
@@ -235,5 +268,6 @@ export async function syncNotes(name: string, userId: string, onChange: () => vo
 export async function forgetNotes(name: string) {
   (await connections.get(name)?.catch(() => null))?.close();
   connections.delete(name);
+  localStorage.removeItem(rescueKey(name));
   await ask(indexedDB.deleteDatabase(name));
 }

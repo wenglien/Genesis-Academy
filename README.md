@@ -30,7 +30,9 @@
 
 - `app/book-outline.ts`：書頁順序。筆記跟著每頁的 `id` 保存，**已有的 `id` 不能改名**，否則使用者的筆記會對不上。
 - `app/book-pages.tsx`、`app/book.css`：書頁內容固定以 720×900 排版再整頁縮放，筆跡才不會隨螢幕大小或轉向錯位；書頁內不要寫 `@media`。修改課文若讓換行改變，舊筆記的位置也會跟著對不準。
-- `app/ink.ts`、`app/ink-store.ts`、`app/use-ink.ts`：筆跡以向量保存在 IndexedDB，每寫完一筆就存。
+- `app/ink.ts`、`app/ink-store.ts`、`app/use-ink.ts`：筆跡以向量保存在 IndexedDB。筆離開紙約 0.35 秒後存檔，筆還在紙上時不存也不同步，書寫才不會頓；關掉網頁的瞬間會先在 localStorage 留一份，下次打開自動補回。
+- `app/book-reader.tsx`：正在寫的那一筆畫在跟著筆尖的小塊透明畫布上，寫完才畫到書頁。
+- `app/page-turn.ts`、`app/use-page-turn.ts`：手指拖著翻頁與放手後的動作。前後頁會先畫好；翻頁時每一格只改兩張書頁的角度。
 - 筆記先存在裝置，登入後再同步到帳號（`app/api/notes`、`app/ink-store.ts`）。同步以「一筆」為單位合併，兩台裝置離線時寫同一頁也不會互相覆蓋。`encodeStroke` 與 `strokeId` 的算法不能改，否則已同步的筆跡會重複。
 - 「目錄 → 帳號與備份」可以登入、登出，也能匯出與還原 JSON 檔。
 

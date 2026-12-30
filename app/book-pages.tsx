@@ -80,7 +80,7 @@ export const PageContent = memo(function PageContent({ page, onOpen }: Props) {
       <h3>這本書怎麼用</h3>
       <dl>
         <div><dt>寫</dt><dd>拿觸控筆直接寫在書頁上。筆出力重一點，線就粗一點。</dd></div>
-        <div><dt>翻</dt><dd>手指左右滑動，或按下方的箭頭。手掌靠在螢幕上不會留下筆跡。</dd></div>
+        <div><dt>翻</dt><dd>手指按住書頁左右拖，或按下方的箭頭。手掌靠在螢幕上不會留下筆跡。</dd></div>
         <div><dt>擦</dt><dd>橡皮擦碰到哪一筆，就擦掉那一筆。擦錯了可以復原。</dd></div>
         <div><dt>找</dt><dd>打開「目錄」，寫過的頁都列在「我的筆記」。</dd></div>
         <div><dt>存</dt><dd>每寫完一筆就自動保存，下次打開會回到上次那一頁。</dd></div>
