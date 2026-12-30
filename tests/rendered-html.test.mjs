@@ -8,7 +8,7 @@ import { drawCards, freshDeck, randomIndex, shuffleDeck } from "../app/card-deck
 
 test("renders the complete Taiyi curriculum and study tools", async () => {
   const html = (await Promise.all(["page.tsx", "hexagram-detail.tsx", "beginner-reader.tsx", "content.ts", "deep-content.ts", "hexagram-details.ts"].map((file) => readFile(new URL(`../app/${file}`, import.meta.url), "utf8")))).join("\n");
-  assert.match(html, /太易學堂/);
+  assert.match(html, /有點易思/);
   assert.match(html, /今日一卦/);
   assert.match(html, /六十四卦全庫/);
   assert.match(html, /本經 · 卦辭/);
@@ -334,7 +334,7 @@ test("keeps handwriting intact through erasing, backup and restore", async () =>
   assert.deepEqual(restored, { "lesson-1-open": [stroke] });
   assert.deepEqual(mergeInk(ink, restored), {}, "重複還原不會多出筆畫");
   assert.deepEqual(mergeInk({ "lesson-1-open": [other] }, restored), { "lesson-1-open": [other, stroke] });
-  for (const bad of ["", "[]", "{}", '{"kind":"taiyi-book-notes"}', '{"kind":"taiyi-book-notes","pages":{"wish":[{"tool":"pen","color":9,"size":0,"points":[1,2,3]}]}}', '{"kind":"taiyi-book-notes","pages":{"wish":[{"tool":"pen","color":0,"size":0,"points":[1,2]}]}}']) assert.throws(() => readBackup(bad), /不是太易學堂的筆記備份檔/, bad);
+  for (const bad of ["", "[]", "{}", '{"kind":"taiyi-book-notes"}', '{"kind":"taiyi-book-notes","pages":{"wish":[{"tool":"pen","color":9,"size":0,"points":[1,2,3]}]}}', '{"kind":"taiyi-book-notes","pages":{"wish":[{"tool":"pen","color":0,"size":0,"points":[1,2]}]}}']) assert.throws(() => readBackup(bad), /不是有點易思的筆記備份檔/, bad);
 });
 
 test("never lets the screen size change the layout under saved handwriting", async () => {
@@ -533,4 +533,17 @@ test("keeps every Apple style scoped and never touches the book page layout", as
   for (const [, selector, body] of css.matchAll(/([^{}]*\.book-page[^{}]*)\{([^}]*)\}/g)) assert.doesNotMatch(body, /(?:^|[;\s])(?:font-size|line-height|width|height|margin|padding|gap|display|position|inset)\s*:/, selector);
   // 其他裝置沒有定義 --a-* 色票，一律用原本的顏色。
   for (const file of ["globals.css", "practice.css", "visuals.css", "refine.css", "native.css", "book.css"]) for (const [use] of (await read(file)).matchAll(/var\(--a-[a-z0-9-]+\)/g)) assert.fail(`${file} 的 ${use} 沒有預設顏色`);
+});
+
+test("draws the logo with the correct trigrams", async () => {
+  const { bagua, emblem, mark } = await import("../scripts/build-logo.mjs");
+  // 卦名與卦畫要和教材一致；先天八卦裡，相對的兩卦陰陽完全相反。
+  for (const [name, code] of bagua) assert.equal(code, trigrams.find((item) => item.name === name).code, name);
+  assert.deepEqual(bagua.map(([name]) => name), ["乾", "巽", "坎", "艮", "坤", "震", "離", "兌"]);
+  bagua.forEach(([name, code], index) => assert.equal([...bagua[(index + 4) % 8][1]].map((line) => line === "1" ? "0" : "1").join(""), code, name));
+  const files = { "logo.svg": emblem(), "logo-still.svg": emblem({ still: true }), "mark.svg": mark() };
+  for (const [file, svg] of Object.entries(files)) assert.equal(await readFile(new URL(`../public/brand/${file}`, import.meta.url), "utf8"), svg, `${file} 不是最新的，請重跑 scripts/build-logo.mjs`);
+  assert.match(files["logo.svg"], /prefers-reduced-motion:no-preference/);
+  assert.doesNotMatch(files["logo-still.svg"], /@keyframes/);
+  for (const [, path] of [...(await read("layout.tsx")).matchAll(/"(\/brand\/[^"]+)"/g), ...(await read("manifest.ts")).matchAll(/"(\/brand\/[^"]+)"/g)]) assert.ok((await readFile(new URL(`../public${path}`, import.meta.url))).length > 500, path);
 });

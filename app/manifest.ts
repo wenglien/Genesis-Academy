@@ -2,18 +2,18 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "太易學堂",
-    short_name: "太易學堂",
+    name: "有點易思",
+    short_name: "有點易思",
     description: "互動式易經學習與實占情境練習",
     lang: "zh-Hant",
     start_url: "/",
     display: "standalone",
-    background_color: "#f3efe5",
+    background_color: "#16302a",
     theme_color: "#f3efe5",
     icons: [
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

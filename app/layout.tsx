@@ -9,17 +9,17 @@ import "./book.css";
 import "./apple.css";
 import { appleScript } from "./apple-script";
 
-const title = "太易學堂｜互動式易經八卦學習";
+const title = "有點易思｜每天三分鐘，看懂易經";
 const description = "從陰陽、八卦到六十四卦與實占情境，以互動卦盤和問答循序學習易經。";
 
 // 分享圖的網域由 Next.js 依 Vercel 的正式網址補上，首頁因此可以靜態輸出。
 export const metadata: Metadata = {
   title,
   description,
-  icons: { icon: "/favicon.svg", shortcut: "/favicon.svg", apple: "/icon-180.png" },
-  appleWebApp: { capable: true, title: "太易學堂", statusBarStyle: "default" },
-  openGraph: { title, description, type: "website", images: [{ url: "/og.png", width: 1792, height: 935, alt: "太易學堂—從一陰一陽，讀懂天地之理" }] },
-  twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
+  icons: { icon: "/brand/favicon.svg", shortcut: "/brand/favicon.svg", apple: "/brand/icon-180.png" },
+  appleWebApp: { capable: true, title: "有點易思", statusBarStyle: "default" },
+  openGraph: { title, description, type: "website", images: [{ url: "/brand/og.jpg", width: 1200, height: 630, alt: "有點易思：每天三分鐘，看懂易經" }] },
+  twitter: { card: "summary_large_image", title, description, images: ["/brand/og.jpg"] },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f3efe5" };

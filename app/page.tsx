@@ -11,6 +11,7 @@ import { BeginnerReader } from "./beginner-reader";
 import { bookPages, hexagramPage, lessonPage } from "./book-outline";
 import { BookReader, rememberedPage } from "./book-reader";
 import { AccountCard } from "./account-card";
+import { Emblem, Wordmark } from "./brand";
 import { glide } from "./apple";
 import type { Progress } from "./progress";
 import { useAccount } from "./use-account";
@@ -328,7 +329,7 @@ export default function Home() {
   return (
     <main className="app-shell">
       <aside className="sidebar" aria-label="主要導覽">
-        <button className="brand" onClick={() => show("home")} aria-label="回到首頁"><span className="brand-mark" aria-hidden="true"><i /></span><span><b>太易</b><small>學堂</small></span></button>
+        <button className="brand" onClick={() => show("home")} aria-label="回到首頁"><Emblem kind="mark" size={40} /><span><Wordmark /><small>每天三分鐘，看懂易經</small></span></button>
         <nav>
           <button className={`nav-item ${view === "home" ? "active" : ""}`} onClick={() => show("home")} aria-current={view === "home" ? "page" : undefined}><span><Icon name="home" /></span>學習首頁</button>
           <button className={`nav-item ${view === "courses" || view === "lesson" ? "active" : ""}`} onClick={() => show("courses")} aria-current={view === "courses" || view === "lesson" ? "page" : undefined}><span><Icon name="book" /></span>完整課程</button>
@@ -344,7 +345,7 @@ export default function Home() {
 
       <section className="content" id="home">
         <header className="topbar">
-          <button className="mobile-brand" onClick={() => show("home")} aria-label="回到首頁">太易學堂</button>
+          <button className="mobile-brand" onClick={() => show("home")} aria-label="回到首頁"><Emblem kind="mark" size={28} /><Wordmark /></button>
           <b className="nav-title" aria-hidden="true">{view === "lesson" ? beginnerLessons[lessonId - 1].title : viewLabels[view]}</b>
           <Search ref={search} onLesson={openLesson} onHexagram={openHexagram} onScenario={openScenario} onGlossary={() => show("glossary")} />
           <div className="content-count"><b>18</b> 堂教材 · <b>64</b> 卦 · <b>{scenarios.length}</b> 情境</div>
@@ -356,6 +357,7 @@ export default function Home() {
 
           <section className="welcome" hidden={view !== "home"}>
             <div><p className="eyebrow">每天三分鐘，看懂易經</p><h1>從一陰一陽，<em>讀懂變化之理</em></h1></div>
+            <Emblem kind="logo" size={150} />
           </section>
 
           <section className="curriculum-hero compact" hidden={view !== "home"}>
@@ -493,9 +495,10 @@ export default function Home() {
 
           {view === "progress" && <section className="section-block study-record"><AccountCard account={account} /><StudyRecord synced={Boolean(account.user) && !account.expired} deeperRead={deeperRead} completed={completed} quizBest={quizBest} practiceBest={practiceBest} studyDays={studyDays} today={today ?? 0} streakDays={streakDays} onLesson={openLesson} onQuiz={(group) => { selectQuizGroup(group); show("quiz"); }} onScenario={openScenario} /></section>}
 
+          <section className="logo-story" hidden={view !== "about"}><Emblem kind="logo" size={220} /><div><h2>標誌的意思</h2><p>「有點易思」的「點」，就是太極裡那一點朱紅。</p><p>《易傳》說：易有太極，是生兩儀，兩儀生四象，四象生八卦。動畫就照這個順序：先有一點，轉成陰陽，再一圈一圈長出八卦。</p><p>三圈軌道由內到外是初爻、二爻、三爻。連著的是陽，斷開的是陰；八個方位依先天八卦排列，乾在上，坤在下。</p></div></section>
           <section className="sources" hidden={view !== "about"}><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>深度教材以通行本《周易》經傳為核心，每課直接連到原典；白話、推導與案例均明確作為教學詮釋，不冒充唯一古義。六十四卦牌屬本 App 的現代學習介面，不宣稱為本經筮法；抽牌結果只作反思提示。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>
 
-          <footer className="site-footer"><span>太易學堂</span><p>以經典為本，以生活為用。</p><button className="link-button" onClick={() => show("about")}>教材來源與使用說明</button><small>文化與哲理學習內容；醫療、法律、財務及安全事項請諮詢合格專業人士。</small></footer>
+          <footer className="site-footer"><span>有點易思</span><p>以經典為本，以生活為用。</p><button className="link-button" onClick={() => show("about")}>教材來源與使用說明</button><small>文化與哲理學習內容；醫療、法律、財務及安全事項請諮詢合格專業人士。</small></footer>
         </div>
 
         <nav className="mobile-nav" aria-label="手機導覽">
