@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { forgetProgress, syncProgress } from "./progress-store";
 import { forgetNotes, hasUnsynced, notebookOf, syncNotes } from "./ink-store";
 
 export type User = { id: string; name: string; email: string };
@@ -43,7 +44,7 @@ export function useAccount(): Account & { ready: boolean } {
     }
   }, []);
 
-  /** 還有筆記沒送出就不登出，免得留在這台裝置上沒人知道。 */
+  /** 還有筆記或進度沒送出就不登出，免得留在這台裝置上沒人知道。 */
   const signOut = useCallback(async () => {
     const { user } = state;
     if (!user) return null;
@@ -51,12 +52,15 @@ export function useAccount(): Account & { ready: boolean } {
     try {
       if (!state.expired) await syncNotes(name, user.id, () => undefined);
       if (await hasUnsynced(name)) return "還有筆記沒同步到帳號，請先連上網路並確認已登入，再登出。";
+      if (state.expired) return "登入已經過期，請先重新登入，讓進度同步之後再登出。";
+      try { await syncProgress(user.id); } catch { return "課程進度還沒同步到帳號，請確認網路後再登出。"; }
       const response = await fetch("/api/auth/sign-out", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       if (!response.ok) return "暫時無法登出，請稍後再試。";
     } catch {
       return "現在沒有網路，連上之後再登出。";
     }
     localStorage.removeItem(KEY);
+    forgetProgress(user.id);
     setState((now) => ({ ...now, user: null, expired: false }));
     await forgetNotes(name).catch(() => undefined);
     return null;

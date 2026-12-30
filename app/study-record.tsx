@@ -5,6 +5,7 @@ import { Icon, stageIcons, topicIcons } from "./icons";
 import { scenarios } from "./scenarios";
 
 type Props = {
+  synced: boolean;
   completed: number[];
   deeperRead: number[];
   quizBest: Record<number, number>;
@@ -24,10 +25,10 @@ export function Pips({ value, total }: { value: number; total: number }) {
 /** 日序 0 是 1970-01-01（星期四）。 */
 const weekday = (day: number) => "日一二三四五六"[(day + 4) % 7];
 
-export function StudyRecord({ completed, deeperRead, quizBest, practiceBest, studyDays, today, streakDays, onLesson, onQuiz, onScenario }: Props) {
+export function StudyRecord({ synced, completed, deeperRead, quizBest, practiceBest, studyDays, today, streakDays, onLesson, onQuiz, onScenario }: Props) {
   const week = Array.from({ length: 7 }, (_, index) => today - 6 + index);
   return <>
-    <div className="section-title"><div><p className="section-kicker">你的進度</p><h2>學習紀錄</h2></div><p>紀錄只存在這台裝置的瀏覽器裡。</p></div>
+    <div className="section-title"><div><p className="section-kicker">你的進度</p><h2>學習紀錄</h2></div><p>{synced ? "紀錄會自動同步到你的帳號。" : "目前紀錄只存在這台裝置的瀏覽器裡。"}</p></div>
     <section className="record-week">
       <div><b>{streakDays}</b><span>{streakDays ? "天連續學習" : "天，今天開始第一天"}</span></div>
       <ol>{week.map((day) => { const on = studyDays.includes(day); return <li className={`${on ? "on" : ""} ${day === today ? "today" : ""}`} key={day}><i role="img" aria-label={on ? "有學習" : "沒有紀錄"} /><small>{day === today ? "今天" : weekday(day)}</small></li>; })}</ol>

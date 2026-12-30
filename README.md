@@ -22,7 +22,7 @@
 
 `app/scenarios.ts` 收錄替人占卜時會遇到的狀況，每題依「定問 → 讀卦 → 回應」練習。新增一題時，把物件加在陣列最後、`id` 接續編號即可；`npm test` 會依卦畫驗算之卦、檢查爻位名稱與選項是否完整。
 
-學習進度保存在瀏覽器的 localStorage，不會跨裝置同步（手寫筆記可以，見下方）。
+學習進度（`app/progress.ts`）先存在瀏覽器的 localStorage，登入後會和帳號互相合併：完成的課與學習日取聯集，成績取較高的。
 
 ## 手寫書本
 
@@ -38,7 +38,7 @@
 
 ## 啟用帳號同步（Vercel）
 
-四個環境變數都有才會出現登入；沒設定時網站照常使用，筆記只留在裝置上。
+四個環境變數都有才會出現登入；沒設定時網站照常使用，筆記與進度只留在裝置上。打開 `/api/account` 可以檢查：`enabled` 是 `true` 就代表設定齊全，否則 `missing` 會列出還缺的變數名稱。
 
 1. **資料庫**：Vercel 專案 → Storage → 建立 Neon（Postgres）並連到這個專案，`DATABASE_URL` 會自動加入。
 2. **Google 登入**：到 Google Cloud Console 建立「OAuth 用戶端 ID」（網頁應用程式），已授權的重新導向 URI 填 `https://你的正式網域/api/auth/callback/google`，並把 OAuth 同意畫面發布為正式版。用戶端 ID 與密鑰填到 Vercel 的 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`。

@@ -49,7 +49,7 @@ test("provides six complete curriculum-linked quiz groups", async () => {
   const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   assert.equal((content.match(/lessonId: \d+, level: "(?:理解|應用)"/g) ?? []).length, 36);
   assert.equal((content.match(/title: "(?:經典入門|八卦成象|讀卦方法|卦序會通|占筮實務|生活實修)"/g) ?? []).length, 6);
-  assert.match(source, /taiyi-quiz-best/);
+  assert.match(source, /quizBest: \{ \[quizGroup\]: quizScore \}/);
   assert.match(source, /quizGroups\.findIndex/);
 });
 
@@ -481,4 +481,28 @@ test("turns a page with the finger and settles it naturally", async () => {
     assert.equal(turned, goal);
     assert.ok(time < 1, `${from}→${goal} 花了 ${time} 秒`);
   }
+});
+
+test("merges study progress from several devices without losing any", async () => {
+  const { cleanProgress, emptyProgress, hasProgress, mergeProgress, sameProgress } = await load("progress.ts");
+  const phone = { completed: [1, 2], deeper: [1], quizBest: { 0: 4, 1: 6 }, practiceBest: { 3: 1 }, studyDays: [20800, 20801] };
+  const tablet = { completed: [2, 5], deeper: [], quizBest: { 0: 5, 1: 2 }, practiceBest: { 3: 3, 4: 2 }, studyDays: [20801, 20803] };
+  const both = { completed: [1, 2, 5], deeper: [1], quizBest: { 0: 5, 1: 6 }, practiceBest: { 3: 3, 4: 2 }, studyDays: [20800, 20801, 20803] };
+  assert.deepEqual(mergeProgress(phone, tablet), both);
+  assert.ok(sameProgress(mergeProgress(tablet, phone), both), "順序不影響結果");
+  assert.ok(sameProgress(mergeProgress(both, phone), both), "重複合併不會變");
+  assert.ok(sameProgress(cleanProgress(JSON.parse(JSON.stringify(both))), both));
+  assert.equal(hasProgress(emptyProgress), false);
+  assert.equal(hasProgress(phone), true);
+  // 看不懂或超出範圍的內容一律丟掉。
+  for (const bad of [null, 5, "x", [], { completed: "1" }, { completed: [0, 19, 1.5, "2", null], deeper: {}, quizBest: { 9: 6, 0: 7, a: 1 }, practiceBest: { 0: 1, 13: 1, 1: -1 }, studyDays: [-1, 5, 1e9] }]) assert.deepEqual(cleanProgress(bad), emptyProgress, JSON.stringify(bad));
+});
+
+test("offers sign-in outside the book and keeps account data apart", async () => {
+  const page = await read("page.tsx");
+  assert.match(page, /<AccountCard account=\{account\} \/>/);
+  assert.match(page, /needsSignIn \? "登入"/);
+  assert.match(await read("progress-store.ts"), /taiyi-progress-\$\{userId\}/);
+  // 診斷資訊只能有變數名稱，不能有內容。
+  assert.match(await read("auth.ts"), /filter\(\(\[, value\]\) => !value\)\.map\(\(\[name\]\) => name\)/);
 });

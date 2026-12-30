@@ -10,7 +10,10 @@ import { beginnerLessons } from "./beginner-lessons";
 import { BeginnerReader } from "./beginner-reader";
 import { bookPages, hexagramPage, lessonPage } from "./book-outline";
 import { BookReader, rememberedPage } from "./book-reader";
+import { AccountCard } from "./account-card";
+import type { Progress } from "./progress";
 import { useAccount } from "./use-account";
+import { useProgress } from "./use-progress";
 import { Gua, codeOf } from "./gua";
 import { Icon, stageIcons, type IconName } from "./icons";
 import { HexagramScene, NatureScene, Taiji } from "./scenery";
@@ -53,18 +56,9 @@ function parseRoute(hash: string): { view: View; id: number | null } | null {
   return { view, id: id >= 1 && id <= (routeLimits[view] ?? 0) ? id : null };
 }
 
-function readStored<T>(key: string, fallback: T): T {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 export default function Home() {
   const [view, setView] = useState<View>("home");
   const [lessonId, setLessonId] = useState(1);
-  const [completed, setCompleted] = useState<number[]>([]);
   const [trigramName, setTrigramName] = useState("坎");
   const [hexagramNumber, setHexagramNumber] = useState(1);
   const [mobileHexOpen, setMobileHexOpen] = useState(false);
@@ -79,15 +73,13 @@ export default function Home() {
   const [quizGroup, setQuizGroup] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
-  const [deeperRead, setDeeperRead] = useState<number[]>([]);
-  const [quizBest, setQuizBest] = useState<Record<number, number>>({});
   const [scenarioId, setScenarioId] = useState<number | null>(null);
-  const [practiceBest, setPracticeBest] = useState<Record<number, number>>({});
-  const [studyDays, setStudyDays] = useState<number[]>([]);
   const [today, setToday] = useState<number | null>(null);
   const [bookPage, setBookPage] = useState(0);
   const bookOpenedHere = useRef(false);
   const account = useAccount();
+  const { progress, record } = useProgress(account.ready, account.user?.id ?? null);
+  const { completed, deeper: deeperRead, quizBest, practiceBest, studyDays } = progress;
   const scrollMemory = useRef<Record<string, number>>({});
   const currentView = useRef<View>("home");
 
@@ -102,12 +94,7 @@ export default function Home() {
   }
 
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- hydrate progress, date and route stored outside React. */
-    setCompleted(readStored("taiyi-completed", []));
-    setDeeperRead(readStored("taiyi-deeper", []));
-    setQuizBest(readStored("taiyi-quiz-best", {}));
-    setPracticeBest(readStored("taiyi-practice-best", {}));
-    setStudyDays(readStored("taiyi-study-days", []));
+    /* eslint-disable react-hooks/set-state-in-effect -- hydrate date and route stored outside React. */
     setToday(dayNumber(new Date()));
     const initial = parseRoute(location.hash);
     if (initial) applyRoute(initial);
@@ -224,37 +211,16 @@ export default function Home() {
     navigate("hexagrams", null, true);
   }
 
-  function recordStudy() {
+  /** 有學習就記下今天，連同這次的進度一起存。 */
+  function recordStudy(added: Partial<Progress> = {}) {
     const day = dayNumber(new Date());
     setToday(day);
-    if (studyDays.includes(day)) return;
-    const next = [...studyDays, day];
-    setStudyDays(next);
-    localStorage.setItem("taiyi-study-days", JSON.stringify(next));
+    record({ ...added, studyDays: [day] });
   }
 
-  function finishScenario(id: number, score: number) {
-    const next = { ...practiceBest, [id]: Math.max(practiceBest[id] ?? 0, score) };
-    setPracticeBest(next);
-    localStorage.setItem("taiyi-practice-best", JSON.stringify(next));
-    recordStudy();
-  }
-
-  function finishLesson(id: number) {
-    recordStudy();
-    if (completed.includes(id)) return;
-    const next = [...completed, id];
-    setCompleted(next);
-    localStorage.setItem("taiyi-completed", JSON.stringify(next));
-  }
-
-  function finishDeeper(id: number) {
-    recordStudy();
-    if (deeperRead.includes(id)) return;
-    const next = [...deeperRead, id];
-    setDeeperRead(next);
-    localStorage.setItem("taiyi-deeper", JSON.stringify(next));
-  }
+  const finishScenario = (id: number, score: number) => recordStudy({ practiceBest: { [id]: score } });
+  const finishLesson = (id: number) => recordStudy({ completed: [id] });
+  const finishDeeper = (id: number) => recordStudy({ deeper: [id] });
 
   function prepareDeck() {
     setDeck(shuffleDeck(freshDeck()));
@@ -318,11 +284,8 @@ export default function Home() {
   }
 
   function submitQuiz() {
-    const next = { ...quizBest, [quizGroup]: Math.max(quizBest[quizGroup] ?? 0, quizScore) };
-    setQuizBest(next);
-    localStorage.setItem("taiyi-quiz-best", JSON.stringify(next));
+    recordStudy({ quizBest: { [quizGroup]: quizScore } });
     setSubmitted(true);
-    recordStudy();
   }
 
   function retryWrongAnswers() {
@@ -332,7 +295,10 @@ export default function Home() {
     setSubmitted(false);
   }
 
-  if (view === "book") return account.ready ? <BookReader key={account.user?.id ?? "guest"} account={account} page={bookPage} onPage={setBookPage} onExit={closeBook} onStudy={recordStudy} /> : null;
+  /** 網站開放登入，而且還沒登入或已經過期。 */
+  const needsSignIn = account.enabled && (!account.user || account.expired);
+
+  if (view === "book") return account.ready ? <BookReader key={account.user?.id ?? "guest"} account={account} page={bookPage} onPage={setBookPage} onExit={closeBook} onStudy={() => recordStudy()} /> : null;
 
   return (
     <main className="app-shell">
@@ -348,7 +314,7 @@ export default function Home() {
           <button className={`nav-item ${view === "glossary" ? "active" : ""}`} onClick={() => show("glossary")} aria-current={view === "glossary" ? "page" : undefined}><span><Icon name="glossary" /></span>術語庫</button>
           <button className={`nav-item ${view === "quiz" ? "active" : ""}`} onClick={() => show("quiz")} aria-current={view === "quiz" ? "page" : undefined}><span><Icon name="check" /></span>綜合測驗</button>
         </nav>
-        <div className="side-note"><span>總進度</span><strong>{completed.length} <small>／ {lessons.length} 課</small></strong><Pips value={completed.length} total={lessons.length} /><p>內容會保存在這台裝置。</p></div>
+        <div className="side-note"><span>總進度</span><strong>{completed.length} <small>／ {lessons.length} 課</small></strong><Pips value={completed.length} total={lessons.length} />{account.enabled ? <button onClick={() => show("progress")}>{needsSignIn ? "登入，換裝置也能接著學" : `已登入：${account.user?.name}`}</button> : <p>內容會保存在這台裝置。</p>}</div>
       </aside>
 
       <section className="content" id="home">
@@ -356,7 +322,7 @@ export default function Home() {
           <button className="mobile-brand" onClick={() => show("home")} aria-label="回到首頁">太易學堂</button>
           <Search onLesson={openLesson} onHexagram={openHexagram} onScenario={openScenario} onGlossary={() => show("glossary")} />
           <div className="content-count"><b>18</b> 堂教材 · <b>64</b> 卦 · <b>{scenarios.length}</b> 情境</div>
-          <button className="avatar" onClick={() => show("progress")} aria-label="學習紀錄" aria-current={view === "progress" ? "page" : undefined}>悟</button>
+          <button className={`avatar ${needsSignIn ? "is-sign-in" : ""}`} onClick={() => show("progress")} aria-label={needsSignIn ? "登入與學習紀錄" : "學習紀錄"} aria-current={view === "progress" ? "page" : undefined}>{needsSignIn ? "登入" : account.user ? [...account.user.name][0] : "悟"}</button>
         </header>
 
         <div className="page-body">
@@ -385,6 +351,8 @@ export default function Home() {
               <div className="list">{homeSections.map((item) => <button className="row" key={item.title} onClick={item.open}><span className="row-icon"><Icon name={item.icon} /></span><span className="row-text"><b>{item.title}</b><small>{item.description}</small></span><Icon name="forward" /></button>)}</div>
             </section>
           </div>
+
+          {needsSignIn && view === "home" && <div className="list sign-in-row"><button className="row" onClick={() => show("progress")}><span className="row-icon"><Icon name="user" /></span><span className="row-text"><b>{account.expired ? "登入已經過期，請重新登入" : "登入，把進度帶著走"}</b><small>課程進度和手寫筆記會跟著帳號，換手機、換平板都能接著學。</small></span><Icon name="forward" /></button></div>}
 
           <section className="book-invite" hidden={view !== "home"} aria-labelledby="book-invite-title"><div><p className="section-kicker">平板與觸控筆</p><h2 id="book-invite-title">一本可以寫字的易經</h2><p>十八課與六十四卦排成一本書，直接在書頁上畫線、寫筆記，下次打開都還在。</p></div><button className="primary-button" onClick={() => openBook()}>打開書本</button></section>
 
@@ -497,7 +465,7 @@ export default function Home() {
             <div className="quiz-footer">{submitted ? <p className="score-message"><b>{quizScore} / 6</b>{quizScore === 6 ? "本階段全對，可以進入下一階段。" : `還有 ${6 - quizScore} 題需要釐清。`}</p> : <p>六題皆作答後核對；題目同時檢查記憶、辨別與情境應用。</p>}<div className="quiz-actions">{submitted && quizScore < 6 && <button onClick={retryWrongAnswers}>只重練錯題</button>}{submitted ? <button className="primary-button" onClick={nextQuizGroup}>下一階段 →</button> : <button className="primary-button" disabled={answeredCount < 6} onClick={submitQuiz}>核對答案</button>}</div></div>
           </section>
 
-          {view === "progress" && <section className="section-block study-record"><StudyRecord deeperRead={deeperRead} completed={completed} quizBest={quizBest} practiceBest={practiceBest} studyDays={studyDays} today={today ?? 0} streakDays={streakDays} onLesson={openLesson} onQuiz={(group) => { selectQuizGroup(group); show("quiz"); }} onScenario={openScenario} /></section>}
+          {view === "progress" && <section className="section-block study-record"><AccountCard account={account} /><StudyRecord synced={Boolean(account.user) && !account.expired} deeperRead={deeperRead} completed={completed} quizBest={quizBest} practiceBest={practiceBest} studyDays={studyDays} today={today ?? 0} streakDays={streakDays} onLesson={openLesson} onQuiz={(group) => { selectQuizGroup(group); show("quiz"); }} onScenario={openScenario} /></section>}
 
           <section className="sources" hidden={view !== "about"}><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>深度教材以通行本《周易》經傳為核心，每課直接連到原典；白話、推導與案例均明確作為教學詮釋，不冒充唯一古義。六十四卦牌屬本 App 的現代學習介面，不宣稱為本經筮法；抽牌結果只作反思提示。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>
 
