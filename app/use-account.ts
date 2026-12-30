@@ -4,7 +4,7 @@ import { forgetNotes, hasUnsynced, notebookOf, syncNotes } from "./ink-store";
 
 export type User = { id: string; name: string; email: string };
 /** enabled：網站有沒有開放登入。expired：這台裝置登入過，但登入已經過期。 */
-export type Account = { enabled: boolean; user: User | null; expired: boolean; signIn: () => Promise<string | null>; signOut: () => Promise<string | null> };
+export type Account = { enabled: boolean; user: User | null; expired: boolean; signIn: () => Promise<string | null>; signOut: () => Promise<string | null>; deleteAccount: () => Promise<string | null> };
 
 const KEY = "taiyi-account";
 
@@ -44,6 +44,14 @@ export function useAccount(): Account & { ready: boolean } {
     }
   }, []);
 
+  /** 清掉這台裝置上屬於這個帳號的一切，回到沒登入的狀態。 */
+  const forget = useCallback(async (userId: string) => {
+    localStorage.removeItem(KEY);
+    forgetProgress(userId);
+    setState((now) => ({ ...now, user: null, expired: false }));
+    await forgetNotes(notebookOf(userId)).catch(() => undefined);
+  }, []);
+
   /** 還有筆記或進度沒送出就不登出，免得留在這台裝置上沒人知道。 */
   const signOut = useCallback(async () => {
     const { user } = state;
@@ -59,12 +67,25 @@ export function useAccount(): Account & { ready: boolean } {
     } catch {
       return "現在沒有網路，連上之後再登出。";
     }
-    localStorage.removeItem(KEY);
-    forgetProgress(user.id);
-    setState((now) => ({ ...now, user: null, expired: false }));
-    await forgetNotes(name).catch(() => undefined);
+    await forget(user.id);
     return null;
-  }, [state]);
+  }, [forget, state]);
 
-  return { ...state, signIn, signOut };
+  /** 永久刪除帳號與雲端的所有資料，這台裝置上的那一份也一起清掉。 */
+  const deleteAccount = useCallback(async () => {
+    const { user } = state;
+    if (!user) return null;
+    try {
+      const response = await fetch("/api/account", { method: "DELETE", headers: { "X-Account": user.id } });
+      if (!response.ok) return (await response.json() as { error?: string }).error ?? "暫時無法刪除，請稍後再試。";
+      // 帳號已經不在了，順便清掉瀏覽器裡失效的登入 Cookie。
+      await fetch("/api/auth/sign-out", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => undefined);
+    } catch {
+      return "現在沒有網路，帳號還沒有刪除。";
+    }
+    await forget(user.id);
+    return null;
+  }, [forget, state]);
+
+  return { ...state, signIn, signOut, deleteAccount };
 }

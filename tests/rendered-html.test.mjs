@@ -432,6 +432,7 @@ test("bundles a glyph for every character so pages wrap the same on every device
   for (const [, from, to = from] of css.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/g)) for (let code = parseInt(from, 16); code <= parseInt(to, 16); code++) covered.add(String.fromCodePoint(code));
   const missing = new Set();
   for (const file of ["content.ts", "deep-content.ts", "beginner-lessons.ts", "deeper-lessons.ts", "scenarios.ts", "hexagram-details.ts", "hexagram-lines.ts", "book-pages.tsx", "book-outline.ts", "page.tsx", "hexagram-detail.tsx"]) for (const char of await read(file)) if (/\p{Script=Han}/u.test(char) && !covered.has(char)) missing.add(char);
+  for (const file of ["privacy/page.tsx", "terms/page.tsx"]) for (const [heading] of (await read(file)).matchAll(/<h[12]>[^<]+|title="[^"]+"/g)) for (const char of heading) if (char.codePointAt(0) > 0x2e7f && !covered.has(char)) missing.add(char);
   assert.deepEqual([...missing], [], "缺字，請重跑 scripts/build-font.py");
   assert.match(await read("book.css"), /\.book-page :is\(cite, small, footer\) \{ font-family: inherit; \}/);
 });
@@ -546,4 +547,25 @@ test("draws the logo with the correct trigrams", async () => {
   assert.match(files["logo.svg"], /prefers-reduced-motion:no-preference/);
   assert.doesNotMatch(files["logo-still.svg"], /@keyframes/);
   for (const [, path] of [...(await read("layout.tsx")).matchAll(/"(\/brand\/[^"]+)"/g), ...(await read("manifest.ts")).matchAll(/"(\/brand\/[^"]+)"/g)]) assert.ok((await readFile(new URL(`../public${path}`, import.meta.url))).length > 500, path);
+});
+
+test("publishes a privacy policy that matches what the site stores", async () => {
+  const privacy = await read("privacy/page.tsx");
+  const terms = await read("terms/page.tsx");
+  // 用到的每一個外部服務都要寫出來。
+  for (const service of ["Google", "Vercel", "Neon", "Groq"]) assert.match(privacy, new RegExp(`<b>${service}：</b>`), service);
+  for (const item of ["姓名", "電子郵件", "大頭貼", "IP 位址", "學習進度", "手寫筆記", "刪除帳號", "備份檔"]) assert.ok(privacy.includes(item), item);
+  // 保存期限要和登入設定相同。
+  const days = Number((await read("auth.ts")).match(/expiresIn: 60 \* 60 \* 24 \* (\d+)/)[1]);
+  assert.ok(privacy.includes(`${days} 天沒有使用`));
+  // 政策說沒有追蹤工具，程式裡就不能有。
+  const { dependencies } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  assert.deepEqual(Object.keys(dependencies).sort(), ["better-auth", "next", "pg", "react", "react-dom"], "新增套件時，請確認隱私權政策仍然正確");
+  for (const word of ["1925", "110", "119", "不能代替醫療"]) assert.ok(terms.includes(word), word);
+  const page = await read("page.tsx");
+  assert.match(page, /href="\/privacy"/);
+  assert.match(page, /href="\/terms"/);
+  // 每一張存個人資料的表都要跟著帳號一起刪除。
+  const schema = await readFile(new URL("../db/schema.sql", import.meta.url), "utf8");
+  for (const [statement, name] of schema.matchAll(/create table if not exists "?(\w+)"?[^;]+;/g)) if (!["user", "verification"].includes(name)) assert.match(statement, /references "user" \("id"\) on delete cascade/, name);
 });

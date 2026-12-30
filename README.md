@@ -22,6 +22,10 @@
 - `app/apple.ts` 是推入與返回的換頁動畫，`app/use-sheet.ts` 是可以往下拉收起的卡片頁。
 - 書頁（`.book-page`）裡不能改尺寸與間距，否則手寫筆跡會對不準；`npm test` 會檢查。
 
+## 隱私權政策與服務條款
+
+`/privacy` 與 `/terms` 是公開頁面，網址填在 Google Auth Platform 的「品牌」。更動資料表、第三方服務或保存方式時，要一起修改內容與更新日期。使用者在「學習紀錄」刪除帳號時，會刪掉 `user` 那一列，其他資料表靠外鍵連帶刪除，所以新增存放個人資料的表時也要設定 `on delete cascade`。
+
 ## 標誌
 
 圖形由 `scripts/build-logo.mjs` 產生到 `public/brand`：`logo.svg` 會動，`logo-still.svg` 靜止，`mark.svg` 與 `favicon.svg` 給小尺寸使用，`lockup.svg`、`lockup-dark.svg` 是加上文字的橫式標誌。改了圖形要重跑一次，並重新輸出 `icon-*.png` 與分享圖 `og.jpg`。

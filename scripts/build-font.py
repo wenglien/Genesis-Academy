@@ -14,6 +14,8 @@ from fontTools.varLib import instancer
 root = Path(__file__).resolve().parent.parent / "app"
 sources = {path.name: path.read_text(encoding="utf-8") for path in sorted([*root.glob("*.ts"), *root.glob("*.tsx")])}
 everything = "".join(sources.values())
+# 隱私權政策與服務條款只有標題用宋體，內文不必放進字型。
+everything += "".join(match for path in sorted(root.glob("*/page.tsx")) for match in re.findall(r'<h[12]>[^<]+|title="[^"]+"', path.read_text(encoding="utf-8")))
 font = instancer.instantiateVariableFont(TTFont(sys.argv[1]), {"wght": 500})
 cmap = font.getBestCmap()
 

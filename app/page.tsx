@@ -498,7 +498,7 @@ export default function Home() {
           <section className="logo-story" hidden={view !== "about"}><Emblem kind="logo" size={220} /><div><h2>標誌的意思</h2><p>「有點易思」的「點」，就是太極裡那一點朱紅。</p><p>《易傳》說：易有太極，是生兩儀，兩儀生四象，四象生八卦。動畫就照這個順序：先有一點，轉成陰陽，再一圈一圈長出八卦。</p><p>三圈軌道由內到外是初爻、二爻、三爻。連著的是陽，斷開的是陰；八個方位依先天八卦排列，乾在上，坤在下。</p></div></section>
           <section className="sources" hidden={view !== "about"}><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>深度教材以通行本《周易》經傳為核心，每課直接連到原典；白話、推導與案例均明確作為教學詮釋，不冒充唯一古義。六十四卦牌屬本 App 的現代學習介面，不宣稱為本經筮法；抽牌結果只作反思提示。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>
 
-          <footer className="site-footer"><span>有點易思</span><p>以經典為本，以生活為用。</p><button className="link-button" onClick={() => show("about")}>教材來源與使用說明</button><small>文化與哲理學習內容；醫療、法律、財務及安全事項請諮詢合格專業人士。</small></footer>
+          <footer className="site-footer"><span>有點易思</span><p>以經典為本，以生活為用。</p><button className="link-button" onClick={() => show("about")}>教材來源與使用說明</button><a href="/privacy">隱私權政策</a><a href="/terms">服務條款</a><small>文化與哲理學習內容；醫療、法律、財務及安全事項請諮詢合格專業人士。</small></footer>
         </div>
 
         <nav className="mobile-nav" aria-label="手機導覽">

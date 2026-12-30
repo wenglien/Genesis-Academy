@@ -8,6 +8,7 @@ import type { Account } from "./use-account";
 export function AccountCard({ account }: { account: Account }) {
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   if (!account.enabled) return null;
 
   async function act(work: () => Promise<string | null>) {
@@ -27,5 +28,14 @@ export function AccountCard({ account }: { account: Account }) {
     {user && !expired
       ? <button className="write-button is-plain" onClick={() => void act(account.signOut)} disabled={busy}>登出</button>
       : <button className="primary-button" onClick={() => void act(account.signIn)} disabled={busy}>{expired ? "重新登入" : "使用 Google 登入"}</button>}
+    <footer>
+      <a href="/privacy">隱私權政策</a><a href="/terms">服務條款</a>
+      {user && !expired && !deleting && <button onClick={() => setDeleting(true)}>刪除帳號</button>}
+    </footer>
+    {user && !expired && deleting && <div className="account-delete" role="group" aria-label="確認刪除帳號">
+      <p><b>確定要刪除帳號嗎？</b>雲端和這台裝置上的進度、測驗成績與手寫筆記都會永久刪除，無法復原。想留下筆記的話，請先到書本的「帳號與備份」下載備份檔。</p>
+      <button className="write-button is-plain" onClick={() => setDeleting(false)} disabled={busy}>取消</button>
+      <button className="write-button is-plain is-danger" onClick={() => void act(async () => { const failed = await account.deleteAccount(); if (!failed) setDeleting(false); return failed; })} disabled={busy}>{busy ? "刪除中…" : "永久刪除"}</button>
+    </div>}
   </section>;
 }
