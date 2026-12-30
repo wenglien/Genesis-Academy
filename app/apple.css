@@ -1,0 +1,301 @@
+/* Apple 裝置專用：iPhone、iPad、Mac 會在 <html> 加上 data-apple（見 apple-script.ts），其他裝置完全不受影響。
+   版面沿用原本的結構，字級、配色、材質與動作依 Apple 的介面慣例。書頁（.book-page）的排版不能在這裡改，筆跡才會對得準。 */
+
+[data-apple] {
+  color-scheme: light dark;
+  --paper: #f2f2f7; --cream: #ffffff; --ink: #000000; --muted: #66666c; --line: rgba(60,60,67,.18); --red: #b3352a; --pine: #2c5a47;
+  --row: rgba(118,118,128,.1); --radius: 20px; --radius-control: 14px;
+  --a-panel: #1c1c1e; --a-feature: #2b5140; --a-tint: #b3352a;
+  --a-fill: rgba(118,118,128,.12); --a-track: rgba(118,118,128,.2); --a-green: rgba(38,120,84,.1); --a-red: rgba(179,53,42,.08);
+  --a-line: rgba(60,60,67,.18); --a-green-line: rgba(38,120,84,.2); --a-red-line: rgba(179,53,42,.32);
+  --a-ink-2: #2c2c2e; --a-ink-3: #b4b4ba; --a-green-ink: #1d6a48; --a-gua-off: rgba(60,60,67,.2);
+  --thumb: #ffffff;
+  --glass: rgba(249,249,251,.74); --glass-solid: #f9f9fb;
+  --glass-edge: inset 0 0 0 .5px rgba(255,255,255,.75), 0 0 0 .5px rgba(0,0,0,.09), 0 10px 30px rgba(0,0,0,.13);
+  --hairline: rgba(60,60,67,.24);
+  --spring: linear(0, 0.06, 0.194, 0.351, 0.503, 0.637, 0.746, 0.831, 0.893, 0.938, 0.967, 0.987, 0.998, 1.004, 1.007, 1.008, 1.007, 1.006, 1.005, 1.004, 1.003, 1.002, 1.001, 1.001, 1);
+  --large: calc(34px * var(--type, 1)); --title: calc(28px * var(--type, 1)); --title-2: calc(22px * var(--type, 1)); --title-3: calc(20px * var(--type, 1));
+  --body: calc(17px * var(--type, 1)); --callout: calc(16px * var(--type, 1)); --sub: calc(15px * var(--type, 1)); --note: calc(13px * var(--type, 1));
+}
+@media (prefers-color-scheme: dark) {
+  [data-apple] {
+    --paper: #000000; --cream: #1c1c1e; --ink: #ffffff; --muted: #a0a0a8; --line: rgba(84,84,88,.62); --red: #ff7d6b; --pine: #8fcdb1;
+    --row: rgba(118,118,128,.2);
+    --a-panel: #2c2c2e; --a-feature: #1f4132; --a-tint: #c5402f;
+    --a-fill: rgba(118,118,128,.24); --a-track: rgba(118,118,128,.4); --a-green: rgba(90,200,150,.14); --a-red: rgba(255,110,90,.15);
+    --a-line: rgba(84,84,88,.62); --a-green-line: rgba(90,200,150,.26); --a-red-line: rgba(255,125,107,.42);
+    --a-ink-2: #e2e2e7; --a-ink-3: #6a6a70; --a-green-ink: #83d8ae; --a-gua-off: rgba(235,235,245,.22);
+    --thumb: #636366;
+    --glass: rgba(36,36,38,.7); --glass-solid: #242426;
+    --glass-edge: inset 0 0 0 .5px rgba(255,255,255,.16), 0 0 0 .5px rgba(0,0,0,.5), 0 10px 30px rgba(0,0,0,.45);
+    --hairline: rgba(84,84,88,.65);
+  }
+}
+@media (prefers-reduced-transparency: reduce) { [data-apple] { --glass: var(--glass-solid); } }
+@media (prefers-contrast: more) { [data-apple] { --muted: #48484c; --line: rgba(60,60,67,.5); --a-line: rgba(60,60,67,.5); } }
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) { [data-apple] { --muted: #c8c8ce; --line: rgba(150,150,156,.7); --a-line: rgba(150,150,156,.7); } }
+
+/* 字：介面用系統字；古文、卦名與書本保留宋體 */
+[data-apple] body { font-size: var(--body); letter-spacing: 0; -webkit-font-smoothing: antialiased; }
+[data-apple] :is(h1, h2, h3, .mobile-brand) { font-family: var(--sans); font-synthesis: weight; letter-spacing: 0; }
+[data-apple] :is(.hexagram-grid span, .hex-top h3, .hex-header h3 span, .daily-card h2, .trigram-sheet h3, .account-face, .oracle-card, .brand b) { font-family: var(--serif); }
+[data-apple] .welcome h1 { font-size: var(--large); font-weight: 700; line-height: 1.22; text-wrap: wrap; }
+[data-apple] .section-title h2 { font-size: var(--large); font-weight: 700; line-height: 1.2; }
+[data-apple] .section-title > p { font-size: var(--sub); line-height: 1.55; }
+[data-apple] :is(.eyebrow, .section-kicker) { margin-bottom: 6px; color: var(--muted); font: 600 var(--note)/1.4 var(--sans); letter-spacing: 0; text-transform: none; }
+[data-apple] :is(.section-kicker.light, .curriculum-hero .section-kicker) { color: rgba(255,255,255,.72); }
+[data-apple] .section-title .section-kicker { display: none; }
+[data-apple] :is(.home-columns h2, .book-invite h2, .record-title, .course-stages h3, .glossary-groups h3, .path-groups h3, .pair-study summary b, .hex-body h4, .account-card h3) { font: 700 var(--title-2)/1.3 var(--sans); }
+[data-apple] .home-columns .daily-card h2 { font: 500 calc(36px * var(--type, 1))/1.2 var(--serif); }
+[data-apple] :is(.course-stages h3, .glossary-groups h3) small { font-weight: 400; font-size: var(--sub); }
+[data-apple] .row-text b { font-size: var(--body); font-weight: 600; line-height: 1.35; }
+[data-apple] .row-text small { font-size: var(--sub); line-height: 1.45; }
+[data-apple] .row em { font-size: var(--sub); font-weight: 400; color: var(--muted); }
+
+[data-apple] :is(.draw-ritual h3, .draw-reading h3, .quiz-intro h3, .sources h2, .classical-grid h3, .practice-case h2, .practice-question h3, .practice-result h3, .lesson-reader > aside h2, .reader-part-heading h3, .deep-case h3, .comparison-box h3, .pitfall-box h3, .mastery-box h3) { font-weight: 700; }
+
+/* 按鈕：膠囊形，按下時縮小並變淡 */
+[data-apple] :is(.primary-button, .reader-actions .complete-button, .deeper-invite button, .ai-reading > button) { min-height: 50px; padding-inline: 24px; border-radius: 25px; font-size: var(--body); font-weight: 600; letter-spacing: 0; }
+[data-apple] .primary-button:hover { background: var(--a-tint); }
+[data-apple] :is(.write-button, .reader-actions button:not(.complete-button), .quiz-actions > button:not(.primary-button), .practice-actions > button:not(.primary-button), .practice-links button, .beginner-links button, .cross-links button) { min-height: 44px; border: 0; border-radius: 22px; background: var(--a-fill); color: var(--red); font-size: var(--callout); font-weight: 600; }
+[data-apple] button { transition: scale .3s var(--spring), opacity .2s ease, background-color .2s ease, color .2s ease; }
+[data-apple] button:not(:disabled):active { scale: .96; opacity: .72; transition-duration: .08s; }
+[data-apple] :is(button.row, .nav-item, .hexagram-grid button, .trigram):not(:disabled):active { scale: 1; opacity: 1; background: var(--a-fill); }
+[data-apple] :is(button, a, input, textarea, summary):focus-visible { outline: 3px solid color-mix(in srgb, var(--red) 55%, transparent); outline-offset: 2px; }
+
+/* 清單 */
+[data-apple] .list { border: 0; }
+[data-apple] .row { min-height: 56px; }
+[data-apple] .row + .row::before { left: 18px; background: var(--line); height: .5px; }
+[data-apple] .row:has(> :is(.gua, .row-icon, .topic-seal):first-child) + .row::before { left: 68px; }
+[data-apple] .topic-seal { border: 0; background: var(--a-red); }
+[data-apple] :is(.daily-card, .book-invite, .account-card, .pair-study, .trigram-sheet, .bagua-board, .hexagram-grid, .hexagram-detail, .lesson-reader, .record-lessons, .classical-grid > article, .three-readings > section, .case-context) { border: 0; }
+[data-apple] .book-invite { border-radius: var(--radius); }
+
+/* 分段控制：白色滑塊在分頁之間滑動 */
+[data-apple] :is(.related-tabs, .book-directory nav) { position: relative; padding: 3px; gap: 0; border-radius: 22px; background: var(--a-fill); }
+[data-apple] :is(.related-tabs, .book-directory nav)::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--of)); border-radius: 19px; background: var(--thumb); box-shadow: 0 1px 1px rgba(0,0,0,.05), 0 3px 10px rgba(0,0,0,.13); translate: calc(100% * var(--at)) 0; transition: translate .45s var(--spring); }
+[data-apple] :is(.related-tabs, .book-directory nav) button { position: relative; flex: 1; min-width: 104px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 19px; background: transparent; box-shadow: none; color: var(--ink); font-size: var(--sub); font-weight: 500; }
+[data-apple] :is(.related-tabs button.selected, .book-directory nav button[aria-pressed="true"]) { background: transparent; box-shadow: none; color: var(--ink); font-weight: 600; }
+[data-apple] .stage-tabs:not(.related-tabs) button { border: 0; background: var(--a-fill); color: var(--ink); font-size: var(--sub); }
+[data-apple] .stage-tabs:not(.related-tabs) button.selected { background: var(--ink); color: var(--paper); }
+
+/* 上方導覽列：捲動前透明，捲動後變成玻璃 */
+[data-apple] .topbar { border-bottom: .5px solid transparent; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color .25s ease, border-color .25s ease; }
+[data-apple][data-scrolled] .topbar { border-color: var(--hairline); background: var(--glass); -webkit-backdrop-filter: saturate(1.8) blur(24px); backdrop-filter: saturate(1.8) blur(24px); }
+[data-apple] .avatar { width: 40px; height: 40px; border: 0; background: var(--a-fill); color: var(--ink); font-family: var(--serif); }
+[data-apple] .avatar[aria-current] { background: var(--a-tint); color: #fff; }
+[data-apple] .avatar.is-sign-in { width: auto; background: var(--a-tint); color: #fff; font: 600 var(--sub) var(--sans); }
+[data-apple] .content-count { display: none; }
+[data-apple] .search { flex: none; }
+[data-apple] .search + .avatar, [data-apple] .topbar .avatar { margin-left: auto; }
+[data-apple] .search-wrap { min-height: 40px; border-radius: 20px; background: var(--a-fill); }
+[data-apple] .search-wrap:focus-within { box-shadow: none; }
+[data-apple] .search-wrap input { font-size: var(--body); }
+[data-apple] .search-wrap input:focus-visible { outline: none; }
+/* 有背景模糊的元素會變成 fixed 子元素的定位基準，開搜尋時要先拿掉，整頁才鋪得滿。 */
+[data-apple] .topbar:has(.search.is-open) { z-index: 70; }
+[data-apple] .search-results { border: 0; border-radius: 22px; background: var(--cream); box-shadow: 0 0 0 .5px var(--hairline), 0 20px 60px rgba(0,0,0,.24); }
+[data-apple] .search-results h3 { font-size: var(--note); }
+[data-apple] .search-results .row { width: calc(100% - 12px); margin: 0 6px; padding-inline: 12px; border-radius: 14px; }
+[data-apple] .search-results .row + .row::before { left: 12px; right: 12px; }
+
+@media (max-width: 860px) { [data-apple][data-scrolled] .topbar:has(.search.is-open) { border-color: transparent; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* 內容元件 */
+[data-apple] .curriculum-hero { border-radius: 26px; }
+[data-apple] .curriculum-hero h2 { font-weight: 700; letter-spacing: 0; }
+[data-apple] .curriculum-hero .primary-button { background: #fff; color: #16332a; }
+[data-apple] .scenery-frame { border: 0; box-shadow: none; border-radius: 16px; }
+[data-apple] .hexagram-grid button { border-color: var(--line); border-width: 0 .5px .5px 0; }
+[data-apple] .hexagram-grid button.selected { background: var(--a-tint); }
+[data-apple] .hexagram-grid button.selected small { color: rgba(255,255,255,.8); }
+[data-apple] .hexagram-sheet { border-radius: var(--radius); background: var(--cream); color: var(--ink); }
+[data-apple] .hexagram-sheet :is(dt, .hex-top small) { color: var(--muted); }
+[data-apple] .hexagram-sheet dl { border-color: var(--line); }
+[data-apple] .hexagram-sheet :is(.hex-top p, .plain-reading b) { color: var(--red); }
+[data-apple] .hexagram-sheet .plain-reading p { color: var(--a-ink-2); }
+[data-apple] .hexagram-sheet .scenery-frame { margin: 0 0 24px; }
+[data-apple] .hex-top .gua { color: var(--pine); }
+[data-apple] .hex-jump button { min-height: 44px; border: 0; border-radius: 22px; background: var(--a-fill); color: var(--red); font-size: var(--sub); font-weight: 600; }
+[data-apple] .record-columns ul { border: 0; border-radius: var(--radius); background: var(--cream); overflow: clip; }
+[data-apple] .record-columns li button { padding: 8px 16px; border: 0; font-size: var(--callout); }
+[data-apple] .record-columns li + li button { border-top: .5px solid var(--line); }
+[data-apple] .record-columns li .icon { color: var(--red); }
+[data-apple] :is(.trigram .scenery, .trigram-sheet > .scenery) { border: 0; border-radius: 10px; }
+[data-apple] .trigram-sheet { border-radius: var(--radius); }
+[data-apple] .trigram.selected { box-shadow: none; border-color: transparent; border-radius: 16px; }
+[data-apple] .bagua-section, [data-apple] .classical-section, [data-apple] .quiz-section { padding: 0; border: 0; background: transparent; }
+[data-apple] .sources { border-radius: var(--radius); background: var(--cream); }
+[data-apple] .reader-parts button { font-size: var(--body); }
+[data-apple] .lesson-reader > aside { border-color: var(--line); background: transparent; }
+[data-apple] .lesson-reader .beginner-page > h3 { font-weight: 700; font-size: var(--title); line-height: 1.3; }
+[data-apple] .lesson-reader .beginner-page > p:not(.section-kicker) { font-size: var(--body); line-height: 1.85; }
+[data-apple] .lesson-reader .beginner-page > .beginner-answer { font-size: var(--title-3); line-height: 1.7; }
+[data-apple] :is(.figure-row, .figure-flow, .figure-compass, .lesson-diagram, .mastery-box) { border-color: transparent; border-radius: var(--radius); }
+[data-apple] :is(.practice-option, .quiz-list label, .quiz-groups button) { border-color: transparent; border-radius: 16px; background: var(--cream); }
+[data-apple] :is(.lesson-reader, .quiz-panel) :is(.practice-option, .quiz-list label) { background: var(--a-fill); }
+[data-apple] .practice-option.correct { background: var(--a-green); }
+[data-apple] .practice-option.wrong { background: var(--a-red); }
+[data-apple] .quiz-groups button.selected { background: var(--a-feature); }
+[data-apple] .quiz-list label:has(input:checked) { background: var(--a-green); }
+[data-apple] textarea { border-radius: 16px; font-size: var(--body); }
+[data-apple] .casting-section { border-radius: 26px; }
+[data-apple] :is(.draw-ritual, .deck-stage, .draw-reading) { border-radius: 22px; }
+[data-apple] .record-week { border-radius: 22px; }
+[data-apple] .record-week li.today i { box-shadow: 0 0 0 3px var(--a-feature), 0 0 0 4px rgba(247,242,232,.7); }
+[data-apple] .record-week b { font-weight: 700; }
+[data-apple] .hex-body section > p, [data-apple] .hex-advice p { font-size: var(--body); line-height: 1.8; }
+[data-apple] .hex-body h5 { font-size: var(--sub); }
+[data-apple] .hex-advice > div { border-radius: 18px; }
+[data-apple] .hex-header h3 { font-weight: 500; }
+[data-apple] .site-footer { border-color: var(--line); font-size: var(--note); }
+[data-apple] .site-footer span { font: 600 var(--sub) var(--sans); letter-spacing: 0; }
+
+/* 側邊欄（Mac 與橫放的 iPad）：浮在內容旁邊的玻璃面板 */
+@media (min-width: 861px) {
+  [data-apple] .app-shell { grid-template-columns: 256px minmax(0, 1fr); }
+  [data-apple] .sidebar { inset: 10px auto 10px 10px; width: 236px; padding: 22px 12px 12px; border-radius: 24px; background: var(--glass); color: var(--ink); box-shadow: var(--glass-edge); -webkit-backdrop-filter: saturate(1.8) blur(30px); backdrop-filter: saturate(1.8) blur(30px); overflow-y: auto; }
+  [data-apple] .brand { padding: 0 10px; }
+  [data-apple] .brand-mark { width: 34px; height: 34px; border-color: var(--line); background: var(--a-feature); }
+  [data-apple] .brand-mark { --ink: #17231f; border: 0; }
+  [data-apple] .brand small { color: var(--muted); }
+  [data-apple] .sidebar nav { gap: 2px; margin-top: 26px; }
+  [data-apple] .nav-item { min-height: 44px; padding: 0 12px; border: 0; border-radius: 13px; color: var(--ink); font-size: var(--callout); font-weight: 500; letter-spacing: 0; }
+  [data-apple] .nav-item .icon { color: var(--red); }
+  [data-apple] .nav-item:hover { background: var(--row); color: var(--ink); }
+  [data-apple] .nav-item.active { border: 0; background: var(--a-tint); color: #fff; font-weight: 600; }
+  [data-apple] .nav-item.active .icon { color: #fff; }
+  [data-apple] .side-note { padding: 14px 14px 10px; border: 0; border-radius: 16px; background: var(--a-fill); }
+  [data-apple] .side-note > span, [data-apple] .side-note :is(p, strong small) { color: var(--muted); letter-spacing: 0; }
+  [data-apple] .side-note strong { color: var(--ink); }
+  [data-apple] .side-note .pips i { background: var(--a-track); }
+  [data-apple] .side-note .pips i.on { background: var(--a-tint); }
+  [data-apple] .side-note button { border-color: var(--line); color: var(--red); font-weight: 600; }
+  [data-apple] .topbar { height: 68px; padding: 0 40px; gap: 20px; }
+  [data-apple] .page-body { width: auto; max-width: 1180px; margin: 0 auto; padding: 18px 40px 40px; }
+  [data-apple] .search { width: min(360px, 40vw); }
+}
+[data-apple="mac"] { --large: 32px; --body: 16px; --callout: 15px; --sub: 14px; }
+@media (min-width: 861px) { [data-apple="mac"] .nav-item { min-height: 36px; border-radius: 10px; } }
+
+/* iPhone 與直放的 iPad */
+@media (max-width: 860px) {
+  [data-apple] .topbar { height: calc(52px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+  [data-apple] .page-body { padding-top: 6px; }
+  [data-apple] .mobile-brand { color: var(--muted); font: 600 var(--sub) var(--sans); transition: opacity .2s ease; }
+  [data-apple] .nav-title { position: absolute; left: 50%; max-width: 56%; overflow: hidden; display: block; color: var(--ink); font: 600 var(--body) var(--sans); text-overflow: ellipsis; white-space: nowrap; opacity: 0; translate: -50% 8px; transition: opacity .2s ease, translate .35s var(--spring); }
+  [data-apple][data-scrolled] .nav-title { opacity: 1; translate: -50% 0; }
+  [data-apple][data-scrolled] .mobile-brand { opacity: 0; }
+  [data-apple] .related-tabs button { min-width: 0; }
+  [data-apple] .hexagram-grid button.selected { background: transparent; color: inherit; }
+  [data-apple] .hexagram-grid button.selected :is(small, .gua) { color: revert-layer; }
+
+  /* 分頁列與搜尋鈕：兩片分開的玻璃 */
+  [data-apple] :is(.mobile-nav, .nav-search) { bottom: max(14px, calc(env(safe-area-inset-bottom) - 6px)); height: 60px; border: 0; background: var(--glass); color: var(--ink); box-shadow: var(--glass-edge); -webkit-backdrop-filter: saturate(1.9) blur(24px); backdrop-filter: saturate(1.9) blur(24px); }
+  [data-apple] .mobile-nav { left: max(14px, env(safe-area-inset-left)); right: calc(max(14px, env(safe-area-inset-right)) + 68px); padding: 4px; border-radius: 30px; }
+  [data-apple] .mobile-nav button { min-height: 52px; border-radius: 26px; font-size: 11px; font-weight: 500; gap: 1px; }
+  [data-apple] .mobile-nav button.active { background: var(--a-fill); color: var(--red); font-weight: 600; }
+  [data-apple] .mobile-nav .icon { width: 24px; height: 24px; }
+  [data-apple] .nav-search { position: fixed; z-index: 30; right: max(14px, env(safe-area-inset-right)); width: 60px; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+  [data-apple] .nav-search .icon { width: 25px; height: 25px; stroke-width: 1.9; }
+
+  /* 搜尋：點了玻璃鈕才升起的整頁 */
+  [data-apple] .search { display: none; }
+  [data-apple] .search.is-open { position: fixed; z-index: 70; inset: 0; width: auto; padding: calc(env(safe-area-inset-top) + 10px) 16px 0; background: var(--paper); display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; gap: 0 14px; animation: a-rise .4s var(--spring); }
+  [data-apple] .search-wrap { min-height: 44px; border-radius: 22px; }
+  [data-apple] .search-wrap input { height: 44px; }
+  [data-apple] .search-cancel { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--red); display: block; font-size: var(--body); white-space: nowrap; }
+  [data-apple] .search-results, [data-apple] .search-ideas { position: static; grid-column: 1 / -1; width: auto; max-height: none; margin: 10px -16px 0; padding: 0 0 calc(24px + env(safe-area-inset-bottom)); border-radius: 0; background: transparent; box-shadow: none; overflow-y: auto; overscroll-behavior: contain; }
+  [data-apple] .search-results section { margin: 0 16px 18px; padding: 2px 0 6px; border-radius: var(--radius); background: var(--cream); }
+  [data-apple] .search-ideas { padding-inline: 16px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; }
+  [data-apple] .search-ideas h3 { flex-basis: 100%; margin: 12px 0 2px; font: 700 var(--title-3) var(--sans); }
+  [data-apple] .search-ideas button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--cream); color: var(--ink); font-size: var(--callout); }
+
+  /* 卦象頁：從底部升起的卡片，往下拉就收起來 */
+  [data-apple] .hexagram-detail.mobile-open { inset: calc(env(safe-area-inset-top) + 10px) 0 0; border-radius: 34px 34px 0 0; background: var(--cream); box-shadow: 0 -8px 50px rgba(0,0,0,.3); animation: a-sheet .5s var(--spring); }
+  [data-apple] .mobile-modal-actions { min-height: 66px; padding: 12px 10px 0; border: 0; background: color-mix(in srgb, var(--cream) 82%, transparent); }
+  [data-apple] .mobile-modal-actions::before { content: ""; position: absolute; top: 6px; left: 50%; width: 38px; height: 5px; border-radius: 3px; background: var(--a-ink-3); translate: -50% 0; }
+  [data-apple] .mobile-modal-actions button { min-height: 44px; border-radius: 22px; font: 400 var(--body) var(--sans); }
+  [data-apple] .mobile-modal-actions button:nth-child(2) { padding: 0 20px; background: var(--a-fill); font-weight: 600; }
+  [data-apple] .hex-header .scenery-frame { border-radius: 20px; }
+  [data-apple] .casting-section { border-radius: 0; }
+  [data-apple] .reader-actions { gap: 12px; }
+}
+/* iPadOS 直放：分頁列在上方中央 */
+@media (min-width: 600px) and (max-width: 860px) {
+  [data-apple="ipad"] .mobile-nav { top: calc(env(safe-area-inset-top) + 6px); right: auto; bottom: auto; left: 50%; height: 40px; padding: 3px; border-radius: 20px; translate: -50% 0; }
+  [data-apple="ipad"] .mobile-nav button { min-height: 34px; padding: 0 17px; border-radius: 17px; display: block; font-size: 15px; }
+  [data-apple="ipad"] .mobile-nav button span { display: none; }
+  [data-apple="ipad"] .nav-search { top: calc(env(safe-area-inset-top) + 6px); right: 74px; bottom: auto; width: 40px; height: 40px; box-shadow: none; background: var(--a-fill); }
+  [data-apple="ipad"] .nav-search .icon { width: 20px; height: 20px; }
+  [data-apple="ipad"]:has(.avatar.is-sign-in) .nav-search { right: 100px; }
+  [data-apple="ipad"] .nav-title { display: none; }
+  [data-apple="ipad"][data-scrolled] .mobile-brand { opacity: 1; }
+  [data-apple="ipad"] .page-body { padding: 18px 8px 60px; }
+  [data-apple="ipad"] .search.is-open { inset: 60px 60px auto; max-height: calc(100dvh - 120px); padding: 18px 18px 0; border-radius: 28px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.28), 0 20px 60px rgba(0,0,0,.3); }
+  [data-apple="ipad"] .hexagram-detail.mobile-open { inset: calc(env(safe-area-inset-top) + 34px) 44px 0; }
+}
+
+/* 書本：深色工具列換成玻璃，紙張保持原色 */
+[data-apple] .book { background: #dcdce1; }
+[data-apple] :is(.book-bar, .book-foot) { background: var(--glass-solid); color: var(--ink); }
+[data-apple] .book-bar { border-bottom: .5px solid var(--hairline); }
+[data-apple] .book-foot { border-top: .5px solid var(--hairline); }
+[data-apple] .book-button { font-size: var(--callout); }
+[data-apple] :is(.book-bar > .with-text, .book-foot > .book-button) { color: var(--red); font-weight: 500; }
+[data-apple] .book-group { padding: 0 3px; border-radius: 22px; background: var(--a-fill); }
+[data-apple] .book-group .book-button { min-height: 38px; min-width: 40px; margin: 3px 0; border-radius: 19px; }
+[data-apple] .book-group .book-button[aria-pressed="true"] { background: var(--thumb); box-shadow: 0 1px 1px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.14); }
+[data-apple] .book-bar > .book-button[aria-pressed="true"] { border-radius: 22px; background: var(--a-tint); color: #fff; }
+[data-apple] .book-color i { border-color: var(--glass-solid); box-shadow: 0 0 0 1px var(--hairline); }
+[data-apple] .book-foot input { accent-color: var(--a-tint); }
+[data-apple] .book-foot :is(span, .book-status) { color: var(--muted); }
+[data-apple] .book-directory { padding: 22px; border-radius: 28px; background: var(--paper); }
+[data-apple] .book-directory h2 { font-weight: 700; font-size: var(--title-2); }
+[data-apple] .book-directory ol:not(.directory-notes) { border-radius: var(--radius); background: var(--cream); overflow: clip; }
+[data-apple] .book-directory .directory-hexagrams { column-gap: 0; }
+[data-apple] .book-directory::backdrop { background: rgba(0,0,0,.32); }
+[data-apple] .book-page { --paper: #f3efe5; --cream: #fbf9f3; --ink: #17231f; --muted: #58635d; --line: #ddd6c7; --red: #a33a2b; --pine: #334c42; --radius: 14px; --radius-control: 10px; color-scheme: light; }
+[data-apple] .book-page { --a-fill: initial; --a-track: initial; --a-green: initial; --a-red: initial; --a-line: initial; --a-green-line: initial; --a-red-line: initial; --a-ink-2: initial; --a-ink-3: initial; --a-green-ink: initial; --a-gua-off: initial; --a-panel: initial; --a-feature: initial; --a-tint: initial; }
+[data-apple] .book-page :is(h1, h2, h3, h4) { font-family: var(--serif); font-synthesis: none; }
+[data-apple] .book-page :is(.figure-row, .figure-flow, .figure-compass) { border-color: #cbd6ce; border-radius: 10px; }
+
+@media (max-width: 600px) {
+  [data-apple] .book-foot { gap: 6px; }
+  [data-apple] .book-foot input { min-width: 40px; }
+  [data-apple] .book-foot p b { display: none; }
+}
+
+/* 深色模式的細節 */
+@media (prefers-color-scheme: dark) {
+  [data-apple] .book { background: #0d0d0f; }
+  [data-apple] .book-volume { filter: brightness(.9); }
+  [data-apple] .scenery { filter: brightness(.82) saturate(.95); }
+  [data-apple] .taiji { filter: brightness(.9); }
+  [data-apple] :is(.casting-section, .casting-steps) { background: #1c1c1e; }
+  [data-apple] .deck-stage { background: radial-gradient(circle at 50% 15%, rgba(210,170,93,.1), transparent 38%), #0b0b0d; }
+  [data-apple] .draw-reading { background: #2c2c2e; }
+  [data-apple] .curriculum-hero .primary-button { background: #f2f2f7; }
+  [data-apple] .hexagram-detail.mobile-open { background: #1c1c1e; }
+  [data-apple] :is(.three-readings > section, .practice-result textarea) { background: var(--a-fill); }
+}
+
+/* 換頁：新頁推進來，返回時滑出去；上方與下方的列留在原位 */
+[data-apple][data-glide] :is(.topbar) { view-transition-name: bar; }
+[data-apple][data-glide] :is(.mobile-nav) { view-transition-name: tabs; }
+[data-apple][data-glide] :is(.nav-search) { view-transition-name: search; }
+[data-apple][data-glide] :is(.sidebar) { view-transition-name: sidebar; }
+[data-glide]::view-transition-group(*) { animation-duration: .42s; }
+[data-glide]::view-transition-image-pair(root) { isolation: auto; }
+[data-glide]::view-transition-old(root), [data-glide]::view-transition-new(root) { animation: .42s cubic-bezier(.25,.9,.3,1) both; mix-blend-mode: normal; }
+[data-glide="push"]::view-transition-old(root) { animation-name: a-under; }
+[data-glide="push"]::view-transition-new(root) { animation-name: a-over; }
+[data-glide="pop"]::view-transition-old(root) { z-index: 1; animation-name: a-over; animation-direction: reverse; animation-timing-function: cubic-bezier(.7,0,.75,.1); }
+[data-glide="pop"]::view-transition-new(root) { animation-name: a-under; animation-direction: reverse; animation-timing-function: cubic-bezier(.7,0,.75,.1); }
+@keyframes a-over { from { transform: translateX(100%); } }
+@keyframes a-under { to { transform: translateX(-28%); filter: brightness(.88); } }
+@keyframes a-sheet { from { transform: translateY(100%); } }
+@keyframes a-rise { from { opacity: 0; transform: translateY(26px); } }
+/* 換頁已經有動作，不再疊加原本的淡入 */
+[data-apple] :is(.page-body > section, .page-body > div, .beginner-page) { animation: none; }

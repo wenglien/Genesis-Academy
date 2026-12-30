@@ -525,7 +525,7 @@ function Directory({ account, sync, onSync, start, page, ink, onOpen, onClose, o
 
   return <dialog className="book-directory" ref={dialog} onClose={onClose} aria-label="目錄">
     <header><h2>目錄</h2><button className="book-button with-text" onClick={() => dialog.current?.close()}>關閉</button></header>
-    <nav aria-label="目錄分類">{directoryTabs.map((name, index) => <button aria-pressed={tab === index} onClick={() => setTab(index)} key={name}>{name}</button>)}</nav>
+    <nav aria-label="目錄分類" style={{ "--at": tab, "--of": directoryTabs.length } as CSSProperties}>{directoryTabs.map((name, index) => <button aria-pressed={tab === index} onClick={() => setTab(index)} key={name}>{name}</button>)}</nav>
     {tab === 0 && <ol className="directory-lessons">{beginnerLessons.map(({ title }, index) => <li key={title}><button aria-current={current.kind === "lesson" && current.lesson === index + 1 ? "true" : undefined} onClick={() => onOpen(lessonPage(index + 1))}><i>{index + 1}</i>{title}</button></li>)}</ol>}
     {tab === 1 && <ol className="directory-hexagrams">{hexagrams.map(({ number, name }) => <li key={number}><button aria-current={current.kind === "hexagram" && current.hexagram === number ? "true" : undefined} onClick={() => onOpen(hexagramPage(number))}><i>{number}</i>{name}</button></li>)}</ol>}
     {tab === 2 && (written.length ? <ol className="directory-notes">{written.map(({ id, title, index }) => <li key={id}><button onClick={() => onOpen(index)}><span className="directory-thumb"><InkCanvas strokes={ink![id]} scale={0.2} /></span><b>{title}</b><small>第 {index} 頁</small></button></li>)}</ol> : <p>還沒有筆記。在任何一頁寫下第一筆，就會出現在這裡。</p>)}

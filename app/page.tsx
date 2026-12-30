@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { glossary, glossaryGroups, hexagrams, lessons, quizBank, quizGroups, trigrams } from "./content";
 import { classicalCases, integrationPaths, lessonDepth, pairStudies } from "./deep-content";
 import { HexagramDetail } from "./hexagram-detail";
@@ -11,6 +11,7 @@ import { BeginnerReader } from "./beginner-reader";
 import { bookPages, hexagramPage, lessonPage } from "./book-outline";
 import { BookReader, rememberedPage } from "./book-reader";
 import { AccountCard } from "./account-card";
+import { glide } from "./apple";
 import type { Progress } from "./progress";
 import { useAccount } from "./use-account";
 import { useProgress } from "./use-progress";
@@ -20,7 +21,7 @@ import { HexagramScene, NatureScene, Taiji } from "./scenery";
 import { Pips, StudyRecord } from "./study-record";
 import { ScenarioPractice } from "./scenario-practice";
 import { scenarios } from "./scenarios";
-import { Search } from "./search";
+import { Search, type SearchHandle } from "./search";
 import { dailyPick, dayNumber, streak } from "./study-log.mjs";
 
 const stages = [...new Set(lessons.map((lesson) => lesson.stage))];
@@ -28,6 +29,15 @@ type View = "home" | "book" | "courses" | "lesson" | "paths" | "bagua" | "hexagr
 const viewLabels: Record<View, string> = { home: "學習首頁", book: "手寫書本", courses: "完整課程", lesson: "課程研讀", paths: "學習路徑", bagua: "八卦練習", hexagrams: "六十四卦", casting: "三張牌占習", practice: "實占情境", cases: "古筮案例", glossary: "術語庫", quiz: "綜合測驗", about: "教材來源", progress: "學習紀錄" };
 // 內容相近的分頁放在一起，首頁就不必全部列出。
 const relatedViews: View[][] = [["courses", "paths", "quiz"], ["hexagrams", "bagua", "glossary"], ["practice", "cases"]];
+/** 分頁列。每一項點進去是 views 的第一個，其餘是同一組、也要亮起這一項的頁面。 */
+const tabs: { icon: IconName; label: string; views: [View, ...View[]] }[] = [
+  { icon: "home", label: "首頁", views: ["home"] },
+  { icon: "book", label: "課程", views: ["courses", "lesson", "paths", "quiz"] },
+  { icon: "pen", label: "書本", views: ["book"] },
+  { icon: "hexagram", label: "卦庫", views: ["hexagrams", "bagua", "glossary"] },
+  { icon: "cards", label: "抽牌", views: ["casting"] },
+  { icon: "talk", label: "實占", views: ["practice", "cases"] },
+];
 // 術語庫的小圖：由下往上的卦畫，hot 是要看的那幾條線。
 const termFigures: Record<string, { code: string; hot?: number[] }[]> = {
   卦: [{ code: "100010" }], 爻: [{ code: "100010", hot: [1] }], 經卦: [{ code: "100" }, { code: "010" }], 別卦: [{ code: "100010" }],
@@ -46,6 +56,10 @@ const lessonSymbols = ["易", "陰", "爻", "變", "☰", "象", "方", "生", "
 
 // 網址格式：#/view 或 #/view/編號，讓返回鍵、重新整理與分享連結都能回到原處。
 const routeLimits: Partial<Record<View, number>> = { lesson: lessons.length, hexagrams: 64, practice: scenarios.length, book: bookPages.length - 1 };
+
+/** 從分頁點進去的內容是第一層，換頁時用推入與滑出；分頁之間直接切換。 */
+const depthOf = (view: View, id: number | null) => view === "lesson" || view === "about" || view === "progress" || (view === "practice" && id) ? 1 : 0;
+const directionTo = (depth: number, from: number) => depth > from ? "push" : depth < from ? "pop" : null;
 
 function parseRoute(hash: string): { view: View; id: number | null } | null {
   if (!hash) return { view: "home", id: null };
@@ -82,9 +96,12 @@ export default function Home() {
   const { completed, deeper: deeperRead, quizBest, practiceBest, studyDays } = progress;
   const scrollMemory = useRef<Record<string, number>>({});
   const currentView = useRef<View>("home");
+  const routeDepth = useRef(0);
+  const search = useRef<SearchHandle>(null);
 
   function applyRoute({ view: next, id }: { view: View; id: number | null }) {
     currentView.current = next;
+    routeDepth.current = depthOf(next, id);
     setView(next);
     if (next === "lesson" && id) setLessonId(id);
     if (next === "hexagrams" && id) setHexagramNumber(id);
@@ -100,13 +117,14 @@ export default function Home() {
     if (initial) applyRoute(initial);
     /* eslint-enable react-hooks/set-state-in-effect */
 
-    const onPopState = () => {
+    const onPopState = (event: PopStateEvent) => {
       const route = parseRoute(location.hash);
       if (!route) return;
       const sameView = currentView.current === route.view;
       const top = scrollMemory.current[location.hash] ?? 0;
-      applyRoute(route);
-      if (!sameView || route.view === "practice" || route.view === "lesson") requestAnimationFrame(() => window.scrollTo({ top, behavior: "instant" }));
+      // 用手勢返回時，Safari 已經有自己的動畫。
+      const direction = event.hasUAVisualTransition || route.view === "book" || currentView.current === "book" ? null : directionTo(depthOf(route.view, route.id), routeDepth.current);
+      glide(direction, () => applyRoute(route), () => { if (!sameView || route.view === "practice" || route.view === "lesson") window.scrollTo({ top, behavior: "instant" }); });
     };
     const onVisible = () => { if (!document.hidden) setToday(dayNumber(new Date())); };
     window.addEventListener("popstate", onPopState);
@@ -117,23 +135,21 @@ export default function Home() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!mobileHexOpen) return;
-    const detail = document.getElementById("hexagram-detail");
-    detail?.focus();
-    detail?.scrollTo({ top: 0 });
-    const closeOnEscape = (event: KeyboardEvent) => event.key === "Escape" && closeHexagram();
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- closeHexagram only touches refs, setters and history.
-  }, [mobileHexOpen, hexagramNumber]);
-
   // Safari 限制短時間內改網址的次數，連續翻頁時等停下來再記。
   useEffect(() => {
     if (view !== "book") return;
     const timer = setTimeout(() => { if (location.hash !== `#/book/${bookPage}`) history.replaceState(null, "", `#/book/${bookPage}`); }, 400);
     return () => clearTimeout(timer);
   }, [view, bookPage]);
+
+  // 大標題捲出畫面後，改由上方的導覽列顯示標題（樣式只用在 Apple 裝置）。
+  useEffect(() => {
+    const root = document.documentElement;
+    const onScroll = () => { const scrolled = window.scrollY > 40; if (scrolled !== "scrolled" in root.dataset) root.toggleAttribute("data-scrolled", scrolled); };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const currentLesson = lessons.find((lesson) => lesson.id === lessonId) ?? lessons[0];
   const currentDepth = lessonDepth[currentLesson.id];
@@ -164,23 +180,22 @@ export default function Home() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   }
 
-  function navigate(next: View, id: number | null = null, replace = false) {
+  function navigate(next: View, id: number | null = null, { replace = false, top = false } = {}) {
     const hash = next === "home" ? "" : `#/${next}${id ? `/${id}` : ""}`;
     scrollMemory.current[location.hash] = window.scrollY;
     if (hash !== location.hash) history[replace ? "replaceState" : "pushState"](null, "", hash || location.pathname + location.search);
-    applyRoute({ view: next, id });
+    const direction = next === "book" ? null : directionTo(depthOf(next, id), routeDepth.current);
+    glide(direction, () => applyRoute({ view: next, id }), () => { if (top) window.scrollTo({ top: 0, behavior: "instant" }); });
   }
 
   const scrollToTop = () => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
 
   function show(next: View) {
-    navigate(next);
-    scrollToTop();
+    navigate(next, null, { top: true });
   }
 
   function openLesson(id: number) {
-    navigate("lesson", id);
-    scrollToTop();
+    navigate("lesson", id, { top: true });
   }
 
   function openBook(page: number | null = null) {
@@ -193,8 +208,7 @@ export default function Home() {
   }
 
   function openScenario(id: number | null) {
-    navigate("practice", id);
-    scrollToTop();
+    navigate("practice", id, { top: true });
   }
 
   function openHexagram(number: number) {
@@ -204,12 +218,23 @@ export default function Home() {
   }
 
   function turnHexagram(number: number) {
-    navigate("hexagrams", Math.min(64, Math.max(1, number)), true);
+    navigate("hexagrams", Math.min(64, Math.max(1, number)), { replace: true });
   }
 
   function closeHexagram() {
-    navigate("hexagrams", null, true);
+    navigate("hexagrams", null, { replace: true });
   }
+
+  useEffect(() => {
+    if (!mobileHexOpen) return;
+    const detail = document.getElementById("hexagram-detail");
+    detail?.focus();
+    detail?.scrollTo({ top: 0 });
+    const closeOnEscape = (event: KeyboardEvent) => event.key === "Escape" && closeHexagram();
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- closeHexagram only touches refs, setters and history.
+  }, [mobileHexOpen, hexagramNumber]);
 
   /** 有學習就記下今天，連同這次的進度一起存。 */
   function recordStudy(added: Partial<Progress> = {}) {
@@ -320,13 +345,14 @@ export default function Home() {
       <section className="content" id="home">
         <header className="topbar">
           <button className="mobile-brand" onClick={() => show("home")} aria-label="回到首頁">太易學堂</button>
-          <Search onLesson={openLesson} onHexagram={openHexagram} onScenario={openScenario} onGlossary={() => show("glossary")} />
+          <b className="nav-title" aria-hidden="true">{view === "lesson" ? beginnerLessons[lessonId - 1].title : viewLabels[view]}</b>
+          <Search ref={search} onLesson={openLesson} onHexagram={openHexagram} onScenario={openScenario} onGlossary={() => show("glossary")} />
           <div className="content-count"><b>18</b> 堂教材 · <b>64</b> 卦 · <b>{scenarios.length}</b> 情境</div>
           <button className={`avatar ${needsSignIn ? "is-sign-in" : ""}`} onClick={() => show("progress")} aria-label={needsSignIn ? "登入與學習紀錄" : "學習紀錄"} aria-current={view === "progress" ? "page" : undefined}>{needsSignIn ? "登入" : account.user ? [...account.user.name][0] : "悟"}</button>
         </header>
 
         <div className="page-body">
-          {related.length > 0 && <nav className="stage-tabs related-tabs" aria-label="相關分頁">{related.map((item) => <button className={view === item ? "selected" : ""} onClick={() => show(item)} aria-current={view === item ? "page" : undefined} key={item}>{viewLabels[item]}</button>)}</nav>}
+          {related.length > 0 && <nav className="stage-tabs related-tabs" aria-label="相關分頁" style={{ "--at": related.indexOf(view), "--of": related.length } as CSSProperties}>{related.map((item) => <button className={view === item ? "selected" : ""} onClick={() => show(item)} aria-current={view === item ? "page" : undefined} key={item}>{viewLabels[item]}</button>)}</nav>}
 
           <section className="welcome" hidden={view !== "home"}>
             <div><p className="eyebrow">每天三分鐘，看懂易經</p><h1>從一陰一陽，<em>讀懂變化之理</em></h1></div>
@@ -472,7 +498,10 @@ export default function Home() {
           <footer className="site-footer"><span>太易學堂</span><p>以經典為本，以生活為用。</p><button className="link-button" onClick={() => show("about")}>教材來源與使用說明</button><small>文化與哲理學習內容；醫療、法律、財務及安全事項請諮詢合格專業人士。</small></footer>
         </div>
 
-        <nav className="mobile-nav" aria-label="手機導覽"><button className={view === "home" ? "active" : ""} onClick={() => show("home")} aria-current={view === "home" ? "page" : undefined}><span><Icon name="home" /></span>首頁</button><button className={view === "courses" || view === "lesson" ? "active" : ""} onClick={() => show("courses")} aria-current={view === "courses" || view === "lesson" ? "page" : undefined}><span><Icon name="book" /></span>課程</button><button className="tablet-only" onClick={() => openBook()}><span><Icon name="pen" /></span>書本</button><button className={view === "hexagrams" ? "active" : ""} onClick={() => show("hexagrams")} aria-current={view === "hexagrams" ? "page" : undefined}><span><Icon name="hexagram" /></span>卦庫</button><button className={view === "casting" ? "active" : ""} onClick={() => show("casting")} aria-current={view === "casting" ? "page" : undefined}><span><Icon name="cards" /></span>抽牌</button><button className={view === "practice" ? "active" : ""} onClick={() => show("practice")} aria-current={view === "practice" ? "page" : undefined}><span><Icon name="talk" /></span>實占</button></nav>
+        <nav className="mobile-nav" aria-label="手機導覽">
+          {tabs.map(({ icon, label, views }) => { const active = views.includes(view); return <button className={`${active ? "active" : ""} ${views[0] === "book" ? "tablet-only" : ""}`} onClick={() => views[0] === "book" ? openBook() : show(views[0])} aria-current={active ? "page" : undefined} key={label}><span><Icon name={icon} /></span>{label}</button>; })}
+        </nav>
+        <button className="nav-search" onClick={() => search.current?.open()} aria-label="搜尋"><Icon name="search" /></button>
       </section>
     </main>
   );

@@ -14,6 +14,14 @@
 - `app/hexagram-details.ts`：卦辭、大象、處境說明與容易誤會的地方。
 - `app/hexagram-relations.ts`：由卦畫算出綜卦、錯卦、互卦。
 
+## Apple 裝置的介面
+
+`app/apple-script.ts` 在畫面出現前判斷是不是 iPhone、iPad 或 Mac，是的話在 `<html>` 加上 `data-apple`，並套用 `app/apple.css`：系統字級與配色、深色模式、玻璃材質、分段控制、分組清單。其他裝置不受影響。
+
+- 其他樣式檔的顏色寫成 `var(--a-名稱, 原本的顏色)`，色票只在 `apple.css` 定義。新增顏色時照這個寫法，深色模式才會跟著變。
+- `app/apple.ts` 是推入與返回的換頁動畫，`app/use-sheet.ts` 是可以往下拉收起的卡片頁。
+- 書頁（`.book-page`）裡不能改尺寸與間距，否則手寫筆跡會對不準；`npm test` 會檢查。
+
 ## 字型
 
 內文用系統黑體（Apple 裝置是蘋方），標題、古文與書本用隨網站附上的思源宋體，書頁在每台裝置上的換行才會一致，手寫筆跡同步後也才對得準。字型只收錄網站用到的字；新增課文若出現新字，`npm test` 會提醒，照 `scripts/build-font.py` 開頭的說明重新產生即可。

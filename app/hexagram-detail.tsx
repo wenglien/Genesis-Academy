@@ -1,3 +1,5 @@
+"use client";
+
 import { hexagrams, trigrams } from "./content";
 import { pairStudies } from "./deep-content";
 import { Gua, codeOf } from "./gua";
@@ -5,6 +7,7 @@ import { hexagramDetails } from "./hexagram-details";
 import { relationsOf } from "./hexagram-relations";
 import { Icon } from "./icons";
 import { HexagramScene } from "./scenery";
+import { useSheet } from "./use-sheet";
 
 type Props = {
   number: number;
@@ -23,12 +26,13 @@ export function HexagramDetail({ number, open, onTurn, onClose, onOpen, onWrite,
   const item = hexagrams[number - 1];
   const detail = hexagramDetails[number - 1];
   const code = codeOf(number);
+  const { sheet, close } = useSheet(open, onClose);
   const pairInsight = pairStudies[Math.floor((number - 1) / 2)][2];
 
-  return <article className={`hexagram-detail ${open ? "mobile-open" : ""}`} id="hexagram-detail" role={open ? "dialog" : undefined} aria-modal={open || undefined} aria-label={`${item.name}卦解讀`} tabIndex={open ? -1 : undefined}>
+  return <article ref={sheet} className={`hexagram-detail ${open ? "mobile-open" : ""}`} id="hexagram-detail" role={open ? "dialog" : undefined} aria-modal={open || undefined} aria-label={`${item.name}卦解讀`} tabIndex={open ? -1 : undefined}>
     <nav className="mobile-modal-actions" aria-label="卦象閱讀控制">
       <button onClick={() => onTurn(number - 1)} disabled={number === 1} aria-label="上一卦"><Icon name="back" />{hexagrams[number - 2]?.name}</button>
-      <button onClick={onClose} aria-label="關閉卦象解讀">完成</button>
+      <button onClick={close} aria-label="關閉卦象解讀">完成</button>
       <button onClick={() => onTurn(number + 1)} disabled={number === 64} aria-label="下一卦">{hexagrams[number]?.name}<Icon name="forward" /></button>
     </nav>
 

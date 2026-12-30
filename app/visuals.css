@@ -7,8 +7,8 @@
 
 /* 進度格 */
 .pips { display: flex; gap: 3px; }
-.pips i { flex: 1; min-width: 4px; height: 5px; background: #ddd7cc; }
-.pips i.on { background: var(--red); }
+.pips i { flex: 1; min-width: 4px; height: 5px; background: var(--a-track, #ddd7cc); }
+.pips i.on { background: var(--a-tint, var(--red)); }
 .side-note .pips i { background: #53615a; }
 .side-note .pips i.on { background: #d0705c; }
 
@@ -28,7 +28,7 @@
 .bagua-board { height: auto; grid-template-rows: repeat(3, auto); }
 .trigram { gap: 4px; padding: 8px; }
 .trigram .scenery, .trigram-sheet > .scenery { flex: none; }
-.trigram .scenery { border: 1px solid #e0d9cd; }
+.trigram .scenery { border: 1px solid var(--a-line, #e0d9cd); }
 .trigram span { display: flex; align-items: center; gap: 9px; margin-top: 7px; font-size: 18px; }
 .trigram span .gua { width: 24px; }
 .trigram small { font-size: 13px; }
@@ -60,11 +60,11 @@
 .three-readings header > .gua { flex: none; width: 40px; }
 
 /* 實占情境 */
-.topic-seal { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #d3a99d; background: #f6e9e3; color: var(--red); }
+.topic-seal { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--a-red-line, #d3a99d); background: var(--a-red, #f6e9e3); color: var(--red); }
 .speech { margin: 20px 0; display: grid; grid-template-columns: 46px 1fr; gap: 20px; align-items: start; }
 .speech .topic-seal { margin-top: 14px; }
 .practice-case .speech blockquote { position: relative; margin: 0; }
-.speech blockquote::before { content: ""; position: absolute; left: -11px; top: 27px; width: 12px; height: 20px; background: var(--pine); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.speech blockquote::before { content: ""; position: absolute; left: -11px; top: 27px; width: 12px; height: 20px; background: var(--a-feature, var(--pine)); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
 .cast-panel { grid-template-columns: auto 1fr; }
 .cast-scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .cast-scenes .scenery-frame { box-shadow: none; }
@@ -79,7 +79,7 @@
 .classical-grid > article > .icon { width: 34px; height: 34px; margin-bottom: 14px; color: var(--red); stroke-width: 1.2; }
 
 /* 學習紀錄 */
-.record-week { padding: 26px 30px; background: var(--pine); color: #f7f2e8; display: flex; justify-content: space-between; align-items: center; gap: 30px; }
+.record-week { padding: 26px 30px; background: var(--a-feature, var(--pine)); color: #f7f2e8; display: flex; justify-content: space-between; align-items: center; gap: 30px; }
 .record-week > div { display: flex; align-items: baseline; gap: 10px; }
 .record-week b { font-size: 48px; font-weight: 400; line-height: 1; }
 .record-week ol { margin: 0; padding: 0; list-style: none; display: flex; gap: 16px; }
@@ -103,7 +103,7 @@
 .record-columns .record-scenarios button { grid-template-columns: 24px 1fr 34px; }
 
 @media (hover: hover) {
-  .record-lessons button:hover, .record-columns li button:hover { background: #eee8dd; }
+  .record-lessons button:hover, .record-columns li button:hover { background: var(--a-fill, #eee8dd); }
 }
 @media (max-width: 1050px) {
   .hexagram-sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; min-height: 0; }

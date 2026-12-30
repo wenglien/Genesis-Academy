@@ -15,7 +15,7 @@ p, dd, li, small { text-wrap: pretty; }
 .primary-button, .reader-actions .complete-button, .deeper-invite button, .ai-reading > button { min-height: 46px; font-size: 15px; font-weight: 600; letter-spacing: .04em; }
 
 /* 同組分頁：分段控制。與下方的篩選做出層級差別 */
-.related-tabs { width: fit-content; max-width: 100%; padding: 3px; gap: 2px; border-radius: 12px; background: #e4ddcf; display: flex; flex-wrap: nowrap; overflow: visible; }
+.related-tabs { width: fit-content; max-width: 100%; padding: 3px; gap: 2px; border-radius: 12px; background: var(--a-fill, #e4ddcf); display: flex; flex-wrap: nowrap; overflow: visible; }
 .related-tabs button { min-height: 44px; padding: 8px 20px; border: 0; border-radius: 9px; color: var(--ink); font-size: 15px; }
 .related-tabs button.selected { background: var(--cream); color: var(--red); font-weight: 600; box-shadow: 0 1px 3px rgba(23,35,31,.16); }
 .stage-tabs:not(.related-tabs) button { min-height: 44px; padding-inline: 18px; border-radius: 22px; font-size: 14px; }
