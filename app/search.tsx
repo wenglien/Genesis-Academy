@@ -63,7 +63,7 @@ export function Search({ onLesson, onHexagram, onScenario, onGlossary }: Props) 
   }
 
   return <div className="search" ref={box} role="search">
-    <label className="search-wrap"><Icon name="search" /><input ref={input} type="search" value={query} onChange={(event) => { setQuery(event.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing && groups[0]) pick(groups[0].items[0]); }} aria-label="搜尋課程、卦、爻辭與術語" placeholder="搜尋卦、爻辭、課程" enterKeyHint="search" autoComplete="off" autoCorrect="off" /></label>
+    <label className="search-wrap"><Icon name="search" /><input ref={input} type="search" value={query} onChange={(event) => { setQuery(event.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing && groups[0]) pick(groups[0].items[0]); }} aria-label="搜尋課程、卦、爻辭與術語" placeholder="搜尋卦、課程" enterKeyHint="search" autoComplete="off" autoCorrect="off" /></label>
     {open && keyword && <div className="search-results">
       {groups.map(({ name, items }) => <section key={name}><h3>{name}<small>{items.length > LIMIT ? `前 ${LIMIT} 筆，共 ${items.length} 筆` : ""}</small></h3>{items.slice(0, LIMIT).map((item) => <button className="row" onClick={() => pick(item)} key={item.key}><span className="row-text"><b>{item.title}</b><small>{item.note}</small></span></button>)}</section>)}
       {!groups.length && <p role="status">找不到「{query.trim()}」。可以試試卦名、爻辭裡的字，或「離職」「感情」這類情境。</p>}

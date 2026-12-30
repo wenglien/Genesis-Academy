@@ -42,6 +42,19 @@ button.row:not(:disabled):active { scale: 1; background: #e9e2d3; }
 .search-results .row-text small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .search-results > p { margin: 14px 18px; color: var(--muted); font-size: 15px; line-height: 1.7; }
 
+/* 帳號 */
+.avatar.is-sign-in { width: auto; padding: 0 16px; border-radius: 22px; border-color: var(--red); background: transparent; color: var(--red); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.side-note button { width: 100%; min-height: 44px; margin-top: 12px; padding: 6px 0 0; border: 0; border-top: 1px solid rgba(255,255,255,.13); background: transparent; color: #e3b5a2; font-size: 14px; line-height: 1.5; text-align: left; cursor: pointer; }
+.sign-in-row { margin-top: 24px; }
+.account-card { margin-bottom: 34px; padding: 22px 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--cream); display: flex; align-items: center; gap: 20px; }
+.account-card > div { flex: 1; min-width: 0; }
+.account-face { flex: none; width: 54px; height: 54px; border-radius: 50%; background: var(--pine); color: #f5efe2; display: grid; place-items: center; font: 500 24px var(--serif); }
+.account-face .icon { width: 27px; height: 27px; }
+.account-card h3 { margin: 0 0 4px; font-size: 21px; font-weight: 500; }
+.account-card p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
+.account-card p[role="alert"] { margin-top: 6px; color: var(--red); }
+.account-card .primary-button { flex: none; margin: 0; }
+
 /* 首頁 */
 .home-columns { margin-top: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
 .home-columns h2 { margin: 0; font-size: 24px; font-weight: 500; }
@@ -185,6 +198,8 @@ button.row:not(:disabled):active { scale: 1; background: #e9e2d3; }
   .site-footer small { margin-left: 0; }
 }
 @media (max-width: 600px) {
+  .account-card { padding: 20px; flex-wrap: wrap; gap: 14px 16px; }
+  .account-card > button { width: 100%; justify-content: center; }
   .home-columns, .path-groups { grid-template-columns: minmax(0, 1fr); }
   .daily-card { padding: 22px 20px 18px; }
   .hex-body > .hex-advice, .hex-parts { grid-template-columns: 1fr; }

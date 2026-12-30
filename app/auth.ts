@@ -7,6 +7,9 @@ const connectionString = process.env.DATABASE_URL ?? POSTGRES_URL;
 /** Google 只接受事先登記的網址，所以正式站固定用同一個網域登入。 */
 const host = VERCEL_ENV === "production" ? VERCEL_PROJECT_PRODUCTION_URL : VERCEL_URL;
 
+/** 還沒設定的環境變數名稱。只有名稱，不含內容，給站長檢查用。 */
+export const missingSettings = Object.entries({ DATABASE_URL: connectionString, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET }).filter(([, value]) => !value).map(([name]) => name);
+
 function start() {
   if (!connectionString || !BETTER_AUTH_SECRET || !GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) return null;
   const pool = new Pool({ connectionString, max: 5, idleTimeoutMillis: 5000 });

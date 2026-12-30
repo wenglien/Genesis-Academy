@@ -23,3 +23,6 @@ create table if not exists book_strokes (
   primary key (user_id, page, id)
 );
 create index if not exists book_strokes_seq_idx on book_strokes (user_id, seq, ord);
+
+-- 學習進度：每個帳號一列，內容見 app/progress.ts。
+create table if not exists user_progress (user_id text primary key references "user" ("id") on delete cascade, data jsonb not null, updated_at timestamptz default now() not null);
