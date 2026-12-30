@@ -5,7 +5,7 @@ import { glossary, hexagrams } from "./content";
 import { deeperLessons } from "./deeper-lessons";
 import { Figure, Gua, codeOf } from "./gua";
 import { hexagramDetails } from "./hexagram-details";
-import { Taiji } from "./scenery";
+import { Emblem } from "./brand";
 
 const choices = "甲乙丙";
 const correct = (feedback: string) => feedback.replace(/^對。/, "");
@@ -74,8 +74,8 @@ type Props = { page: BookPage; onOpen: (index: number) => void };
 
 export const PageContent = memo(function PageContent({ page, onOpen }: Props) {
   switch (page.kind) {
-    case "cover": return <div className="book-cover"><Taiji /><h1>太易學堂</h1><p>從一陰一陽，讀懂變化之理</p><small>十八課 · 六十四卦 · 手寫筆記</small></div>;
-    case "back": return <div className="book-cover"><Taiji /><p>以經典為本，以生活為用。</p></div>;
+    case "cover": return <div className="book-cover"><Emblem kind="logo-still" size={330} /><h1>有點易思</h1><p>從一陰一陽，讀懂變化之理</p><small>十八課 · 六十四卦 · 手寫筆記</small></div>;
+    case "back": return <div className="book-cover"><Emblem kind="mark" size={150} /><p>以經典為本，以生活為用。</p></div>;
     case "preface": return <>
       <h3>這本書怎麼用</h3>
       <dl>

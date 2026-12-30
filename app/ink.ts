@@ -148,7 +148,7 @@ export function readBackup(text: string): Ink {
   let data: { kind?: unknown; pages?: unknown } | null = null;
   try { data = JSON.parse(text); } catch { /* 下面統一回報 */ }
   const pages = data?.kind === BACKUP_KIND ? data.pages : null;
-  if (typeof pages !== "object" || pages === null || !Object.values(pages).every((strokes) => Array.isArray(strokes) && strokes.every(isStroke))) throw new Error("這不是太易學堂的筆記備份檔，或檔案已經損壞。");
+  if (typeof pages !== "object" || pages === null || !Object.values(pages).every((strokes) => Array.isArray(strokes) && strokes.every(isStroke))) throw new Error("這不是有點易思的筆記備份檔，或檔案已經損壞。");
   return Object.fromEntries(Object.entries(pages as Ink).map(([id, strokes]) => [id, strokes.map(({ tool, color, size, points }) => ({ tool, color, size, points }))]));
 }
 

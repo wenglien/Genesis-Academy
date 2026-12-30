@@ -38,7 +38,7 @@
 /* 字：介面用系統字；古文、卦名與書本保留宋體 */
 [data-apple] body { font-size: var(--body); letter-spacing: 0; -webkit-font-smoothing: antialiased; }
 [data-apple] :is(h1, h2, h3, .mobile-brand) { font-family: var(--sans); font-synthesis: weight; letter-spacing: 0; }
-[data-apple] :is(.hexagram-grid span, .hex-top h3, .hex-header h3 span, .daily-card h2, .trigram-sheet h3, .account-face, .oracle-card, .brand b) { font-family: var(--serif); }
+[data-apple] :is(.hexagram-grid span, .hex-top h3, .hex-header h3 span, .daily-card h2, .trigram-sheet h3, .account-face, .oracle-card) { font-family: var(--serif); }
 [data-apple] .welcome h1 { font-size: var(--large); font-weight: 700; line-height: 1.22; text-wrap: wrap; }
 [data-apple] .section-title h2 { font-size: var(--large); font-weight: 700; line-height: 1.2; }
 [data-apple] .section-title > p { font-size: var(--sub); line-height: 1.55; }
@@ -149,6 +149,8 @@
 [data-apple] .hex-body h5 { font-size: var(--sub); }
 [data-apple] .hex-advice > div { border-radius: 18px; }
 [data-apple] .hex-header h3 { font-weight: 500; }
+[data-apple] .logo-story h2 { font: 700 var(--title-2)/1.3 var(--sans); }
+[data-apple] .logo-story p { font-size: var(--callout); }
 [data-apple] .site-footer { border-color: var(--line); font-size: var(--note); }
 [data-apple] .site-footer span { font: 600 var(--sub) var(--sans); letter-spacing: 0; }
 
@@ -157,9 +159,8 @@
   [data-apple] .app-shell { grid-template-columns: 256px minmax(0, 1fr); }
   [data-apple] .sidebar { inset: 10px auto 10px 10px; width: 236px; padding: 22px 12px 12px; border-radius: 24px; background: var(--glass); color: var(--ink); box-shadow: var(--glass-edge); -webkit-backdrop-filter: saturate(1.8) blur(30px); backdrop-filter: saturate(1.8) blur(30px); overflow-y: auto; }
   [data-apple] .brand { padding: 0 10px; }
-  [data-apple] .brand-mark { width: 34px; height: 34px; border-color: var(--line); background: var(--a-feature); }
-  [data-apple] .brand-mark { --ink: #17231f; border: 0; }
   [data-apple] .brand small { color: var(--muted); }
+  [data-apple] .sidebar .wordmark-dot { fill: var(--red); }
   [data-apple] .sidebar nav { gap: 2px; margin-top: 26px; }
   [data-apple] .nav-item { min-height: 44px; padding: 0 12px; border: 0; border-radius: 13px; color: var(--ink); font-size: var(--callout); font-weight: 500; letter-spacing: 0; }
   [data-apple] .nav-item .icon { color: var(--red); }
@@ -183,7 +184,7 @@
 @media (max-width: 860px) {
   [data-apple] .topbar { height: calc(52px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
   [data-apple] .page-body { padding-top: 6px; }
-  [data-apple] .mobile-brand { color: var(--muted); font: 600 var(--sub) var(--sans); transition: opacity .2s ease; }
+  [data-apple] .mobile-brand { color: var(--ink); font: 600 var(--sub) var(--sans); transition: opacity .2s ease; }
   [data-apple] .nav-title { position: absolute; left: 50%; max-width: 56%; overflow: hidden; display: block; color: var(--ink); font: 600 var(--body) var(--sans); text-overflow: ellipsis; white-space: nowrap; opacity: 0; translate: -50% 8px; transition: opacity .2s ease, translate .35s var(--spring); }
   [data-apple][data-scrolled] .nav-title { opacity: 1; translate: -50% 0; }
   [data-apple][data-scrolled] .mobile-brand { opacity: 0; }

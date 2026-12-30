@@ -56,6 +56,16 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 .account-card p[role="alert"] { margin-top: 6px; color: var(--red); }
 .account-card .primary-button { flex: none; margin: 0; }
 
+/* 標誌 */
+.mobile-brand { align-items: center; gap: 9px; }
+.mobile-brand .wordmark { font-size: 19px; }
+.welcome { align-items: center; }
+.welcome picture, .logo-story picture { flex: none; }
+.logo-story + .sources { margin-top: 0; }
+.logo-story { margin-bottom: 26px; padding: 34px 38px; border-radius: var(--radius); background: var(--cream); display: flex; align-items: center; gap: 40px; }
+.logo-story h2 { margin: 0 0 12px; font-size: 25px; font-weight: 500; }
+.logo-story p { margin: 0 0 10px; color: var(--a-ink-2, #3f4c45); font-size: 16px; line-height: 1.85; }
+
 /* 首頁 */
 .home-columns { margin-top: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
 .home-columns h2 { margin: 0; font-size: 24px; font-weight: 500; }
@@ -161,6 +171,8 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 @media (max-width: 1100px) { .course-stages, .glossary-groups, .pair-study .list { columns: 1; } }
 
 @media (max-width: 860px) {
+  .mobile-brand { display: flex; }
+  .welcome .emblem { width: 104px; height: 104px; }
   .topbar { padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); gap: 14px; }
   .search { position: static; flex: 1; width: auto; min-width: 0; }
   .search-results { top: calc(100% + 1px); left: 0; right: 0; width: auto; max-height: calc(100dvh - 160px); border-width: 0 0 1px; border-radius: 0 0 18px 18px; }
@@ -199,6 +211,8 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
   .site-footer small { margin-left: 0; }
 }
 @media (max-width: 600px) {
+  .logo-story { padding: 26px 22px; flex-direction: column; gap: 22px; }
+  .logo-story .emblem { width: 180px; height: 180px; }
   .account-card { padding: 20px; flex-wrap: wrap; gap: 14px 16px; }
   .account-card > button { width: 100%; justify-content: center; }
   .home-columns, .path-groups { grid-template-columns: minmax(0, 1fr); }

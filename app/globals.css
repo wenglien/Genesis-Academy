@@ -12,12 +12,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .app-shell { min-height: 100vh; display: grid; grid-template-columns: 240px minmax(0, 1fr); }
 .sidebar { position: fixed; inset: 0 auto 0 0; width: 240px; padding: 34px 26px; background: var(--a-panel, var(--ink)); color: #f5f0e4; display: flex; flex-direction: column; z-index: 20; }
 .brand { border: 0; background: none; display: flex; align-items: center; gap: 13px; color: inherit; cursor: pointer; padding: 0; text-align: left; }
-.brand-mark { width: 40px; height: 40px; border: 1px solid rgba(255,255,255,.45); border-radius: 50%; display: grid; place-items: center; position: relative; }
-.brand-mark:before, .brand-mark:after { content: ""; position: absolute; border-radius: 50%; }
-.brand-mark:before { width: 26px; height: 26px; background: linear-gradient(90deg, #efe9da 50%, transparent 50%); border: 1px solid #efe9da; }
-.brand-mark:after { width: 5px; height: 5px; background: var(--ink); left: 12px; box-shadow: 11px 0 0 #efe9da; }
-.brand b { display: block; font-size: 22px; letter-spacing: .18em; line-height: 1; }
-.brand small { display: block; margin-top: 5px; color: #b8c2ba; letter-spacing: .6em; font-size: 13px; }
+.brand small { display: block; margin-top: 8px; color: #b8c2ba; font: 12px var(--sans); letter-spacing: .02em; white-space: nowrap; }
+.emblem { display: block; flex: none; user-select: none; -webkit-user-drag: none; }
+.wordmark { display: block; height: 1em; width: auto; overflow: visible; }
+.wordmark-dot { fill: var(--red); }
+.brand .wordmark { font-size: 24px; }
+.sidebar .wordmark-dot { fill: #ff7d6b; }
 .sidebar nav { display: grid; gap: 8px; margin-top: 64px; }
 .nav-item { border: 0; background: transparent; color: #b7c0b9; padding: 13px 14px; text-align: left; display: flex; gap: 13px; align-items: center; border-radius: 4px; cursor: pointer; letter-spacing: .08em; font-size: 14px; }
 .nav-item span { width: 21px; text-align: center; font-family: sans-serif; font-size: 18px; }

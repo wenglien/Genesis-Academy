@@ -1,4 +1,4 @@
-# 太易學堂
+# 有點易思
 
 互動式易經學習與三張卦牌占習 App，使用 Next.js App Router，可直接部署至 Vercel。
 
@@ -21,6 +21,12 @@
 - 其他樣式檔的顏色寫成 `var(--a-名稱, 原本的顏色)`，色票只在 `apple.css` 定義。新增顏色時照這個寫法，深色模式才會跟著變。
 - `app/apple.ts` 是推入與返回的換頁動畫，`app/use-sheet.ts` 是可以往下拉收起的卡片頁。
 - 書頁（`.book-page`）裡不能改尺寸與間距，否則手寫筆跡會對不準；`npm test` 會檢查。
+
+## 標誌
+
+圖形由 `scripts/build-logo.mjs` 產生到 `public/brand`：`logo.svg` 會動，`logo-still.svg` 靜止，`mark.svg` 與 `favicon.svg` 給小尺寸使用，`lockup.svg`、`lockup-dark.svg` 是加上文字的橫式標誌。改了圖形要重跑一次，並重新輸出 `icon-*.png` 與分享圖 `og.jpg`。
+
+朱紅的一點是太極的魚眼，也是「有點」的點。三圈軌道由內到外是初爻、二爻、三爻，依先天八卦排列。文字標誌的字形在 `app/wordmark.mjs`。
 
 ## 字型
 
