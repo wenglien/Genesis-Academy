@@ -55,7 +55,7 @@ export default function Privacy() {
     <ul>
       <li><b>取得一份：</b>在書本的「目錄 → 帳號與備份」下載筆記備份檔。</li>
       <li><b>刪除帳號：</b>登入後到「學習紀錄」，按「刪除帳號」。帳號、進度與筆記會立刻從資料庫刪除，無法復原。其他裝置上暫存的內容，請在那台裝置清除瀏覽器資料。</li>
-      <li><b>取消 Google 授權：</b>到 <a href="https://myaccount.google.com/connections" rel="noreferrer" target="_blank">Google 帳戶的第三方連結</a> 移除「有點易思」。</li>
+      <li><b>取消 Google 授權：</b>到 <a href="https://myaccount.google.com/connections" rel="noreferrer" target="_blank">Google 帳戶的第三方連結</a> 移除本站，那裡可能顯示「有點易思」或本站的網址。</li>
       <li>想查詢、更正資料，或要求停止使用，可以透過下方的方式聯絡我們。</li>
     </ul>
 
@@ -69,6 +69,6 @@ export default function Privacy() {
     <p>內容有變動時，會更新這一頁和上方的日期。有重大改變時，會在網站上另外說明。</p>
 
     <h2>聯絡我們</h2>
-    <p>在 Google 的登入畫面點「有點易思」的名稱，就會看到本站的支援信箱。</p>
+    <p>在本站按登入後，點 Google 畫面上的本站名稱或網址，就會看到支援信箱。</p>
   </LegalPage>;
 }

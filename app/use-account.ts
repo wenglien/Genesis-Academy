@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { forgetProgress, syncProgress } from "./progress-store";
+import { signInError, withoutSignInError } from "./sign-in-error";
 import { forgetNotes, hasUnsynced, notebookOf, syncNotes } from "./ink-store";
 
 export type User = { id: string; name: string; email: string };
-/** enabled：網站有沒有開放登入。expired：這台裝置登入過，但登入已經過期。 */
-export type Account = { enabled: boolean; user: User | null; expired: boolean; signIn: () => Promise<string | null>; signOut: () => Promise<string | null>; deleteAccount: () => Promise<string | null> };
+/** enabled：網站有沒有開放登入。expired：這台裝置登入過，但登入已經過期。failure：剛才從 Google 回來時沒登入成功的原因。 */
+export type Account = { enabled: boolean; user: User | null; expired: boolean; failure: string | null; dismissFailure: () => void; signIn: () => Promise<string | null>; signOut: () => Promise<string | null>; deleteAccount: () => Promise<string | null> };
 
 const KEY = "taiyi-account";
 
@@ -14,10 +15,13 @@ function remembered(): User | null {
 
 /** ready 之前還不知道是誰的書，不要先打開。沒網路時沿用上次登入的帳號，照樣能讀能寫。 */
 export function useAccount(): Account & { ready: boolean } {
+  const [failure, setFailure] = useState<string | null>(null);
   const [state, setState] = useState<{ ready: boolean; enabled: boolean; user: User | null; expired: boolean }>({ ready: false, enabled: false, user: null, expired: false });
 
   useEffect(() => {
     const user = remembered();
+    const problem = signInError(location.search);
+    if (problem) history.replaceState(history.state, "", withoutSignInError(location.href));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the last account is kept outside React.
     setState({ ready: true, enabled: Boolean(user), user, expired: false });
     void (async () => {
@@ -27,6 +31,8 @@ export function useAccount(): Account & { ready: boolean } {
         const { enabled, user: current } = await response.json() as { enabled: boolean; user: User | null };
         if (current) localStorage.setItem(KEY, JSON.stringify(current));
         setState((now) => ({ ready: true, enabled, user: current ? (current.id === now.user?.id ? now.user : current) : now.user, expired: !current && Boolean(now.user) }));
+        // 其實已經登入的話，例如重新打開舊的網址，就不用再說失敗。
+        if (problem && enabled && !current) setFailure(problem);
       } catch { /* 沒網路：沿用上次的帳號 */ }
     })();
   }, []);
@@ -87,5 +93,5 @@ export function useAccount(): Account & { ready: boolean } {
     return null;
   }, [forget, state]);
 
-  return { ...state, signIn, signOut, deleteAccount };
+  return { ...state, failure, dismissFailure: useCallback(() => setFailure(null), []), signIn, signOut, deleteAccount };
 }

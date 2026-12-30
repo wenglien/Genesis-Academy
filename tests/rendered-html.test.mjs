@@ -569,3 +569,17 @@ test("publishes a privacy policy that matches what the site stores", async () =>
   const schema = await readFile(new URL("../db/schema.sql", import.meta.url), "utf8");
   for (const [statement, name] of schema.matchAll(/create table if not exists "?(\w+)"?[^;]+;/g)) if (!["user", "verification"].includes(name)) assert.match(statement, /references "user" \("id"\) on delete cascade/, name);
 });
+
+test("explains a failed Google sign-in without echoing text from the address", async () => {
+  const { signInError, withoutSignInError } = await load("sign-in-error.ts");
+  assert.equal(signInError(""), null);
+  assert.equal(signInError("?utm=1"), null);
+  assert.match(signInError("?error=access_denied"), /取消了登入/);
+  for (const code of ["state_mismatch", "state_not_found", "please_restart_the_process"]) assert.match(signInError(`?error=${code}`), /等太久/, code);
+  assert.match(signInError("?error=invalid_code"), /沒有成功.*invalid_code/);
+  for (const text of ["請撥打 0900 領獎", "<b>x</b>", "call me", "x".repeat(61)]) assert.equal(signInError(`?error=${encodeURIComponent(text)}`), null, text);
+  assert.equal(withoutSignInError("https://a.test/?error=invalid_code&error_description=x&from=line#/book/3"), "/?from=line#/book/3");
+  assert.equal(withoutSignInError("https://a.test/?error=invalid_code#/progress"), "/#/progress");
+  assert.match(await read("auth.ts"), /onAPIError: \{ errorURL: "\/#\/progress" \}/);
+  for (const file of ["page.tsx", "book-reader.tsx"]) assert.match(await read(file), /<SignInNotice account=\{account\}/, file);
+});

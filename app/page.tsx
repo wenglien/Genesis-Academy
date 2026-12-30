@@ -10,7 +10,7 @@ import { beginnerLessons } from "./beginner-lessons";
 import { BeginnerReader } from "./beginner-reader";
 import { bookPages, hexagramPage, lessonPage } from "./book-outline";
 import { BookReader, rememberedPage } from "./book-reader";
-import { AccountCard } from "./account-card";
+import { AccountCard, SignInNotice } from "./account-card";
 import { Emblem, Wordmark } from "./brand";
 import { glide } from "./apple";
 import type { Progress } from "./progress";
@@ -353,6 +353,7 @@ export default function Home() {
         </header>
 
         <div className="page-body">
+          <SignInNotice account={account} className="sign-in-notice" />
           {related.length > 0 && <nav className="stage-tabs related-tabs" aria-label="相關分頁" style={{ "--at": related.indexOf(view), "--of": related.length } as CSSProperties}>{related.map((item) => <button className={view === item ? "selected" : ""} onClick={() => show(item)} aria-current={view === item ? "page" : undefined} key={item}>{viewLabels[item]}</button>)}</nav>}
 
           <section className="welcome" hidden={view !== "home"}>
