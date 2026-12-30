@@ -57,6 +57,8 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 .account-card .primary-button { flex: none; margin: 0; }
 
 /* 標誌 */
+/* 側邊欄較窄時放不下標語，只留名字。 */
+@media (max-width: 1050px) { html:not([data-apple]) .brand small { display: none; } }
 .mobile-brand { align-items: center; gap: 9px; }
 .mobile-brand .wordmark { font-size: 19px; }
 .welcome { align-items: center; }
@@ -73,6 +75,9 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 .account-card > .account-delete { flex: 1 0 100%; padding: 18px 20px; border-radius: var(--radius-control); background: var(--a-red, #f6e9e3); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
 .account-delete p { flex-basis: 100%; color: var(--ink); }
 .account-delete b { display: block; margin-bottom: 4px; }
+.sign-in-notice { margin-bottom: 22px; padding: 14px 20px; border-radius: var(--radius-control); background: var(--a-red, #f6e9e3); display: flex; align-items: center; flex-wrap: wrap; gap: 4px 20px; }
+.sign-in-notice p { flex: 1 1 260px; margin: 0; color: var(--ink); font-size: 16px; line-height: 1.6; }
+.sign-in-notice button { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--red); font: 600 16px var(--sans); cursor: pointer; }
 .write-button.is-danger { border-color: transparent; background: var(--a-tint, var(--red)); color: #fff; }
 .site-footer a { min-height: 44px; color: inherit; display: inline-flex; align-items: center; text-decoration: none; }
 

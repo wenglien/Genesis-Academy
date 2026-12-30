@@ -8,6 +8,7 @@ import { beginnerLessons } from "./beginner-lessons";
 import { hexagrams } from "./content";
 import { Icon, type IconName } from "./icons";
 import { PAGE_HEIGHT, PAGE_WIDTH, addPoint, drawStroke, inkColors, inkSizes, makeBackup, mergeInk, readBackup, touchesStroke, type Ink, type InkTool, type Stroke } from "./ink";
+import { SignInNotice } from "./account-card";
 import type { Account } from "./use-account";
 import { useInk, type SyncStatus } from "./use-ink";
 import { usePageTurn } from "./use-page-turn";
@@ -443,7 +444,8 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
 
     {status === "unsaved" && <div className="book-alert" role="alert"><p>剛才的筆記沒有存進這台裝置，可能是空間不足。先別關閉這一頁。</p><button onClick={() => void notes.retry()}>再存一次</button><button onClick={() => setDirectory(ACCOUNT_TAB)}>先備份</button></div>}
     {status === "unreadable" && <div className="book-alert" role="alert"><p>讀不到這台裝置裡的筆記，所以先暫停書寫，避免蓋掉舊的內容。無痕模式可能無法保存筆記。</p><button onClick={() => void notes.reload()}>再讀一次</button></div>}
-    {homeTip && !account.user && !status.startsWith("un") && <div className="book-alert is-tip"><p>開始寫之前，建議先按 Safari 的「分享」→「加入主畫面」，以後都從主畫面打開。只用瀏覽器的話，太久沒開網站，系統可能會清掉筆記。</p><button onClick={dismissTip}>知道了</button></div>}
+    <SignInNotice account={account} className="book-alert" />
+    {homeTip && !account.failure && !account.user && !status.startsWith("un") && <div className="book-alert is-tip"><p>開始寫之前，建議先按 Safari 的「分享」→「加入主畫面」，以後都從主畫面打開。只用瀏覽器的話，太久沒開網站，系統可能會清掉筆記。</p><button onClick={dismissTip}>知道了</button></div>}
 
     <div className="book-stage" ref={stage} onPointerDown={begin} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       {size && <div ref={volume} className={`book-volume ${spread ? "is-spread" : "is-single"} ${!turn && isCover(page) ? "is-closed" : ""} ${page ? "at-end" : ""} ${left === null ? "no-left" : ""} ${right === null ? "no-right" : ""}`} style={{ "--scale": scale, "--before": progress, "--after": 1 - progress } as CSSProperties}>

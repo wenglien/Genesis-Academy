@@ -39,3 +39,14 @@ export function AccountCard({ account }: { account: Account }) {
     </div>}
   </section>;
 }
+
+/** 從 Google 回來卻沒登入成功時的提示。從哪一頁按登入，就會回到那一頁，所以每一頁都要能顯示。 */
+export function SignInNotice({ account, className }: { account: Account; className: string }) {
+  const [problem, setProblem] = useState("");
+  if (!account.failure) return null;
+  return <div className={className} role="alert">
+    <p>{problem || account.failure}</p>
+    <button onClick={() => void account.signIn().then((reason) => setProblem(reason ?? ""))}>再試一次</button>
+    <button onClick={account.dismissFailure}>關閉</button>
+  </div>;
+}

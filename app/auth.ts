@@ -24,6 +24,8 @@ function start() {
     session: { expiresIn: 60 * 60 * 24 * 90, updateAge: 60 * 60 * 24 },
     // 預設同一個 IP 十秒只能登入三次，一整班共用 Wi-Fi 會被擋。這裡沒有密碼可猜，可以放寬。
     rateLimit: { customRules: { "/sign-in/social": { window: 10, max: 60 } } },
+    // 登入逾時這類錯誤也回到網站，由 app/sign-in-error.ts 說明，不要停在套件內建的英文錯誤頁。
+    onAPIError: { errorURL: "/#/progress" },
     telemetry: { enabled: false },
   });
   return { auth, pool };
