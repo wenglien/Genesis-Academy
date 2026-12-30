@@ -24,32 +24,98 @@ export function addPoint(stroke: Stroke, x: number, y: number, pressure: number)
   return true;
 }
 
-/** 從第 start 點接著畫，書寫時只補新的一小段；finish 會把線收到最後一點。 */
-export function drawStroke(context: CanvasRenderingContext2D, stroke: Stroke, start = 0, finish = true) {
-  const { points } = stroke;
-  const count = points.length / 3;
-  const x = (index: number) => points[index * 3];
-  const y = (index: number) => points[index * 3 + 1];
-  const midX = (index: number) => (x(index) + x(index + 1)) / 2;
-  const midY = (index: number) => (y(index) + y(index + 1)) / 2;
-  context.strokeStyle = inkColors[stroke.tool][stroke.color].value;
-  context.lineCap = "round";
+type Outline = Pick<CanvasPath, "moveTo" | "lineTo" | "quadraticCurveTo" | "arc" | "closePath">;
+
+/** 撫平手抖與忽大忽小的筆壓。點與點靠得近才修，快速劃過的長線不會被拉歪；頭尾兩點不動，筆尖不會落後。 */
+function centerline(stroke: Stroke) {
+  const count = stroke.points.length / 3;
+  let x = Array.from({ length: count }, (_, index) => stroke.points[index * 3]);
+  let y = Array.from({ length: count }, (_, index) => stroke.points[index * 3 + 1]);
+  let radius = Array.from({ length: count }, (_, index) => strokeWidth(stroke, stroke.points[index * 3 + 2]) / 2);
+  for (let pass = 0; pass < 2 && count > 2; pass++) {
+    const nextX = [...x], nextY = [...y];
+    for (let index = 1; index < count - 1; index++) {
+      const gap = Math.max(Math.hypot(x[index] - x[index - 1], y[index] - y[index - 1]), Math.hypot(x[index + 1] - x[index], y[index + 1] - y[index]));
+      const pull = Math.max(0, 1 - gap / 8) / 2;
+      nextX[index] += ((x[index - 1] + x[index + 1]) / 2 - x[index]) * pull;
+      nextY[index] += ((y[index - 1] + y[index + 1]) / 2 - y[index]) * pull;
+    }
+    x = nextX;
+    y = nextY;
+  }
+  if (stroke.tool === "pen") for (let pass = 0; pass < 3; pass++) radius = radius.map((value, index) => (radius[Math.max(0, index - 1)] + value * 2 + radius[Math.min(count - 1, index + 1)]) / 4);
+  return { count, x, y, radius };
+}
+
+/** 把一筆描成一個封閉的輪廓，粗細變化才會平滑；joints 是急轉彎處補上的圓角。 */
+export function traceStroke(stroke: Stroke, outline: Outline, joints: Outline) {
+  const { count, x, y, radius } = centerline(stroke);
+  if (!count) return;
+  if (count === 1) {
+    outline.moveTo(x[0] + radius[0], y[0]);
+    outline.arc(x[0], y[0], radius[0], 0, Math.PI * 2);
+    return;
+  }
+  const left: number[] = [], right: number[] = [];
+  const side = (index: number, normalX: number, normalY: number) => {
+    left.push(x[index] + normalX * radius[index], y[index] + normalY * radius[index]);
+    right.push(x[index] - normalX * radius[index], y[index] - normalY * radius[index]);
+  };
+  const heading: [number, number][] = [];
+  for (let index = 0; index < count - 1; index++) {
+    const dx = x[index + 1] - x[index], dy = y[index + 1] - y[index], length = Math.hypot(dx, dy);
+    heading.push(length > 1e-6 ? [dx / length, dy / length] : heading[index - 1] ?? [1, 0]);
+  }
+  side(0, -heading[0][1], heading[0][0]);
+  for (let index = 1; index < count - 1; index++) {
+    const [inX, inY] = heading[index - 1], [outX, outY] = heading[index];
+    if (inX * outX + inY * outY < 0.6) {
+      side(index, -inY, inX);
+      side(index, -outY, outX);
+      joints.moveTo(x[index] + radius[index], y[index]);
+      joints.arc(x[index], y[index], radius[index], 0, Math.PI * 2);
+    } else {
+      const length = Math.hypot(inX + outX, inY + outY);
+      side(index, -(inY + outY) / length, (inX + outX) / length);
+    }
+  }
+  const last = count - 1;
+  const [endX, endY] = heading[last - 1];
+  side(last, -endY, endX);
+  const curve = (points: number[]) => {
+    for (let index = 2; index < points.length - 2; index += 2) outline.quadraticCurveTo(points[index], points[index + 1], (points[index] + points[index + 2]) / 2, (points[index + 1] + points[index + 3]) / 2);
+    outline.lineTo(points[points.length - 2], points[points.length - 1]);
+  };
+  const reversed: number[] = [];
+  for (let index = right.length - 2; index >= 0; index -= 2) reversed.push(right[index], right[index + 1]);
+  const start = Math.atan2(heading[0][1], heading[0][0]), end = Math.atan2(endY, endX), quarter = Math.PI / 2;
+  outline.moveTo(left[0], left[1]);
+  curve(left);
+  outline.arc(x[last], y[last], radius[last], end + quarter, end - quarter, true);
+  curve(reversed);
+  outline.arc(x[0], y[0], radius[0], start - quarter, start - quarter * 3, true);
+  outline.closePath();
+}
+
+const shapes = new WeakMap<Stroke, Path2D[]>();
+
+function shapeOf(stroke: Stroke) {
+  const outline = new Path2D(), joints = new Path2D();
+  traceStroke(stroke, outline, joints);
+  return [outline, joints];
+}
+
+/** 畫一筆。寫完的筆跡會記住輪廓，翻頁與重畫時不必重算；live 是還在寫的那一筆。 */
+export function drawStroke(context: CanvasRenderingContext2D, stroke: Stroke, live = false) {
+  let shape = live ? undefined : shapes.get(stroke);
+  if (!shape) {
+    shape = shapeOf(stroke);
+    if (!live) shapes.set(stroke, shape);
+  }
+  context.fillStyle = inkColors[stroke.tool][stroke.color].value;
   // 螢光筆墊在筆跡底下，重複塗也不會變深。
   context.globalCompositeOperation = stroke.tool === "marker" ? "destination-over" : "source-over";
-  const line = (index: number, draw: () => void) => {
-    context.lineWidth = strokeWidth(stroke, points[index * 3 + 2]);
-    context.beginPath();
-    draw();
-    context.stroke();
-  };
-  for (let index = Math.max(1, start); index < count; index++) line(index, () => {
-    if (index === 1) context.moveTo(x(0), y(0)); else context.moveTo(midX(index - 2), midY(index - 2));
-    context.quadraticCurveTo(x(index - 1), y(index - 1), midX(index - 1), midY(index - 1));
-  });
-  if (finish && count) line(count - 1, () => {
-    if (count === 1) context.moveTo(x(0), y(0)); else context.moveTo(midX(count - 2), midY(count - 2));
-    context.lineTo(x(count - 1), y(count - 1));
-  });
+  for (const path of shape) context.fill(path);
 }
 
 /** 橡皮擦碰到這一筆了嗎？ */
@@ -86,20 +152,43 @@ export function readBackup(text: string): Ink {
   return Object.fromEntries(Object.entries(pages as Ink).map(([id, strokes]) => [id, strokes.map(({ tool, color, size, points }) => ({ tool, color, size, points }))]));
 }
 
-/** 壓成一行字：工具、顏色、粗細，再接每一點與前一點的差。比直接存座標小一半以上。 */
-export function encodeStroke({ tool, color, size, points }: Stroke) {
-  const units = points.map((value, index) => Math.round(value * (index % 3 === 2 ? 100 : 10)));
-  return [tool, color, size, ...units.map((value, index) => index < 3 ? value : value - units[index - 3])].join(" ");
+const texts = new WeakMap<Stroke, string>();
+
+/** 壓成一行字：工具、顏色、粗細，再接每一點與前一點的差。比直接存座標小一半以上，存檔也快得多。 */
+export function encodeStroke(stroke: Stroke) {
+  let text = texts.get(stroke);
+  if (text === undefined) {
+    const { tool, color, size, points } = stroke;
+    const units = points.map((value, index) => Math.round(value * (index % 3 === 2 ? 100 : 10)));
+    text = [tool, color, size, ...units.map((value, index) => index < 3 ? value : value - units[index - 3])].join(" ");
+    texts.set(stroke, text);
+  }
+  return text;
 }
 
-/** 還原 encodeStroke；不是有效的筆跡就回傳 null。 */
-export function decodeStroke(text: string): Stroke | null {
-  if (text.length > 600_000 || !/^(?:pen|marker)(?: -?\d{1,7})+$/.test(text)) return null;
-  const [tool, color, size, ...deltas] = text.split(" ");
-  const units: number[] = [];
-  deltas.forEach((value, index) => units.push(Number(value) + (index < 3 ? 0 : units[index - 3])));
-  const stroke = { tool, color: Number(color), size: Number(size), points: units.map((value, index) => value / (index % 3 === 2 ? 100 : 10)) };
-  return isStroke(stroke) ? stroke : null;
+/** 還原 encodeStroke；不是有效的筆跡就回傳 null。打開書時會一次讀進上萬筆，所以逐字讀，不用正規表示式。 */
+export function decodeStroke(text: string, id?: string): Stroke | null {
+  const space = text.indexOf(" ");
+  if (space < 0 || text.length > 600_000) return null;
+  const numbers: number[] = [];
+  for (let at = space + 1; at <= text.length; at++) {
+    const negative = text.charCodeAt(at) === 45;
+    if (negative) at++;
+    const from = at;
+    let value = 0;
+    for (let code = text.charCodeAt(at); code >= 48 && code <= 57; code = text.charCodeAt(++at)) value = value * 10 + code - 48;
+    if (at === from || at - from > 7 || (at < text.length && text.charCodeAt(at) !== 32)) return null;
+    numbers.push(negative ? -value : value);
+  }
+  const [color, size] = numbers;
+  const points: number[] = [];
+  let x = 0, y = 0, pressure = 0;
+  for (let index = 2; index + 2 < numbers.length; index += 3) points.push((x += numbers[index]) / 10, (y += numbers[index + 1]) / 10, (pressure += numbers[index + 2]) / 100);
+  const stroke = { tool: text.slice(0, space), color, size, points };
+  if ((numbers.length - 2) % 3 || !isStroke(stroke)) return null;
+  texts.set(stroke, text);
+  if (id) ids.set(stroke, id);
+  return stroke;
 }
 
 /** cyrb53：不同種子各算一次，合起來約 106 位元，同一頁不會撞號。 */

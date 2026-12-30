@@ -435,3 +435,50 @@ test("bundles a glyph for every character so pages wrap the same on every device
   assert.deepEqual([...missing], [], "缺字，請重跑 scripts/build-font.py");
   assert.match(await read("book.css"), /\.book-page :is\(cite, small, footer\) \{ font-family: inherit; \}/);
 });
+
+test("draws a stroke as one smooth closed outline", async () => {
+  const { traceStroke } = await load("ink.ts");
+  const record = () => { const calls = []; return { calls, ...Object.fromEntries(["moveTo", "lineTo", "quadraticCurveTo", "arc", "closePath"].map((name) => [name, (...args) => calls.push([name, ...args])])) }; };
+  const trace = (points, tool = "pen") => { const outline = record(), joints = record(); traceStroke({ tool, color: 0, size: 1, points }, outline, joints); return { outline: outline.calls, joints: joints.calls }; };
+  const dot = trace([50, 50, 0.5]);
+  assert.deepEqual(dot.outline.map(([name]) => name), ["moveTo", "arc"]);
+  assert.deepEqual(trace([]).outline, []);
+  const line = trace(Array.from({ length: 20 }, (_, index) => [100 + index * 3, 200, 0.5]).flat());
+  assert.equal(line.joints.length, 0);
+  assert.equal(line.outline.at(-1)[0], "closePath");
+  // 筆尖不能落後：最後一點一定畫到。
+  assert.ok(line.outline.some(([name, x, y]) => name === "arc" && x === 157 && y === 200));
+  // 直角轉彎要補圓角；所有數字都要有效，重疊的點也一樣。
+  const corner = trace([[10, 10], [40, 10], [40, 10], [40, 40]].flatMap(([x, y]) => [x, y, 0]));
+  assert.ok(corner.joints.length > 0);
+  for (const [, ...values] of [...corner.outline, ...corner.joints]) for (const value of values) assert.ok(typeof value === "boolean" || Number.isFinite(value));
+});
+
+test("turns a page with the finger and settles it naturally", async () => {
+  const { dragSpan, fingerSpeed, progressAt, restingAt, settlesForward, springStep, turnedAt } = await load("page-turn.ts");
+  for (const value of [0, 0.1, 0.5, 0.9, 1]) assert.ok(Math.abs(progressAt(turnedAt(value)) - value) < 1e-9);
+  // 攤開兩頁：從右頁外緣拖到左頁外緣，剛好翻完。
+  assert.equal(2 / dragSpan(1, true, true), 1);
+  assert.equal(2 / dragSpan(-1, false, true), 1);
+  // 一次一頁：拖到書脊時書頁剛好立起來。
+  assert.equal(0.9 / dragSpan(0.9, true, false), 0.5);
+  assert.equal(restingAt(false, false), 0.5);
+  // 慢慢拖一點會彈回，拖得夠遠才翻；甩得快就照方向，往回甩也算取消。
+  for (const spread of [true, false]) {
+    assert.equal(settlesForward(0.1, 0, true, spread), false);
+    assert.equal(settlesForward(0.45, 0, true, spread), true);
+    assert.equal(settlesForward(0.05, -600, true, spread), true);
+    assert.equal(settlesForward(0.45, 600, true, spread), false);
+    assert.equal(settlesForward(restingAt(false, spread) - 0.05, 0, false, spread), true);
+    assert.equal(settlesForward(0.1, 0, false, spread), false);
+  }
+  assert.equal(fingerSpeed([{ x: 100, at: 0 }, { x: 60, at: 50 }, { x: 20, at: 100 }], 105), -800);
+  assert.equal(fingerSpeed([{ x: 100, at: 0 }, { x: 20, at: 100 }], 300), 0, "停住再放手不算甩");
+  // 彈簧會停在終點，不會衝過頭，也不會拖太久。
+  for (const [from, speed, goal] of [[0, 0, 1], [1, 0, 0], [0.4, 6, 1], [0.6, -6, 0], [0.5, -6, 1]]) {
+    let turned = from, velocity = speed, done = false, time = 0;
+    while (!done && time < 3) { [turned, velocity, done] = springStep(turned, velocity, goal, 1 / 60, 95); time += 1 / 60; assert.ok(turned > -0.4 && turned < 1.4); }
+    assert.equal(turned, goal);
+    assert.ok(time < 1, `${from}→${goal} 花了 ${time} 秒`);
+  }
+});
