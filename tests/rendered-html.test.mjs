@@ -342,7 +342,7 @@ test("never lets the screen size change the layout under saved handwriting", asy
   for (const [block] of css.matchAll(/@media[\s\S]*?\n?\}\s*\}/g)) assert.doesNotMatch(block, /book-page|book-body/);
   assert.match(css, /\.book-page \{[^}]*width: 720px; height: 900px/);
   assert.match(css, /\.book-stage \{[^}]*touch-action: none/);
-  assert.match(await read("layout.tsx"), /native\.css";\nimport "\.\/book\.css"/);
+  assert.match(await read("layout.tsx"), /native\.css";\nimport "\.\/book\.css";\nimport "\.\/apple\.css"/);
 });
 
 test("syncs handwriting stroke by stroke so devices never overwrite each other", async () => {
@@ -505,4 +505,32 @@ test("offers sign-in outside the book and keeps account data apart", async () =>
   assert.match(await read("progress-store.ts"), /taiyi-progress-\$\{userId\}/);
   // 診斷資訊只能有變數名稱，不能有內容。
   assert.match(await read("auth.ts"), /filter\(\(\[, value\]\) => !value\)\.map\(\(\[name\]\) => name\)/);
+});
+
+test("applies the Apple design only on iPhone, iPad and Mac", async () => {
+  const { appleScript } = await load("apple-script.ts");
+  const run = (platform, maxTouchPoints, textSize = 17) => {
+    const root = { dataset: {}, style: { setProperty: (name, value) => { root[name] = value; } }, appendChild: () => {} };
+    const metas = [];
+    const document = { documentElement: root, createElement: () => ({ style: {}, remove: () => {} }), head: { prepend: (meta) => metas.push(meta) } };
+    new Function("navigator", "document", "getComputedStyle", appleScript)({ platform, maxTouchPoints }, document, () => ({ fontSize: `${textSize}px` }));
+    return { kind: root.dataset.apple, type: root["--type"], metas: metas.length };
+  };
+  assert.deepEqual(run("iPhone", 5), { kind: "iphone", type: "1.000", metas: 2 });
+  assert.equal(run("MacIntel", 5).kind, "ipad", "iPadOS 會自稱是 Mac");
+  assert.equal(run("iPad", 5).kind, "ipad");
+  assert.deepEqual(run("MacIntel", 0), { kind: "mac", type: undefined, metas: 2 });
+  assert.equal(run("iPhone", 5, 23).type, "1.350", "文字放大有上限");
+  for (const other of ["Win32", "Linux armv8l", "Linux x86_64", ""]) assert.deepEqual(run(other, 5), { kind: undefined, type: undefined, metas: 0 }, other);
+});
+
+test("keeps every Apple style scoped and never touches the book page layout", async () => {
+  const css = (await read("apple.css")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/@keyframes [^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
+  const selectors = [...css.matchAll(/([^{}]+)\{/g)].map(([, selector]) => selector.trim()).filter((selector) => !selector.startsWith("@"));
+  assert.ok(selectors.length > 150);
+  for (const selector of selectors) assert.match(selector, /^\[data-(?:apple|glide)/, selector);
+  // 書頁裡只能還原顏色與字型，不能改尺寸或間距，否則手寫筆跡會對不準。
+  for (const [, selector, body] of css.matchAll(/([^{}]*\.book-page[^{}]*)\{([^}]*)\}/g)) assert.doesNotMatch(body, /(?:^|[;\s])(?:font-size|line-height|width|height|margin|padding|gap|display|position|inset)\s*:/, selector);
+  // 其他裝置沒有定義 --a-* 色票，一律用原本的顏色。
+  for (const file of ["globals.css", "practice.css", "visuals.css", "refine.css", "native.css", "book.css"]) for (const [use] of (await read(file)).matchAll(/var\(--a-[a-z0-9-]+\)/g)) assert.fail(`${file} 的 ${use} 沒有預設顏色`);
 });

@@ -6,6 +6,8 @@ import "./visuals.css";
 import "./refine.css";
 import "./native.css";
 import "./book.css";
+import "./apple.css";
+import { appleScript } from "./apple-script";
 
 const title = "太易學堂｜互動式易經八卦學習";
 const description = "從陰陽、八卦到六十四卦與實占情境，以互動卦盤和問答循序學習易經。";
@@ -23,5 +25,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f3efe5" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="zh-Hant"><body>{children}</body></html>;
+  // 平台判斷要在畫面出現前完成，所以是行內的程式；它會改 <html> 的屬性，因此略過這一層的比對。
+  return <html lang="zh-Hant" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: appleScript }} /></head><body>{children}</body></html>;
 }

@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import { flushSync } from "react-dom";
 import { beginnerLessons } from "./beginner-lessons";
 import { glossary, hexagrams } from "./content";
 import { hexagramDetails } from "./hexagram-details";
 import { Icon } from "./icons";
 import { scenarios } from "./scenarios";
 
-type Props = { onLesson: (id: number) => void; onHexagram: (number: number) => void; onScenario: (id: number) => void; onGlossary: () => void };
+/** open：由分頁列的搜尋鈕打開（iPhone 與直放的 iPad）。 */
+export type SearchHandle = { open: () => void };
+const ideas = ["乾卦", "飛龍在天", "離職", "无咎", "陰陽"];
+
+type Props = { ref?: Ref<SearchHandle>; onLesson: (id: number) => void; onHexagram: (number: number) => void; onScenario: (id: number) => void; onGlossary: () => void };
 type Result = { key: string; title: string; note: string; open: () => void };
 const LIMIT = 6;
 
@@ -15,12 +20,14 @@ const LIMIT = 6;
 const plain = (text: string) => text.replace(/[\s\p{P}]/gu, "").replaceAll("无", "無").replaceAll("于", "於").toLowerCase();
 
 /** 一次找遍課程、六十四卦（含每一條爻辭）、術語與情境。 */
-export function Search({ onLesson, onHexagram, onScenario, onGlossary }: Props) {
+export function Search({ ref, onLesson, onHexagram, onScenario, onGlossary }: Props) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const keyword = plain(query);
+  // iOS 只在點擊的當下允許叫出鍵盤，所以要先把畫面更新完，馬上移入焦點。
+  useImperativeHandle(ref, () => ({ open: () => { flushSync(() => setOpen(true)); input.current?.focus(); } }), []);
 
   const groups = useMemo(() => {
     if (!keyword) return [];
@@ -62,8 +69,10 @@ export function Search({ onLesson, onHexagram, onScenario, onGlossary }: Props) 
     result.open();
   }
 
-  return <div className="search" ref={box} role="search">
+  return <div className={`search ${open ? "is-open" : ""}`} ref={box} role="search">
     <label className="search-wrap"><Icon name="search" /><input ref={input} type="search" value={query} onChange={(event) => { setQuery(event.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing && groups[0]) pick(groups[0].items[0]); }} aria-label="搜尋課程、卦、爻辭與術語" placeholder="搜尋卦、課程" enterKeyHint="search" autoComplete="off" autoCorrect="off" /></label>
+    <button className="search-cancel" onClick={() => { setOpen(false); setQuery(""); }}>取消</button>
+    {open && !keyword && <div className="search-ideas"><h3>可以試試</h3>{ideas.map((idea) => <button onClick={() => { setQuery(idea); input.current?.focus(); }} key={idea}>{idea}</button>)}</div>}
     {open && keyword && <div className="search-results">
       {groups.map(({ name, items }) => <section key={name}><h3>{name}<small>{items.length > LIMIT ? `前 ${LIMIT} 筆，共 ${items.length} 筆` : ""}</small></h3>{items.slice(0, LIMIT).map((item) => <button className="row" onClick={() => pick(item)} key={item.key}><span className="row-text"><b>{item.title}</b><small>{item.note}</small></span></button>)}</section>)}
       {!groups.length && <p role="status">找不到「{query.trim()}」。可以試試卦名、爻辭裡的字，或「離職」「感情」這類情境。</p>}
