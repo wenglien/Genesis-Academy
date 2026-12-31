@@ -16,7 +16,7 @@
 
 ## Apple 裝置的介面
 
-`app/apple-script.ts` 在畫面出現前判斷是不是 iPhone、iPad 或 Mac，是的話在 `<html>` 加上 `data-apple`，並套用 `app/apple.css`：系統字級與配色、深色模式、玻璃材質、分段控制、分組清單。其他裝置不受影響。
+`app/apple-script.ts` 在畫面出現前判斷是不是 iPhone、iPad 或 Mac，是的話在 `<html>` 加上 `data-apple`，並套用 `app/apple.css`：系統字級、深色模式（淺色沿用米紙色）、玻璃材質、分段控制、分組清單。其他裝置不受影響。
 
 - 其他樣式檔的顏色寫成 `var(--a-名稱, 原本的顏色)`，色票只在 `apple.css` 定義。新增顏色時照這個寫法，深色模式才會跟著變。
 - `app/apple.ts` 是推入與返回的換頁動畫，`app/use-sheet.ts` 是可以往下拉收起的卡片頁。

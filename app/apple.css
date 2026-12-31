@@ -3,16 +3,17 @@
 
 [data-apple] {
   color-scheme: light dark;
-  --paper: #f2f2f7; --cream: #ffffff; --ink: #000000; --muted: #66666c; --line: rgba(60,60,67,.18); --red: #b3352a; --pine: #2c5a47;
-  --row: rgba(118,118,128,.1); --radius: 20px; --radius-control: 14px;
+  /* 淺色是米紙色，和其他裝置、書頁相同；不用系統的冷灰白。 */
+  --paper: #f3efe5; --cream: #fbf9f3; --ink: #17231f; --muted: #5a625b; --line: rgba(96,74,34,.2); --red: #b3352a; --pine: #2c5a47;
+  --row: rgba(120,92,44,.09); --radius: 20px; --radius-control: 14px;
   --a-panel: #1c1c1e; --a-feature: #2b5140; --a-tint: #b3352a;
-  --a-fill: rgba(118,118,128,.12); --a-track: rgba(118,118,128,.2); --a-green: rgba(38,120,84,.1); --a-red: rgba(179,53,42,.08);
-  --a-line: rgba(60,60,67,.18); --a-green-line: rgba(38,120,84,.2); --a-red-line: rgba(179,53,42,.32);
-  --a-ink-2: #2c2c2e; --a-ink-3: #b4b4ba; --a-green-ink: #1d6a48; --a-gua-off: rgba(60,60,67,.2);
-  --thumb: #ffffff;
-  --glass: rgba(249,249,251,.74); --glass-solid: #f9f9fb;
-  --glass-edge: inset 0 0 0 .5px rgba(255,255,255,.75), 0 0 0 .5px rgba(0,0,0,.09), 0 10px 30px rgba(0,0,0,.13);
-  --hairline: rgba(60,60,67,.24);
+  --a-fill: rgba(120,92,44,.11); --a-track: rgba(120,92,44,.22); --a-green: rgba(38,120,84,.1); --a-red: rgba(179,53,42,.08);
+  --a-line: rgba(96,74,34,.2); --a-green-line: rgba(38,120,84,.2); --a-red-line: rgba(179,53,42,.32);
+  --a-ink-2: #33403a; --a-ink-3: #bdb29c; --a-green-ink: #1d6a48; --a-gua-off: rgba(96,74,34,.2);
+  --thumb: #fffdf7;
+  --glass: rgba(250,247,239,.76); --glass-solid: #faf7ef;
+  --glass-edge: inset 0 0 0 .5px rgba(255,253,246,.8), 0 0 0 .5px rgba(70,50,20,.13), 0 10px 30px rgba(70,50,20,.15);
+  --hairline: rgba(96,74,34,.26);
   --spring: linear(0, 0.06, 0.194, 0.351, 0.503, 0.637, 0.746, 0.831, 0.893, 0.938, 0.967, 0.987, 0.998, 1.004, 1.007, 1.008, 1.007, 1.006, 1.005, 1.004, 1.003, 1.002, 1.001, 1.001, 1);
   --large: calc(34px * var(--type, 1)); --title: calc(28px * var(--type, 1)); --title-2: calc(22px * var(--type, 1)); --title-3: calc(20px * var(--type, 1));
   --body: calc(17px * var(--type, 1)); --callout: calc(16px * var(--type, 1)); --sub: calc(15px * var(--type, 1)); --note: calc(13px * var(--type, 1));
@@ -32,7 +33,7 @@
   }
 }
 @media (prefers-reduced-transparency: reduce) { [data-apple] { --glass: var(--glass-solid); } }
-@media (prefers-contrast: more) { [data-apple] { --muted: #48484c; --line: rgba(60,60,67,.5); --a-line: rgba(60,60,67,.5); } }
+@media (prefers-contrast: more) { [data-apple] { --muted: #414a43; --line: rgba(96,74,34,.55); --a-line: rgba(96,74,34,.55); } }
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) { [data-apple] { --muted: #c8c8ce; --line: rgba(150,150,156,.7); --a-line: rgba(150,150,156,.7); } }
 
 /* 字：介面用系統字；古文、卦名與書本保留宋體 */
@@ -237,7 +238,7 @@
 }
 
 /* 書本：深色工具列換成玻璃，紙張保持原色 */
-[data-apple] .book { background: #dcdce1; }
+[data-apple] .book { background: #d8cfbd; }
 [data-apple] :is(.book-bar, .book-foot) { background: var(--glass-solid); color: var(--ink); }
 [data-apple] .book-bar { border-bottom: .5px solid var(--hairline); }
 [data-apple] .book-foot { border-top: .5px solid var(--hairline); }

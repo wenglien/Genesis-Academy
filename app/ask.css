@@ -104,6 +104,20 @@ button.ask-seal:active { background: var(--a-tint, var(--red)); color: #fff; }
   .ask-tab.is-lesson .emblem { width: 38px; height: 38px; }
 }
 @media (min-width: 600px) and (max-width: 860px) { [data-apple="ipad"] .ask-tab.is-lesson { bottom: 28px; } }
+@media (max-width: 599px) {
+  :is(.ask-tab.is-book, .book-return) { width: 33px; padding-bottom: 24px; gap: 7px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 11px), 0 100%); }
+  .ask-tab.is-book { right: 3px; }
+  .book-return { left: 3px; }
+  .ask-tab.is-book .emblem { width: 24px; height: 24px; }
+  :is(.ask-tab.is-book, .book-return) span { font-size: 14px; }
+}
+/* 手機：貼在右邊緣的窄書籤，落在文字外側的空白，不擋內容也不擋「下一步」 */
+@media (max-width: 599px) {
+  .ask-tab.is-lesson { top: 34dvh; right: 0; bottom: auto; width: calc(33px + env(safe-area-inset-right)); min-height: 0; padding: 9px env(safe-area-inset-right) 13px 0; border-radius: 13px 0 0 13px; box-shadow: 0 3px 14px rgba(90,20,10,.28); flex-direction: column; gap: 8px; }
+  .ask-tab.is-lesson::after { content: ""; position: absolute; inset: -8px 0 -8px -12px; }
+  .ask-tab.is-lesson .emblem { width: 25px; height: 25px; }
+  .ask-tab.is-lesson span { display: block; writing-mode: vertical-rl; font: 600 15px/1 var(--serif); letter-spacing: .14em; }
+}
 @keyframes ask-slide { from { opacity: 0; transform: translateX(60px); } }
 @keyframes ask-rise { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { .ask-tab, .ask-panel, .book-return, .lesson-return, .ask-face .emblem, .ask-face::after { animation: none !important; } }
