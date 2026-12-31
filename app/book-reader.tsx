@@ -92,7 +92,7 @@ const syncText: Record<SyncStatus, string> = { syncing: "同步中…", synced: 
 type Props = { account: Account; page: number; onPage: (index: number) => void; onExit: () => void; onStudy: () => void };
 
 /** 全螢幕的書：橫放時攤開兩頁，直放時一次一頁。 */
-export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
+export function BookReader({ account, page, onPage: showPage, onExit, onStudy }: Props) {
   const notes = useInk(account.user?.id ?? null);
   const { ink, status, read, write, remember, setWriting, leave } = notes;
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -120,6 +120,18 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
   const canUndo = notes.past.some(({ id }) => visible.includes(id));
   const canRedo = notes.future.some(({ id }) => visible.includes(id));
 
+  /** 從答案翻走之前讀到哪一頁，夾一條書籤，隨時可以翻回去。 */
+  const [marked, setMarked] = useState<number | null>(null);
+  /** 翻走之後，自己又翻了幾次。翻得夠遠，代表已經在讀別的地方，書籤就收掉。 */
+  const strayed = useRef(0);
+  const at = useRef(page);
+  useEffect(() => { at.current = page; }, [page]);
+  const onPage = useCallback((to: number) => {
+    if (to !== at.current) strayed.current++;
+    showPage(to);
+    setMarked((mark) => mark === null || spreadOf(mark)[0] === spreadOf(to)[0] || strayed.current > 4 ? null : mark);
+  }, [showPage]);
+
   const shiftOf = useCallback((index: number) => !spread ? 0 : index === 0 ? -0.25 : index === bookPages.length - 1 ? 0.25 : 0, [spread]);
   const sheetOf = useCallback(({ from, to }: Turn) => {
     const sides = (index: number): [number | null, number | null] => spread ? spreadOf(index) : [null, index];
@@ -137,6 +149,12 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
     setDirectory(null);
     if (to === page) return;
     if (spread && spreadOf(to)[0] === spreadOf(page)[0]) { turning.finish(); onPage(to); } else turning.flipTo(to);
+  }
+  function openPassage(to: number) {
+    // 連續看好幾個出處，還是記著最一開始讀的那一頁。
+    if (spreadOf(to)[0] !== spreadOf(page)[0]) setMarked((mark) => mark ?? page);
+    strayed.current = -1;
+    open(to);
   }
   const flip = (direction: 1 | -1) => open(turnFrom(page, direction, spread));
   // 書頁裡的目錄按鈕用同一個函式，翻頁時才不必重畫每一頁。
@@ -493,7 +511,8 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
       {/* 透明畫布，只放正在寫的那一筆，跟著筆尖移動。 */}
       <canvas className="book-live" ref={live} aria-hidden="true" />
     </div>
-    <AskPanel place="book" page={bookPages[page].id} onOpen={(passage) => open(pageOf(passage.page))} onToggle={() => { resizing.current = volume.current?.getBoundingClientRect() ?? null; }} />
+    {marked !== null && <button className="book-return" onClick={() => open(marked)} aria-label={`翻回原本的第 ${marked} 頁：${bookPages[marked].title}`}><Icon name="back" /><span>回原頁</span><small>{marked}</small></button>}
+    <AskPanel place="book" page={bookPages[page].id} onOpen={(passage) => openPassage(pageOf(passage.page))} origin={marked === null ? null : { label: `翻回第 ${marked} 頁 · ${bookPages[marked].title}`, onReturn: () => open(marked) }} onToggle={() => { resizing.current = volume.current?.getBoundingClientRect() ?? null; }} />
     </div>
 
     <div className="book-foot">
@@ -504,7 +523,7 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
       <button className="book-button" onClick={() => flip(1)} disabled={turnFrom(page, 1, spread) === page} aria-label="下一頁">→</button>
     </div>
 
-    {directory !== null && <Directory account={account} sync={signedOut ? "signed-out" : notes.sync} onSync={notes.syncNow} start={directory} page={page} ink={ink} onOpen={open} onClose={() => setDirectory(null)} onRestore={(incoming) => { const changed = mergeInk(ink ?? {}, incoming); for (const [id, strokes] of Object.entries(changed)) write(id, strokes); return Object.keys(changed).length; }} />}
+    {directory !== null && <Directory account={account} sync={signedOut ? "signed-out" : notes.sync} onSync={notes.syncNow} start={directory} page={page} ink={ink} onOpen={(to) => { setMarked(null); open(to); }} onClose={() => setDirectory(null)} onRestore={(incoming) => { const changed = mergeInk(ink ?? {}, incoming); for (const [id, strokes] of Object.entries(changed)) write(id, strokes); return Object.keys(changed).length; }} />}
   </main>;
 }
 

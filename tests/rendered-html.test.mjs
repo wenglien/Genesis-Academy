@@ -752,3 +752,17 @@ test("keeps the reading companion honest and careful", async () => {
   // 回答不能寫進資料庫，和隱私權政策說的一樣。
   assert.doesNotMatch(route, /accounts\(|pool|insert/);
 });
+
+test("always offers a way back after following a source", async () => {
+  const reader = await read("book-reader.tsx");
+  assert.match(reader, /className="book-return" onClick=\{\(\) => open\(marked\)\}/);
+  assert.match(reader, /setMarked\(\(mark\) => mark \?\? page\)/, "看好幾個出處，也要回到最一開始那一頁");
+  const page = await read("page.tsx");
+  assert.match(page, /setOrigin\(\(first\) => first \?\?/);
+  assert.match(page, /className="lesson-return"/);
+  // 書裡的每一種課程頁，都要對得到課程的步驟。
+  const outline = await read("book-outline.ts");
+  const parts = [...outline.match(/const lessonPages: LessonPage\[\] = \[([^\]]+)\]/)[1].matchAll(/"([\w-]+)"/g)].map(([, part]) => part).filter((part) => !part.startsWith("note"));
+  const steps = (await read("beginner-reader.tsx")).match(/const stepOfPart[^{]+\{([^}]+)\}/)[1];
+  for (const part of parts) assert.match(steps, new RegExp(`\\b${part}: \\d`), part);
+});

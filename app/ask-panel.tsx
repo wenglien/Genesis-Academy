@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { stripReasoning, toPlainText } from "./ai-response.mjs";
-import { PASSAGE_HEADER, QUESTION_LIMIT, citedIn, needsCare, readAnswer, suggestionsFor, type AskRequest } from "./ask";
+import { PASSAGE_HEADER, QUESTION_LIMIT, citedIn, needsCare, readAnswer, suggestionsFor, type AnswerPart, type AskRequest } from "./ask";
 import { pageOf } from "./book-outline";
 import { excerpt, passageOf, searchBook, type Passage } from "./book-search";
 import { Emblem } from "./brand";
@@ -20,8 +20,6 @@ type Turn = {
 
 /** 這次打開網站期間的對話。換課、開關書本都還在，重新整理就清空，不存到任何地方。 */
 let kept: Turn[] = [];
-/** 看不見的連接字元，出處編號才不會單獨掉到下一行。 */
-const glue = "\u2060";
 /** 便箋放在書的旁邊；畫面不夠寬就從底下升起。和 ask.css 相同。 */
 const beside = "(min-width: 1000px) and (orientation: landscape)";
 
@@ -30,12 +28,14 @@ type Props = {
   /** 正翻開的書頁，見 book-outline.ts。 */
   page: string;
   onOpen: (passage: Passage) => void;
+  /** 從答案翻到別處之後，怎麼回到原本讀的地方。 */
+  origin?: { label: string; onReturn: () => void } | null;
   /** 打開或收起之前通知書本，讓書平順地縮放。 */
   onToggle?: () => void;
 };
 
 /** 問小點：先在書裡找，再請 AI 根據找到的段落回答，並附上在哪一頁。 */
-export function AskPanel({ place, page, onOpen, onToggle }: Props) {
+export function AskPanel({ place, page, onOpen, origin, onToggle }: Props) {
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>(kept);
   const [draft, setDraft] = useState("");
@@ -143,6 +143,7 @@ export function AskPanel({ place, page, onOpen, onToggle }: Props) {
         {turns.length > 0 && !busy && <button onClick={() => { setTurns([]); field.current?.focus(); }}>清空</button>}
         <button onClick={() => toggle(false)}>收起</button>
       </header>
+      {origin && <button className="ask-return" onClick={origin.onReturn}><Icon name="back" />{origin.label}</button>}
       <div className="ask-log" ref={log} role="log" aria-label="問答" aria-busy={busy}>
         {!turns.length && <div className="ask-welcome">
           <p>讀到不懂的地方，問我就好。我會告訴你書裡哪一頁有寫，點一下就能翻過去。</p>
@@ -160,6 +161,19 @@ export function AskPanel({ place, page, onOpen, onToggle }: Props) {
       </form>
     </section>}
   </>;
+}
+
+/** 出處編號和前面兩個字、後面的標點綁在一起，換行時才不會單獨掉到下一行。 */
+function withSeals(parts: AnswerPart[]) {
+  const runs: { text: string; cites: number[]; end: string }[] = [];
+  for (const part of parts) {
+    const last = runs.at(-1);
+    if (typeof part !== "string") { if (last) { if (!last.cites.includes(part.cite)) last.cites.push(part.cite); } else runs.push({ text: "", cites: [part.cite], end: "" }); continue; }
+    const mark = last?.cites.length ? part.match(/^\s*[，。、；：！？」』）]+/)?.[0] ?? "" : "";
+    if (last && mark) last.end = mark.trim();
+    if (part.slice(mark.length).trim()) runs.push({ text: part.slice(mark.length).trim(), cites: [], end: "" });
+  }
+  return runs;
 }
 
 function TurnView({ turn: { question, passages, answer, state, note }, onShow }: { turn: Turn; onShow: (passage: Passage) => void }) {
@@ -183,7 +197,7 @@ function TurnView({ turn: { question, passages, answer, state, note }, onShow }:
     {answer && <div className={`ask-answer ${state === "asking" ? "is-writing" : ""}`}>{readAnswer(answer, passages.length).map(({ parts, beyond }, index) => {
       const first = beyond && !extra;
       extra ||= beyond;
-      return <p className={beyond ? "is-beyond" : ""} key={index}>{first && <b>書裡沒寫，由 AI 補充，請再查證</b>}{parts.map((part, at) => typeof part === "string" ? part.trimEnd() : <Fragment key={at}>{glue}<button className="ask-seal" onClick={() => onShow(passages[part.cite - 1])} aria-label={`出處 ${part.cite}：${passages[part.cite - 1].title}`}>{part.cite}</button>{glue}</Fragment>)}</p>;
+      return <p className={beyond ? "is-beyond" : ""} key={index}>{first && <b>書裡沒寫，由 AI 補充，請再查證</b>}{withSeals(parts).map(({ text, cites, end }, at) => <Fragment key={at}>{text.slice(0, -2)}<span className="ask-together">{text.slice(-2)}{cites.map((cite) => <button className="ask-seal" onClick={() => onShow(passages[cite - 1])} aria-label={`出處 ${cite}：${passages[cite - 1].title}`} key={cite}>{cite}</button>)}{end}</span></Fragment>)}</p>;
     })}</div>}
     {note && <p className="ask-note" role="status">{note}</p>}
     {listed.length > 0 && <div className="ask-sources">
