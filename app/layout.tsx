@@ -8,6 +8,7 @@ import "./native.css";
 import "./book.css";
 import "./apple.css";
 import "./home.css";
+import "./ask.css";
 import { appleScript } from "./apple-script";
 
 const title = "有點易思｜每天三分鐘，看懂易經";

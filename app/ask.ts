@@ -1,0 +1,51 @@
+import { bookPages, pageOf } from "./book-outline";
+import { beginnerLessons } from "./beginner-lessons";
+import { hexagrams } from "./content";
+import { relationsOf } from "./hexagram-relations";
+
+/** 問小點：畫面和伺服器共用的規則。 */
+export const QUESTION_LIMIT = 300;
+export type AskTurn = { question: string; answer: string };
+export type AskRequest = { question: string; page: string; before: AskTurn[] };
+/** 伺服器用這個標頭告訴畫面：編號 [1]、[2] 各是書裡的哪一段。 */
+export const PASSAGE_HEADER = "x-passages";
+
+/** 提到不想活或傷害自己，就不查書也不問 AI，直接請對方找真的人。 */
+export const needsCare = (text: string) => /自殺|自殘|輕生|想死|去死|不想活|活不下去|活著(?:也)?沒|結束(?:自己的?)?生命|傷害自己/.test(text);
+
+/** 依照正翻開的那一頁，給三個可以直接問的問題。 */
+export function suggestionsFor(id: string): string[] {
+  const page = bookPages[pageOf(id)];
+  if (page.kind === "lesson") {
+    const lesson = beginnerLessons[page.lesson - 1];
+    return ["這一課最重要的一件事是什麼？", `用生活的例子解釋「${lesson.words[0][0]}」`, page.part === "text" ? "這句原文每個字是什麼意思？" : "初學的人最容易弄錯哪裡？"];
+  }
+  if (page.kind === "hexagram") {
+    const { name } = hexagrams[page.hexagram - 1];
+    const other = relationsOf(page.hexagram)[0];
+    return [`「${name}」是在說什麼情況？`, `「${name}」六條線是怎麼走的？`, ...other ? [`「${name}」和「${hexagrams[other.number - 1].name}」有什麼關係？`] : []];
+  }
+  return ["陰陽有好壞之分嗎？", "一個卦要從哪裡開始讀？", "抽到不好的卦怎麼辦？"];
+}
+
+export type AnswerPart = string | { cite: number };
+/** 把回答拆成一段一段，並認出出處編號。AI 寫錯的編號直接拿掉。 */
+export function readAnswer(answer: string, sources: number): { parts: AnswerPart[]; beyond: boolean }[] {
+  let beyond = false;
+  return answer.split(/\n+/).map((line) => line.trim()).filter(Boolean).flatMap((line) => {
+    // 書裡沒有、由 AI 補充的部分，另外標示。
+    const start = line.search(/書裡沒寫到的部分[：:]?/);
+    const pieces = start > 0 ? [line.slice(0, start).trim(), line.slice(start)] : [line];
+    return pieces.filter(Boolean).flatMap((piece) => {
+      if (/^書裡沒寫到的部分/.test(piece)) { beyond = true; piece = piece.replace(/^書裡沒寫到的部分[：:]?\s*/, ""); }
+      const parts: AnswerPart[] = [];
+      for (const part of piece.split(/([[［【]\s*\d+(?:\s*[,，、]\s*\d+)*\s*[\]］】])/)) {
+        if (/^[[［【]\s*\d/.test(part)) for (const [number] of part.matchAll(/\d+/g)) { if (Number(number) >= 1 && Number(number) <= sources) parts.push({ cite: Number(number) }); }
+        else if (part) parts.push(part);
+      }
+      return parts.length ? [{ parts, beyond }] : [];
+    });
+  });
+}
+/** 回答真的用到哪幾段，照第一次出現的順序。 */
+export const citedIn = (answer: string, sources: number) => [...new Set(readAnswer(answer, sources).flatMap(({ parts }) => parts.flatMap((part) => typeof part === "string" ? [] : [part.cite])))];

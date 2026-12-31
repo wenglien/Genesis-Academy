@@ -11,6 +11,8 @@ import { BeginnerReader } from "./beginner-reader";
 import { bookPages, hexagramPage, lessonPage } from "./book-outline";
 import { BookReader, rememberedPage } from "./book-reader";
 import { AccountCard, SignInNotice } from "./account-card";
+import { AskPanel } from "./ask-panel";
+import type { Passage } from "./book-search";
 import { Emblem, Wordmark } from "./brand";
 import { glide } from "./apple";
 import type { Progress } from "./progress";
@@ -291,6 +293,14 @@ export default function Home() {
     }
   }
 
+  /** 課程頁的「問小點」：出處在別課或卦庫，就到網站上對應的頁面。 */
+  function openPassage({ page }: Passage) {
+    const [kind, id] = page.split("-");
+    if (kind === "lesson") openLesson(Number(id));
+    else if (kind === "hexagram") openHexagram(Number(id));
+    else show("glossary");
+  }
+
   function nextQuizGroup() {
     selectQuizGroup((quizGroup + 1) % quizGroups.length);
     scrollToTop();
@@ -402,6 +412,7 @@ export default function Home() {
               <div className="lesson-practice"><b>本課練習</b><p>{currentLesson.practice}</p></div>
               <div className="mastery-box" id="lesson-mastery"><p className="section-kicker">精熟檢核</p><h3>做到以下三件事，才算真正學會</h3>{currentDepth.mastery.map((item) => <label key={item}><input type="checkbox" /><span>{item}</span></label>)}<div className="cross-links"><b>接著串連</b>{currentDepth.connections.map((id) => <button key={id} onClick={() => openLesson(id)}>第 {id} 課 · {beginnerLessons[id - 1].title}</button>)}</div></div>
             </BeginnerReader>
+            {view === "lesson" && <AskPanel place="lesson" page={bookPages[lessonPage(currentLesson.id)].id} onOpen={openPassage} />}
           </div>
 
           <section className="section-block bagua-section" id="bagua" hidden={view !== "bagua"}>

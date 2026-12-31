@@ -20,3 +20,10 @@ export function busyMessage(retryAfter) {
   if (seconds > 600) return "今天的 AI 解讀額度已經用完，請晚一點或明天再試。上方三張卦的解說仍可閱讀。";
   return `現在使用 AI 解讀的人比較多，請等 ${seconds > 0 ? Math.max(seconds, 5) : 60} 秒再試一次。`;
 }
+
+/** 「問小點」的版本：AI 忙不過來時，書裡的段落照樣查得到。 */
+export function askBusyMessage(retryAfter) {
+  const seconds = Math.ceil(Number(retryAfter));
+  if (seconds > 600) return "今天 AI 的額度用完了，明天會恢復。先看書裡怎麼寫。";
+  return `現在問的人比較多，請等 ${seconds > 0 ? Math.max(seconds, 5) : 60} 秒再問。先看書裡怎麼寫。`;
+}

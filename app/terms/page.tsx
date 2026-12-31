@@ -5,7 +5,7 @@ import { LegalPage } from "../legal";
 export const metadata: Metadata = { title: "服務條款｜有點易思", description: "使用有點易思之前，請先了解這些約定。" };
 
 export default function Terms() {
-  return <LegalPage title="服務條款" updated="2026 年 12 月 30 日">
+  return <LegalPage title="服務條款" updated="2026 年 12 月 31 日">
     <p className="legal-lead">歡迎使用「有點易思」（以下稱「本站」）。使用本站，就表示你同意以下約定。不同意的話，請停止使用。</p>
 
     <h2>本站提供什麼</h2>
@@ -19,8 +19,8 @@ export default function Terms() {
       <li>有立即危險時，請撥打當地的緊急電話。在台灣可以撥 110 或 119；心裡很難受時，可以撥 1925 安心專線。</li>
     </ul>
 
-    <h2>AI 解卦</h2>
-    <p>AI 解讀是由電腦自動產生的，可能不正確或不完整，請自己判斷。請不要輸入自己或別人的個人資料。為了讓大家都能使用，AI 服務可能會有使用次數的限制。</p>
+    <h2>AI 解卦與「問小點」</h2>
+    <p>這兩個功能的內容是由電腦自動產生的，可能不正確或不完整，請自己判斷；原文請以書頁為準。請不要輸入自己或別人的個人資料。為了讓大家都能使用，AI 服務可能會有使用次數的限制。</p>
 
     <h2>你的帳號</h2>
     <p>你可以用 Google 帳號登入。請保管好自己的帳號和裝置，在共用的裝置上使用後記得登出。你可以隨時在「學習紀錄」刪除帳號。</p>

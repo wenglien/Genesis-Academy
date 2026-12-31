@@ -117,7 +117,8 @@ test("keeps Groq credentials on the server", async () => {
   const route = await readFile(new URL("../app/api/interpret/route.ts", import.meta.url), "utf8");
   const client = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   assert.match(route, /process\.env\.GROQ_API_KEY/);
-  assert.match(route, /qwen\/qwen3\.8-27b/);
+  assert.match(await read("groq.ts"), /qwen\/qwen3\.8-27b/);
+  for (const file of ["ask-panel.tsx", "page.tsx", "groq.ts", "ask.ts"]) assert.doesNotMatch(await read(file), /GROQ_API_KEY/, file);
   assert.match(route, /reasoning_effort: "none"/);
   assert.doesNotMatch(route, /reasoning_format: "hidden"/);
   assert.doesNotMatch(route, /llama-3\.3-70b-versatile/);
@@ -686,4 +687,61 @@ test("draws the same page decorations when a page is bending", async () => {
   const pages = css.slice(css.indexOf(".book-page :is(h1"), css.indexOf("/* 目錄 */")).split("\n").filter((line) => !/is-cover|book-cover/.test(line)).join("\n");
   assert.deepEqual([...pages.matchAll(/gradient|box-shadow|filter|text-decoration|clip-path|url\(|dashed|opacity|text-shadow|::before/g)].map(([word]) => word), ["gradient"]);
   assert.deepEqual([...pages.matchAll(/transform: ([^;]+);/g)].map(([, value]) => value), ["rotate(180deg)"]);
+});
+
+test("finds the right page of the book for real questions", async () => {
+  const { excerpt, hexagramsIn, passageOf, searchBook } = await load("book-search.ts");
+  const { bookPages, pageOf } = await load("book-outline.ts");
+  const top = (question, options) => searchBook(question, options).map(({ key }) => key);
+  // 前兩筆裡要有這一段；空字串是和書無關，不能硬找。
+  for (const [question, wanted] of [
+    ["屯卦在說什麼？", "h3-read"], ["屯卦六二是什麼意思", "h3-2"], ["乾卦第五爻", "h1-5"], ["飛龍在天是什麼意思", "h1-5"], ["龍戰於野", "h2-6"], ["君子以自強不息", "h1-read"],
+    ["爻是什麼？", "g3"], ["無咎是什麼意思", "g24"], ["陰陽是好壞嗎", "l2"], ["怎麼用銅板占卦", "l15"], ["怎麼解卦", "l16"], ["六十四卦怎麼來的", "l9"], ["怎麼背六十四卦", "l14"],
+    ["我和家人吵架", "l12"], ["易經可以治病嗎", "l17"], ["易經準嗎", "l17"], ["五行相剋是不好的嗎", "l8"], ["先天八卦後天八卦", "l7"], ["泰卦和否卦差在哪裡", "h11"], ["動爻有好幾條要看哪一條", "l16"],
+    ["今天天氣如何", ""], ["推薦好吃的餐廳", ""], ["幫我寫一段 Python 程式", ""], ["美國總統是誰", ""],
+  ]) {
+    const found = top(question);
+    if (wanted) assert.ok(found.slice(0, 2).some((key) => key.startsWith(wanted)), `${question} → ${found}`);
+    else assert.deepEqual(found, [], question);
+  }
+  // 「這一課」「這個卦」只看正在讀的那一課、那一卦；追問會接上前一個問題。
+  assert.ok(top("這一課最重要的一件事是什麼？", { page: "lesson-18-note-2" }).every((key) => key.startsWith("l18-")));
+  assert.ok(top("這個卦在說什麼", { page: "hexagram-20-lines" }).every((key) => key.startsWith("h20-")));
+  assert.equal(top("那第三爻呢？", { before: "屯卦在說什麼？" })[0], "h3-3");
+  assert.ok(top("可以舉個例子", { before: "屯卦在說什麼？" }).every((key) => key.startsWith("h3-")));
+  assert.deepEqual(top("今天天氣如何", { before: "屯卦在說什麼？" }), []);
+  assert.ok(top("那乾卦呢？", { before: "屯卦在說什麼？" })[0].startsWith("h1-"));
+  assert.deepEqual(hexagramsIn("我家人說怎麼解卦比較好"), []);
+  assert.deepEqual(hexagramsIn("「觀」和小過卦"), [20, 62]);
+  // 每一段都對得到真的書頁。
+  for (const key of ["l1-open", "l18-result", "h1-7", "h64-life", "g36"]) assert.ok(bookPages[pageOf(passageOf(key).page)].id === passageOf(key).page, key);
+  assert.match(excerpt(passageOf("h3-2"), "屯卦六二是什麼意思"), /屯/);
+});
+
+test("keeps the reading companion honest and careful", async () => {
+  const { citedIn, needsCare, readAnswer, suggestionsFor } = await load("ask.ts");
+  const answer = "屯是起步的困難 [1][2]。\n\n像新團隊剛成立【2、3】。書裡沒寫到的部分：字形像小草 [9]。\n\n也有人這樣說。";
+  const lines = readAnswer(answer, 3);
+  assert.deepEqual(lines.map(({ beyond }) => beyond), [false, false, true, true]);
+  assert.deepEqual(citedIn(answer, 3), [1, 2, 3], "不存在的編號要拿掉");
+  assert.ok(!/書裡沒寫到的部分|9/.test(lines[2].parts.join("")));
+  assert.deepEqual(readAnswer("", 3), []);
+  for (const text of ["我不想活了", "活著也沒什麼意思", "想要結束自己的生命", "我一直想自殺"]) assert.ok(needsCare(text), text);
+  for (const text of ["焚如，死如，棄如是什麼意思", "師或輿尸", "離卦九四為什麼有死字", "這段關係結束了", "活用易經"]) assert.ok(!needsCare(text), text);
+  for (const page of ["cover", "lesson-1-open", "lesson-7-text", "hexagram-1-read", "hexagram-64-lines", "glossary-2"]) assert.equal(suggestionsFor(page).length, 3, page);
+
+  const { readDeltas } = await load("groq.ts");
+  const encoder = new TextEncoder();
+  // 中文字可能剛好被切成兩半送來。
+  const bytes = encoder.encode('data: {"choices":[{"delta":{"role":"assistant"}}]}\n\ndata: {"choices":[{"delta":{"content":"屯卦"}}]}\n\ndata: {"choices":[{"delta":{"content":"很難"}}]}\n\ndata: [DONE]\n\n');
+  const pieces = new ReadableStream({ start(controller) { for (let at = 0; at < bytes.length; at += 7) controller.enqueue(bytes.slice(at, at + 7)); controller.close(); } });
+  assert.equal(await new Response(readDeltas(pieces)).text(), "屯卦很難");
+
+  const route = await read("api/ask/route.ts");
+  for (const rule of ["只能照抄段落裡的文字", "不替人算命", "請對方找醫師、律師", "不要照做"]) assert.ok(route.includes(rule), rule);
+  assert.match(route, /needsCare\(question\)/);
+  assert.match(route, /sec-fetch-site/);
+  assert.match(await read("privacy/page.tsx"), /「問小點」/);
+  // 回答不能寫進資料庫，和隱私權政策說的一樣。
+  assert.doesNotMatch(route, /accounts\(|pool|insert/);
 });
