@@ -89,8 +89,16 @@ test("rejects biased uint32 values before choosing a card", () => {
 
 test("keeps mobile navigation touch-friendly and safe-area aware", async () => {
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(css, /bottom: max\(10px, env\(safe-area-inset-bottom\)\)/);
-  assert.match(css, /\.mobile-nav button \{ flex: 1;[^}]*min-height: 48px/);
+  const glass = (await read("glass.css")).replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(glass, /\.glass-bar \{ position: fixed;[^}]*top: var\(--top\)/);
+  assert.match(glass, /--top: max\(8px, calc\(env\(safe-area-inset-top\) \+ 2px\)\)/);
+  assert.match(glass, /\.glass-nav \{[^}]*height: 52px; padding: 4px;/, "按鈕高 44");
+  assert.match(glass, /\.glass-nav button \{[^}]*min-width: 44px/);
+  // iOS 的網址列會收合：手機上固定的東西只能從上緣算起，不能用 bottom 或會變動的高度，否則捲動時會上下跳。
+  assert.doesNotMatch(glass, /[^-]bottom: (?!0)|\d(?:d|s|l)?vh/);
+  const ask = await read("ask.css");
+  assert.match(ask, /\.ask-tab\.is-lesson \{ z-index: 41; top: var\(--top\);[^}]*bottom: auto; width: 52px;/);
+  for (const file of ["ask.css", "home.css", "glass.css"]) assert.doesNotMatch(await read(file), /(?:^|[;{\s])(?:top|bottom): [^;]*\ddvh/, file);
   assert.match(css, /\.lesson-diagram \{ grid-template-columns: 1fr;/);
   assert.match(css, /\.lesson-diagram ol \{ grid-template-columns: 1fr;/);
   assert.match(css, /\.hexagram-detail\.mobile-open \{ display: block; position: fixed; top: max\(8px, env\(safe-area-inset-top\)\);[^}]*bottom: max\(8px, env\(safe-area-inset-bottom\)\)/);
@@ -104,9 +112,10 @@ test("keeps mobile navigation touch-friendly and safe-area aware", async () => {
 
 test("shows one focused learning view at a time", async () => {
   const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
-  assert.match(source, /hidden=\{view !== "courses"\}/);
-  assert.match(source, /hidden=\{view !== "hexagrams"\}/);
-  assert.match(source, /hidden=\{view !== "casting"\}/);
+  // 用到才畫：全部藏在背後的話，手機一打開就要處理幾千個元件。
+  for (const view of ["paths", "courses", "bagua", "hexagrams", "casting", "cases", "glossary", "quiz", "about"]) assert.match(source, new RegExp(`\\{view === "${view}" && <section`), view);
+  assert.match(source, /dynamic\(\(\) => import\("\.\/book-reader"\)/);
+  assert.match(source, /dynamic\(\(\) => import\("\.\/ask-panel"\)/);
   assert.match(source, /drawnNumbers\.length < 3/);
   assert.match(source, /revealedNumbers\.includes/);
   assert.match(source, /產生 AI 解卦/);
@@ -548,11 +557,12 @@ test("offers sign-in outside the book and keeps account data apart", async () =>
 
 test("applies the Apple design only on iPhone, iPad and Mac", async () => {
   const { appleScript } = await load("apple-script.ts");
-  const run = (platform, maxTouchPoints, textSize = 17) => {
+  const run = (platform, maxTouchPoints, textSize = 17, hash = "") => {
     const root = { dataset: {}, style: { setProperty: (name, value) => { root[name] = value; } }, appendChild: () => {} };
     const metas = [];
     const document = { documentElement: root, createElement: () => ({ style: {}, remove: () => {} }), head: { prepend: (meta) => metas.push(meta) } };
-    new Function("navigator", "document", "getComputedStyle", appleScript)({ platform, maxTouchPoints }, document, () => ({ fontSize: `${textSize}px` }));
+    new Function("navigator", "document", "getComputedStyle", "location", appleScript)({ platform, maxTouchPoints }, document, () => ({ fontSize: `${textSize}px` }), { hash });
+    if (hash) return "arriving" in root.dataset;
     return { kind: root.dataset.apple, type: root["--type"], metas: metas.length };
   };
   assert.deepEqual(run("iPhone", 5), { kind: "iphone", type: "1.000", metas: 2 });
@@ -560,6 +570,10 @@ test("applies the Apple design only on iPhone, iPad and Mac", async () => {
   assert.equal(run("iPad", 5).kind, "ipad");
   assert.deepEqual(run("MacIntel", 0), { kind: "mac", type: undefined, metas: 2 });
   assert.equal(run("iPhone", 5, 23).type, "1.350", "文字放大有上限");
+  // 直接打開某一頁時，先不要閃過首頁；其他裝置也一樣。
+  assert.equal(run("iPhone", 5, 17, "#/lesson/3"), true);
+  assert.equal(run("Linux armv8l", 5, 17, "#/courses"), true);
+  assert.equal(run("iPhone", 5, 17, "#"), false);
   for (const other of ["Win32", "Linux armv8l", "Linux x86_64", ""]) assert.deepEqual(run(other, 5), { kind: undefined, type: undefined, metas: 0 }, other);
 });
 
@@ -765,4 +779,20 @@ test("always offers a way back after following a source", async () => {
   const parts = [...outline.match(/const lessonPages: LessonPage\[\] = \[([^\]]+)\]/)[1].matchAll(/"([\w-]+)"/g)].map(([, part]) => part).filter((part) => !part.startsWith("note"));
   const steps = (await read("beginner-reader.tsx")).match(/const stepOfPart[^{]+\{([^}]+)\}/)[1];
   for (const part of parts) assert.match(steps, new RegExp(`\\b${part}: \\d`), part);
+});
+
+test("animates without repainting the page", async () => {
+  // 一直重複的動畫只能改 transform 與 opacity，交給顯示卡處理。改陰影、大小或位置，手機每一格都要重畫，整頁都會卡。
+  for (const file of ["home.css", "ask.css", "glass.css", "apple.css", "native.css", "refine.css", "globals.css"]) {
+    const css = await read(file);
+    for (const [, name] of css.matchAll(/animation: ([\w-]+)[^;]*\binfinite\b/g)) {
+      const frames = css.match(new RegExp(`@keyframes ${name} \\{((?:[^{}]*\\{[^{}]*\\})*)`))?.[1] ?? "";
+      for (const [, body] of frames.matchAll(/\{([^{}]*)\}/g)) for (const [, property] of body.matchAll(/([\w-]+)\s*:/g)) assert.ok(["transform", "opacity", "rotate", "scale", "translate"].includes(property), `${file} ${name} ${property}`);
+    }
+  }
+  const page = await read("page.tsx");
+  // 手機捲動時不執行任何程式；上緣的顏色只在跨過邊界時改一次。
+  assert.equal(page.match(/addEventListener\("scroll"/g).length, 1);
+  assert.match(page, /if \(!window\.matchMedia\("\(min-width: 861px\)"\)\.matches\) return;/);
+  assert.match(page, /new IntersectionObserver/);
 });

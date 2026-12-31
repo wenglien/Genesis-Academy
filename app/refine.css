@@ -36,7 +36,6 @@ p, dd, li, small { text-wrap: pretty; }
 .quiz-groups button.selected > span { border-color: rgba(255,255,255,.5); color: #fff; }
 
 /* 觸控範圍 */
-.mobile-brand { min-height: 44px; }
 .cross-links button { min-height: 44px; }
 .integration-grid button { min-width: 44px; min-height: 44px; }
 .classical-grid a, .canon-grid blockquote > a, .sources a { min-height: 44px; display: inline-flex; align-items: center; }

@@ -6,7 +6,7 @@
 }
 /* 內文用系統黑體，小字才清楚；標題與古文用宋體，每台裝置都一樣。 */
 body { font-family: var(--sans); -webkit-text-size-adjust: 100%; }
-h1, h2, h3, blockquote, .book-page, .brand, .mobile-brand, .oracle-card, .hexagram-grid span, .hex-top { font-family: var(--serif); font-synthesis: none; }
+h1, h2, h3, blockquote, .book-page, .brand, .oracle-card, .hexagram-grid span, .hex-top { font-family: var(--serif); font-synthesis: none; }
 blockquote footer, blockquote cite, h1 small, h2 small, h3 small { font-family: var(--sans); }
 .icon-forward { flex: none; }
 
@@ -29,7 +29,7 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 .text-link .icon { width: 15px; height: 15px; stroke-width: 2.2; }
 
 /* 搜尋 */
-.nav-title, .nav-search, .search-cancel, .search-ideas { display: none; }
+.search-cancel, .search-ideas { display: none; }
 .search { position: relative; width: min(420px, 45vw); }
 .search-wrap { min-height: 40px; padding: 0 12px; border-radius: 11px; background: var(--a-fill, #e6dfd0); display: flex; align-items: center; gap: 8px; }
 .search-wrap:focus-within { box-shadow: 0 0 0 2px var(--red); }
@@ -58,8 +58,6 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 /* 標誌 */
 /* 側邊欄較窄時放不下標語，只留名字。 */
 @media (max-width: 1050px) { html:not([data-apple]) .brand small { display: none; } }
-.mobile-brand { align-items: center; gap: 9px; }
-.mobile-brand .wordmark { font-size: 19px; }
 .logo-story picture { flex: none; }
 .logo-story + .sources { margin-top: 0; }
 .logo-story { margin-bottom: 26px; padding: 34px 38px; border-radius: var(--radius); background: var(--cream); display: flex; align-items: center; gap: 40px; }
@@ -188,17 +186,7 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 @media (max-width: 1100px) { .course-stages, .glossary-groups, .pair-study .list { columns: 1; } }
 
 @media (max-width: 860px) {
-  .mobile-brand { display: flex; }
-  .topbar { padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); gap: 14px; }
-  .search { position: static; flex: 1; width: auto; min-width: 0; }
-  .search-results { top: calc(100% + 1px); left: 0; right: 0; width: auto; max-height: calc(100dvh - 160px); border-width: 0 0 1px; border-radius: 0 0 18px 18px; }
   .page-body { width: auto; margin: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); padding-top: 22px; }
-
-  /* 分頁列：半透明，不擋住內容的顏色 */
-  .mobile-nav { left: 12px; right: 12px; height: 62px; border: .5px solid rgba(80,65,40,.18); border-radius: 31px; background: rgba(250,247,240,.86); color: var(--a-ink-2, #46534c); box-shadow: 0 8px 30px rgba(50,40,20,.18); -webkit-backdrop-filter: saturate(1.8) blur(22px); backdrop-filter: saturate(1.8) blur(22px); }
-  .mobile-nav button { border-radius: 27px; font-size: 12px; }
-  .mobile-nav button.active { color: var(--red); background: rgba(163,58,43,.09); font-weight: 600; }
-  .mobile-nav button:focus-visible { outline-color: var(--red); }
 
   /* 手機上不再卡片包卡片，內容直接貼齊頁邊 */
   .bagua-section, .classical-section, .quiz-section { padding: 0; border: 0; background: transparent; }

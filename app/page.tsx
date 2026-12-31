@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { glossary, glossaryGroups, hexagrams, lessons, quizBank, quizGroups, trigrams } from "./content";
 import { classicalCases, integrationPaths, lessonDepth, pairStudies } from "./deep-content";
 import { HexagramDetail } from "./hexagram-detail";
@@ -9,9 +10,8 @@ import { drawCards, freshDeck, shuffleDeck } from "./card-deck.mjs";
 import { beginnerLessons } from "./beginner-lessons";
 import { BeginnerReader, lessonStep, stepOf } from "./beginner-reader";
 import { bookPages, hexagramPage, lessonPage } from "./book-outline";
-import { BookReader, rememberedPage } from "./book-reader";
+import { rememberedPage } from "./book-place";
 import { AccountCard, SignInNotice } from "./account-card";
-import { AskPanel } from "./ask-panel";
 import type { Passage } from "./book-search";
 import { Emblem, Wordmark } from "./brand";
 import { glide } from "./apple";
@@ -34,6 +34,10 @@ const viewLabels: Record<View, string> = { home: "學習首頁", book: "手寫�
 // 內容相近的分頁放在一起，首頁就不必全部列出。
 const relatedViews: View[][] = [["courses", "paths", "quiz"], ["hexagrams", "bagua", "glossary"], ["practice", "cases"]];
 /** 分頁列。每一項點進去是 views 的第一個，其餘是同一組、也要亮起這一項的頁面。 */
+// 書本和「問小點」用到才下載，手機打開首頁才快。
+const BookReader = dynamic(() => import("./book-reader").then((module) => module.BookReader), { ssr: false });
+const AskPanel = dynamic(() => import("./ask-panel").then((module) => module.AskPanel), { ssr: false });
+
 const tabs: { icon: IconName; label: string; views: [View, ...View[]] }[] = [
   { icon: "home", label: "首頁", views: ["home"] },
   { icon: "book", label: "課程", views: ["courses", "lesson", "paths", "quiz"] },
@@ -95,6 +99,11 @@ export default function Home() {
   const [today, setToday] = useState<number | null>(null);
   const [bookPage, setBookPage] = useState(0);
   const bookOpenedHere = useRef(false);
+  /** 網址指定的那一頁畫好了，才把畫面顯示出來（見 apple-script.ts）。 */
+  const [arrived, setArrived] = useState(false);
+  useLayoutEffect(() => { if (arrived) delete document.documentElement.dataset.arriving; }, [arrived]);
+  /** 打開過的課程與情境留在背後，切到別頁再回來時接著做；其他頁面用到才畫，手機才不會一次處理幾千個元件。 */
+  const [opened, setOpened] = useState<ReadonlySet<View>>(new Set());
   /** 課程要從第幾步打開。turn 每次都不同，同一課換一步也會重新打開。 */
   const [readerAt, setReaderAt] = useState<{ id: number; step: number; turn: number } | null>(null);
   /** 從「問小點」的答案過來之前，讀到哪一課、哪一步、捲到哪裡。 */
@@ -113,6 +122,7 @@ export default function Home() {
     currentView.current = next;
     routeDepth.current = depthOf(next, id);
     setView(next);
+    if (next === "lesson" || next === "practice") setOpened((before) => before.has(next) ? before : new Set([...before, next]));
     if (next === "lesson" && id) setLessonId(id);
     if (next === "hexagrams" && id) setHexagramNumber(id);
     setMobileHexOpen(next === "hexagrams" && id !== null && window.matchMedia("(max-width: 860px)").matches);
@@ -125,6 +135,7 @@ export default function Home() {
     setToday(dayNumber(new Date()));
     const initial = parseRoute(location.hash);
     if (initial) applyRoute(initial);
+    setArrived(true);
     /* eslint-enable react-hooks/set-state-in-effect */
 
     const onPopState = (event: PopStateEvent) => {
@@ -158,23 +169,31 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [view, bookPage]);
 
-  // 大標題捲出畫面後，改由上方的導覽列顯示標題（樣式只用在 Apple 裝置）。
+  // 寬螢幕：捲動之後，上方工具列才出現底色。手機不需要，也就不必在捲動時做任何事。
   useEffect(() => {
+    if (!window.matchMedia("(min-width: 861px)").matches) return;
     const root = document.documentElement;
     const onScroll = () => { const scrolled = window.scrollY > 40; if (scrolled !== "scrolled" in root.dataset) root.toggleAttribute("data-scrolled", scrolled); };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); delete root.dataset.scrolled; };
   }, []);
 
-  // 首頁最上面是夜空，瀏覽器的上緣也跟著換成同一個顏色；捲下去或離開首頁就換回來。
+  // 螢幕最上緣目前是不是深色（首頁的夜空、抽牌的深藍）。上方的導覽列、瀏覽器邊緣和拉過頭時的底色都跟著它走。
+  // 只在跨過邊界的那一刻更新一次，捲動途中什麼都不做。
   useEffect(() => {
-    if (view !== "home") return;
+    const root = document.documentElement;
     const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((meta) => ({ meta, usual: meta.content }));
-    const paint = () => { for (const { meta, usual } of bars) meta.content = window.scrollY > 40 ? usual : "#17332b"; };
-    paint();
-    window.addEventListener("scroll", paint, { passive: true });
-    return () => { window.removeEventListener("scroll", paint); for (const { meta, usual } of bars) meta.content = usual; };
+    const paint = (color: string | null) => {
+      if (color) root.dataset.edge = "night"; else delete root.dataset.edge;
+      root.style.setProperty("--edge", color ?? "");
+      for (const { meta, usual } of bars) meta.content = color ?? usual;
+    };
+    const night = document.querySelector<HTMLElement>("[data-night]");
+    if (!night) return;
+    const watch = new IntersectionObserver(([entry]) => paint(entry.isIntersecting ? night.dataset.night || getComputedStyle(night).backgroundColor : null), { rootMargin: "-34px 0px -88% 0px" });
+    watch.observe(night);
+    return () => { watch.disconnect(); paint(null); };
   }, [view]);
 
   const currentLesson = lessons.find((lesson) => lesson.id === lessonId) ?? lessons[0];
@@ -368,7 +387,7 @@ export default function Home() {
   if (view === "book") return account.ready ? <BookReader key={account.user?.id ?? "guest"} account={account} page={bookPage} onPage={setBookPage} onExit={closeBook} onStudy={() => recordStudy()} /> : null;
 
   return (
-    <main className={`app-shell ${view === "home" ? "is-home" : ""}`}>
+    <main className={`app-shell is-${view}`}>
       <aside className="sidebar" aria-label="主要導覽">
         <button className="brand" onClick={() => show("home")} aria-label="回到首頁"><Emblem kind="mark" size={40} /><span><Wordmark /><small>每天三分鐘，看懂易經</small></span></button>
         <nav>
@@ -384,10 +403,15 @@ export default function Home() {
         <div className="side-note"><span>總進度</span><strong>{completed.length} <small>／ {lessons.length} 課</small></strong><Pips value={completed.length} total={lessons.length} />{account.enabled ? <button onClick={() => show("progress")}>{needsSignIn ? "登入，換裝置也能接著學" : `已登入：${account.user?.name}`}</button> : <p>內容會保存在這台裝置。</p>}</div>
       </aside>
 
+      <div className="glass-bar">
+        <nav className="glass-nav" aria-label="手機導覽">
+          {tabs.map(({ label, views }) => { const active = views.includes(view); const name = views[0]; return <button className={`${active ? "active" : ""} ${name === "home" ? "is-logo" : name === "book" ? "tablet-only" : ""}`} onClick={() => name === "book" ? openBook() : show(name)} aria-current={active ? "page" : undefined} aria-label={label} key={label}>{name === "home" ? <><Emblem kind="mark" size={32} /><Wordmark /></> : label}</button>; })}
+          <button className="is-search" onClick={() => search.current?.open()} aria-label="搜尋"><Icon name="search" /></button>
+        </nav>
+        {view !== "lesson" && <button className={`glass-round ${needsSignIn ? "is-sign-in" : ""}`} onClick={() => show("progress")} aria-label={needsSignIn ? "登入與學習紀錄" : "學習紀錄"} aria-current={view === "progress" ? "page" : undefined}>{needsSignIn || !account.user ? <Icon name="user" /> : [...account.user.name][0]}</button>}
+      </div>
       <section className="content" id="home">
         <header className="topbar">
-          <button className="mobile-brand" onClick={() => show("home")} aria-label="回到首頁"><Emblem kind="mark" size={28} /><Wordmark /></button>
-          <b className="nav-title" aria-hidden="true">{view === "lesson" ? beginnerLessons[lessonId - 1].title : viewLabels[view]}</b>
           <Search ref={search} onLesson={openLesson} onHexagram={openHexagram} onScenario={openScenario} onGlossary={() => show("glossary")} />
           <div className="content-count"><b>18</b> 堂教材 · <b>64</b> 卦 · <b>{scenarios.length}</b> 情境</div>
           <button className={`avatar ${needsSignIn ? "is-sign-in" : ""}`} onClick={() => show("progress")} aria-label={needsSignIn ? "登入與學習紀錄" : "學習紀錄"} aria-current={view === "progress" ? "page" : undefined}>{needsSignIn ? "登入" : account.user ? [...account.user.name][0] : "悟"}</button>
@@ -400,15 +424,15 @@ export default function Home() {
 
           {view === "home" && <HomeBody today={today} signIn={!needsSignIn ? "none" : account.expired ? "expired" : "new"} onHexagram={openHexagram} onScenario={openScenario} onCasting={() => show("casting")} onHexagrams={() => show("hexagrams")} onBook={() => openBook()} onSignIn={() => show("progress")} />}
 
-          <section className="integration-section" hidden={view !== "paths"} aria-labelledby="integration-title">
+          {view === "paths" && <section className="integration-section" aria-labelledby="integration-title">
             <div className="section-title"><div><p className="section-kicker">融會地圖</p><h2 id="integration-title">四條知識主線</h2></div><p>課程不是十八座孤島。沿著主線複習，能看到概念如何層層推導。</p></div>
             <div className="path-groups">{integrationPaths.map((path) => <section key={path.title}>
               <h3>{path.title}</h3><p>{path.summary}</p>
               <div className="list">{path.lessons.map((id) => <button className="row" onClick={() => openLesson(id)} key={id}><Gua code={codeOf(beginnerLessons[id - 1].hexagram)} drawn={completed.includes(id) ? 6 : 0} /><span className="row-text"><b>{id}. {beginnerLessons[id - 1].title}</b></span>{completed.includes(id) && <em>已完成</em>}<Icon name="forward" /></button>)}</div>
             </section>)}</div>
-          </section>
+          </section>}
 
-          <section className="section-block" id="courses" hidden={view !== "courses"}>
+          {view === "courses" && <section className="section-block" id="courses">
             <div className="section-title"><div><p className="section-kicker">系統學習</p><h2>完整課程</h2></div><p>每課先用三分鐘弄懂基礎，再花五分鐘讀深一層。建議依序學習。</p></div>
             <div className="course-stages">{stages.map((item, index) => {
               const stageLessons = lessons.filter((lesson) => lesson.stage === item);
@@ -422,9 +446,9 @@ export default function Home() {
                 </button>; })}</div>
               </section>;
             })}</div>
-          </section>
+          </section>}
 
-          <div id="reader" hidden={view !== "lesson"}>
+          {opened.has("lesson") && <div id="reader" hidden={view !== "lesson"}>
             <BeginnerReader key={`${currentLesson.id}-${readerAt?.id === currentLesson.id ? readerAt.turn : 0}`} id={currentLesson.id} startAt={readerAt?.id === currentLesson.id ? readerAt.step : null} done={completed.includes(currentLesson.id)} deeperDone={deeperRead.includes(currentLesson.id)} onFinish={finishLesson} onDeeper={finishDeeper} onBack={() => show("courses")} onLesson={openLesson} onQuiz={openLessonQuiz} onHexagram={openHexagram} onWrite={(id) => openBook(lessonPage(id))}>
               <div className="reader-part-heading" id="lesson-foundation"><span>第一部</span><h3>觀念基礎</h3><p>先建立這一課的基本語言，再進入原典與推導。</p></div>
               <figure className="lesson-diagram">
@@ -444,14 +468,14 @@ export default function Home() {
               <div className="mastery-box" id="lesson-mastery"><p className="section-kicker">精熟檢核</p><h3>做到以下三件事，才算真正學會</h3>{currentDepth.mastery.map((item) => <label key={item}><input type="checkbox" /><span>{item}</span></label>)}<div className="cross-links"><b>接著串連</b>{currentDepth.connections.map((id) => <button key={id} onClick={() => openLesson(id)}>第 {id} 課 · {beginnerLessons[id - 1].title}</button>)}</div></div>
             </BeginnerReader>
             {view === "lesson" && <AskPanel place="lesson" page={bookPages[lessonPage(currentLesson.id)].id} onOpen={openPassage} origin={origin && { label: `回到第 ${origin.id} 課 · ${beginnerLessons[origin.id - 1].title}`, onReturn: returnToOrigin }} />}
-          </div>
+          </div>}
 
-          <section className="section-block bagua-section" id="bagua" hidden={view !== "bagua"}>
+          {view === "bagua" && <section className="section-block bagua-section" id="bagua">
             <div className="section-title"><div><p className="section-kicker">八卦萬象</p><h2>點卦識象</h2></div><p>方位採後天八卦；五行與身體配屬屬後世常用系統。</p></div>
             <div className="bagua-study"><div className="bagua-board" aria-label="可互動的後天八卦方位圖">{trigrams.map((item) => <button key={item.name} className={`trigram ${item.grid} ${trigramName === item.name ? "selected" : ""}`} onClick={() => setTrigramName(item.name)} aria-pressed={trigramName === item.name}><NatureScene name={item.name} /><span><Gua code={item.code} />{item.name}</span><small>{item.nature} · {item.direction}</small></button>)}<div className="board-center"><Taiji /></div></div><div className="trigram-sheet"><NatureScene name={currentTrigram.name} /><p className="section-kicker">{currentTrigram.nature} · {currentTrigram.virtue}</p><h3><Gua code={currentTrigram.code} />{currentTrigram.name}卦</h3><p>{currentTrigram.note}</p><dl><div><dt>自然</dt><dd>{currentTrigram.nature}</dd></div><div><dt>五行</dt><dd>{currentTrigram.element}</dd></div><div><dt>方位</dt><dd>{currentTrigram.direction}</dd></div><div><dt>家人</dt><dd>{currentTrigram.family}</dd></div><div><dt>身體</dt><dd>{currentTrigram.body}</dd></div><div><dt>卦德</dt><dd>{currentTrigram.virtue}</dd></div></dl></div></div>
-          </section>
+          </section>}
 
-          <section className="section-block" id="hexagrams" hidden={view !== "hexagrams"}>
+          {view === "hexagrams" && <section className="section-block" id="hexagrams">
             <div className="section-title"><div><p className="section-kicker">先白話 · 再讀原文</p><h2>六十四卦全庫</h2></div><p>先用生活語言掌握處境與下一步，再讀卦辭與每一條爻的原文。</p></div>
             <div className="hexagram-layout">
               <div className="hexagram-grid">{hexagrams.map((item) => <button className={hexagramNumber === item.number ? "selected" : ""} onClick={() => openHexagram(item.number)} aria-pressed={hexagramNumber === item.number} key={item.number}><small>{String(item.number).padStart(2, "0")}</small><Gua code={codeOf(item.number)} /><span>{item.name}</span></button>)}</div>
@@ -461,9 +485,9 @@ export default function Home() {
             <details className="pair-study"><summary><span><b>三十二組卦對</b><small>「綜」是上下翻轉，「錯」是陰陽全反。成對來讀，比背六十四句摘要更容易記住。</small></span><Icon name="forward" /></summary>
               <div className="list">{pairStudies.map(([names, relation, insight]) => <article className="row" key={names}><b>{names}<small>{relation}</small></b><p>{insight}</p></article>)}</div>
             </details>
-          </section>
+          </section>}
 
-          <section className="section-block casting-section" id="casting" hidden={view !== "casting"}>
+          {view === "casting" && <section className="section-block casting-section" id="casting" data-night="">
             <div className="section-title"><div><p className="section-kicker light">64 張 · 一卦一牌</p><h2>六十四卦牌占習</h2></div><p>三張依序對應過去、現在與下一步。每次隨機洗牌，不會抽到重複的卦。</p></div>
             <div className="casting-steps" aria-label={`目前在第 ${castingStep} 步`}>{["定問", "抽牌", "解讀"].map((label, index) => <span className={castingStep === index + 1 ? "active" : castingStep > index + 1 ? "done" : ""} key={label}><b>{index + 1}</b>{label}</span>)}</div>
             <div className={`card-reading-layout ${deckReady || drawnNumbers.length ? "" : "is-asking"}`}>
@@ -482,47 +506,43 @@ export default function Home() {
                 {allCardsRevealed ? <><p className="section-kicker">第三步 · 三張合看</p><h3>過去、現在與下一步</h3>{question && <blockquote>「{question}」</blockquote>}<div className="three-readings">{drawnHexagrams.map((item, index) => { const detail = hexagramDetails[item.number - 1]; return <section key={item.number}><HexagramScene number={item.number} badge={false} /><header><Gua code={codeOf(item.number)} /><div><small>{spreadPositions[index][0]} · {spreadPositions[index][1]}</small><h4>{item.name} · {item.theme}</h4></div></header><div className="reading-block"><b>先用白話說</b><p>{item.summary}</p></div><div className="reading-block"><b>這張牌的提醒</b><p>{detail.application}</p></div><button onClick={() => openHexagram(item.number)}>閱讀完整卦頁 →</button></section>; })}</div><div className="reading-prompts"><span>過去留下了什麼影響？</span><span>現在最需要看清什麼？</span><span>今天可以先做哪一小步？</span></div><section className="ai-reading"><div><p className="section-kicker">Groq AI · 問題融合解卦</p><h4>讓三張卦回到你的問題裡</h4><p>AI 會綜合問題、牌位與卦義，整理成可理解的脈絡與行動提示。</p></div><button onClick={askGroq} disabled={aiLoading || !question.trim()}>{aiLoading ? "正在解讀…" : aiInterpretation ? "重新產生解讀" : "產生 AI 解卦"}</button>{!question.trim() && <small>請先在上方輸入你想理解的問題。</small>}{aiError && <p className="ai-error" role="alert">{aiError}</p>}{aiInterpretation && <article aria-live="polite">{aiInterpretation}</article>}<footer>AI 解讀只作學習與反思，不是命運預言，也不替代專業判斷。</footer></section></> : <><p className="section-kicker">三張牌陣</p><h3>{drawnNumbers.length === 3 ? "牌已就位，等待你親手翻開" : "過去、現在與下一步"}</h3><ol><li><b>第一張 · 過去</b><span>看看事情怎麼走到這裡。</span></li><li><b>第二張 · 現在</b><span>看清此刻真正的核心。</span></li><li><b>第三張 · 下一步</b><span>找到接下來可採取的方向。</span></li></ol></>}
               </article>
             </div>
-          </section>
+          </section>}
 
-          <section className="section-block" hidden={view !== "practice"}>
+          {opened.has("practice") && <section className="section-block" hidden={view !== "practice"}>
             <ScenarioPractice scenarioId={scenarioId} scores={practiceBest} onOpen={openScenario} onFinish={finishScenario} onHexagram={openHexagram} onLesson={openLesson} />
-          </section>
+          </section>}
 
-          <section className="section-block classical-section" id="classical-cases" hidden={view !== "cases"}>
+          {view === "cases" && <section className="section-block classical-section" id="classical-cases">
             <div className="section-title"><div><p className="section-kicker">古筮例細讀</p><h2>原典中的完整推理</h2></div><p>不是追求故事「神準」，而是學會區分卦畫、經文、取象、情境推論與倫理判斷。</p></div>
             <div className="classical-grid">{classicalCases.map((item) => <article key={item.title}><Icon name="scroll" /><a href={item.url} target="_blank" rel="noreferrer">{item.source} ↗</a><h3>{item.title}</h3><ol>{item.steps.map((step, index) => <li key={step}><span>{index + 1}</span><p>{step}</p></li>)}</ol><footer><b>融會要點</b><p>{item.lesson}</p></footer></article>)}</div>
-          </section>
+          </section>}
 
-          <section className="section-block" id="glossary" hidden={view !== "glossary"}>
+          {view === "glossary" && <section className="section-block" id="glossary">
             <div className="section-title"><div><p className="section-kicker">基本語言</p><h2>術語庫</h2></div><p>遇到生詞就回來查，不必一次全部背完。</p></div>
             <div className="glossary-groups">{glossaryGroups.map(({ title, note, terms }) => <section key={title}>
               <h3>{title}<small>{note}</small></h3>
               <dl className="list">{terms.map((term) => <div className="row" key={term}><dt>{term}</dt><dd>{meanings.get(term)}</dd>{termFigures[term] && <span className="term-figure">{termFigures[term].map((figure) => <Gua code={figure.code} hot={figure.hot} key={figure.code} />)}</span>}</div>)}</dl>
             </section>)}</div>
-          </section>
+          </section>}
 
-          <section className="section-block quiz-section" id="quiz" hidden={view !== "quiz"}>
+          {view === "quiz" && <section className="section-block quiz-section" id="quiz">
             <div className="section-title"><div><p className="section-kicker">36 題 · 六階段</p><h2>理解與應用測驗</h2></div></div>
             <div className="quiz-groups" role="tablist" aria-label="測驗階段">{quizGroups.map((item, index) => <button role="tab" className={quizGroup === index ? "selected" : ""} onClick={() => selectQuizGroup(index)} aria-selected={quizGroup === index} key={item.title}><span><Icon name={stageIcons[index]} /></span><b>{item.title}</b><small>{quizBest[index] === undefined ? item.subtitle : `最佳 ${quizBest[index]}／6`}</small></button>)}</div>
             <div className="quiz-intro"><div><p className="section-kicker">第 {quizGroup + 1} 階段</p><h3>{quizGroups[quizGroup].title}</h3><p>{quizGroups[quizGroup].subtitle} · 對應第 {quizGroups[quizGroup].lessons.join("、")} 課</p></div><b>{answeredCount}<small>／6 已作答</small></b></div>
             <div className="quiz-progress"><span>答題進度</span><Pips value={answeredCount} total={6} /></div>
             <div className="quiz-list">{quizQuestions.map((item, index) => <fieldset key={item.q}><legend><span>{String(index + 1).padStart(2, "0")}</span><span>{item.q}<small>{item.level} · 第 {item.lessonId} 課</small></span></legend><div className="quiz-options">{item.options.map((option, optionIndex) => <label className={submitted ? optionIndex === item.answer ? "correct" : answers[index] === optionIndex ? "wrong" : "" : ""} key={option}><input type="radio" name={`q-${quizGroup}-${index}`} checked={answers[index] === optionIndex} onChange={() => { setAnswers((previous) => ({ ...previous, [index]: optionIndex })); setSubmitted(false); }} /><span>{option}</span>{submitted && optionIndex === item.answer && <b>✓</b>}</label>)}</div>{submitted && <div className="answer-why"><b>{answers[index] === item.answer ? "答對了" : "需要複習"}</b><p>{item.why}</p><button onClick={() => openLesson(item.lessonId)}>回到第 {item.lessonId} 課複習 →</button></div>}</fieldset>)}</div>
             <div className="quiz-footer">{submitted ? <p className="score-message"><b>{quizScore} / 6</b>{quizScore === 6 ? "本階段全對，可以進入下一階段。" : `還有 ${6 - quizScore} 題需要釐清。`}</p> : <p>六題皆作答後核對；題目同時檢查記憶、辨別與情境應用。</p>}<div className="quiz-actions">{submitted && quizScore < 6 && <button onClick={retryWrongAnswers}>只重練錯題</button>}{submitted ? <button className="primary-button" onClick={nextQuizGroup}>下一階段 →</button> : <button className="primary-button" disabled={answeredCount < 6} onClick={submitQuiz}>核對答案</button>}</div></div>
-          </section>
+          </section>}
 
           {view === "progress" && <section className="section-block study-record"><AccountCard account={account} /><StudyRecord synced={Boolean(account.user) && !account.expired} deeperRead={deeperRead} completed={completed} quizBest={quizBest} practiceBest={practiceBest} studyDays={studyDays} today={today ?? 0} streakDays={streakDays} onLesson={openLesson} onQuiz={(group) => { selectQuizGroup(group); show("quiz"); }} onScenario={openScenario} /></section>}
 
-          <section className="logo-story" hidden={view !== "about"}><Emblem kind="logo" size={220} /><div><h2>標誌的意思</h2><p>「有點易思」的「點」，就是太極裡那一點朱紅。</p><p>《易傳》說：易有太極，是生兩儀，兩儀生四象，四象生八卦。動畫就照這個順序：先有一點，轉成陰陽，再一圈一圈長出八卦。</p><p>三圈軌道由內到外是初爻、二爻、三爻。連著的是陽，斷開的是陰；八個方位依先天八卦排列，乾在上，坤在下。</p></div></section>
-          <section className="sources" hidden={view !== "about"}><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>深度教材以通行本《周易》經傳為核心，每課直接連到原典；白話、推導與案例均明確作為教學詮釋，不冒充唯一古義。六十四卦牌屬本 App 的現代學習介面，不宣稱為本經筮法；抽牌結果只作反思提示。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>
+          {view === "about" && <section className="logo-story"><Emblem kind="logo" size={220} /><div><h2>標誌的意思</h2><p>「有點易思」的「點」，就是太極裡那一點朱紅。</p><p>《易傳》說：易有太極，是生兩儀，兩儀生四象，四象生八卦。動畫就照這個順序：先有一點，轉成陰陽，再一圈一圈長出八卦。</p><p>三圈軌道由內到外是初爻、二爻、三爻。連著的是陽，斷開的是陰；八個方位依先天八卦排列，乾在上，坤在下。</p></div></section>}
+          {view === "about" && <section className="sources"><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>深度教材以通行本《周易》經傳為核心，每課直接連到原典；白話、推導與案例均明確作為教學詮釋，不冒充唯一古義。六十四卦牌屬本 App 的現代學習介面，不宣稱為本經筮法；抽牌結果只作反思提示。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>}
 
           <footer className="site-footer"><span>有點易思</span><p>以經典為本，以生活為用。</p><button className="link-button" onClick={() => show("about")}>教材來源與使用說明</button><a href="/privacy">隱私權政策</a><a href="/terms">服務條款</a><small>文化與哲理學習內容；醫療、法律、財務及安全事項請諮詢合格專業人士。</small></footer>
         </div>
 
       {origin && ["lesson", "hexagrams", "glossary"].includes(view) && <div className="lesson-return"><button onClick={returnToOrigin}><Icon name="back" />回到第 {origin.id} 課</button><button onClick={() => setOrigin(null)} aria-label="不用回去了">✕</button></div>}
-        <nav className="mobile-nav" aria-label="手機導覽">
-          {tabs.map(({ icon, label, views }) => { const active = views.includes(view); return <button className={`${active ? "active" : ""} ${views[0] === "book" ? "tablet-only" : ""}`} onClick={() => views[0] === "book" ? openBook() : show(views[0])} aria-current={active ? "page" : undefined} key={label}><span><Icon name={icon} /></span>{label}</button>; })}
-        </nav>
-        <button className="nav-search" onClick={() => search.current?.open()} aria-label="搜尋"><Icon name="search" /></button>
       </section>
     </main>
   );

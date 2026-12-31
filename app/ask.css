@@ -23,8 +23,7 @@
 .lesson-return button + button { min-width: 48px; padding: 0 16px 0 10px; font-weight: 400; opacity: .8; }
 .lesson-return .icon { width: 20px; height: 20px; }
 @media (min-width: 861px) { .lesson-return { left: calc(var(--side) + 28px); } }
-@media (max-width: 860px) { .lesson-return { left: max(16px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 72px); } }
-@media (min-width: 600px) and (max-width: 860px) { [data-apple="ipad"] .lesson-return { bottom: 28px; } }
+@media (max-width: 860px) { .lesson-return { top: calc(var(--bar) + 2px); bottom: auto; left: max(10px, env(safe-area-inset-left)); animation-name: glass-rise; } }
 
 /* 課程頁：右下角的圓鈕 */
 .ask-tab.is-lesson { position: fixed; right: max(28px, env(safe-area-inset-right)); bottom: 28px; min-height: 60px; padding: 0 24px 0 14px; border-radius: 30px; background: linear-gradient(#c4422f, #a8301f); box-shadow: 0 8px 26px rgba(90,20,10,.34); display: flex; align-items: center; gap: 11px; font: 600 17px var(--sans); transition: scale .25s ease; }
@@ -96,27 +95,21 @@ button.ask-seal:active { background: var(--a-tint, var(--red)); color: #fff; }
 }
 /* 不夠寬：從底下升起，上面還看得到書頁 */
 @media not ((min-width: 1000px) and (orientation: landscape)) {
-  .ask-panel { position: fixed; right: 0; bottom: var(--keyboard); left: 0; max-width: 720px; height: min(66dvh, 720px, calc(100dvh - var(--keyboard) - env(safe-area-inset-top) - 12px)); margin: 0 auto; border-radius: 26px 26px 0 0; box-shadow: 0 -10px 46px rgba(20,25,20,.3); overflow: hidden; animation: ask-rise .42s cubic-bezier(.2,.95,.3,1); }
+  .ask-panel { position: fixed; right: 0; bottom: var(--keyboard); left: 0; max-width: 720px; height: min(66svh, 720px, calc(100svh - var(--keyboard) - env(safe-area-inset-top) - 12px)); margin: 0 auto; border-radius: 26px 26px 0 0; box-shadow: 0 -10px 46px rgba(20,25,20,.3); overflow: hidden; animation: ask-rise .42s cubic-bezier(.2,.95,.3,1); }
 }
+/* 手機：上方玻璃列最右邊的小圓鈕，位置固定，不會擋到內容，也不會跟著網址列上下跑 */
 @media (max-width: 860px) {
-  .ask-tab.is-lesson { right: max(16px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 72px); min-height: 52px; padding: 0; width: 52px; justify-content: center; }
+  .ask-tab.is-lesson { z-index: 41; top: var(--top); right: max(10px, env(safe-area-inset-right)); bottom: auto; width: 52px; min-height: 52px; padding: 0; border-radius: 50%; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 5px 18px rgba(90,20,10,.3); justify-content: center; transition: none; }
   .ask-tab.is-lesson span { display: none; }
-  .ask-tab.is-lesson .emblem { width: 38px; height: 38px; }
+  .ask-tab.is-lesson .emblem { width: 36px; height: 36px; }
+  .is-lesson .glass-nav { margin-right: 60px; }
 }
-@media (min-width: 600px) and (max-width: 860px) { [data-apple="ipad"] .ask-tab.is-lesson { bottom: 28px; } }
 @media (max-width: 599px) {
-  :is(.ask-tab.is-book, .book-return) { width: 33px; padding-bottom: 24px; gap: 7px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 11px), 0 100%); }
-  .ask-tab.is-book { right: 3px; }
-  .book-return { left: 3px; }
-  .ask-tab.is-book .emblem { width: 24px; height: 24px; }
-  :is(.ask-tab.is-book, .book-return) span { font-size: 14px; }
-}
-/* 手機：貼在右邊緣的窄書籤，落在文字外側的空白，不擋內容也不擋「下一步」 */
-@media (max-width: 599px) {
-  .ask-tab.is-lesson { top: 34dvh; right: 0; bottom: auto; width: calc(33px + env(safe-area-inset-right)); min-height: 0; padding: 9px env(safe-area-inset-right) 13px 0; border-radius: 13px 0 0 13px; box-shadow: 0 3px 14px rgba(90,20,10,.28); flex-direction: column; gap: 8px; }
-  .ask-tab.is-lesson::after { content: ""; position: absolute; inset: -8px 0 -8px -12px; }
-  .ask-tab.is-lesson .emblem { width: 25px; height: 25px; }
-  .ask-tab.is-lesson span { display: block; writing-mode: vertical-rl; font: 600 15px/1 var(--serif); letter-spacing: .14em; }
+  .ask-tab.is-book { top: 8px; right: 8px; width: 46px; height: 46px; padding: 0; border-radius: 50%; clip-path: none; box-shadow: 0 4px 14px rgba(90,20,10,.32); place-items: center; }
+  .ask-tab.is-book .emblem { width: 32px; height: 32px; }
+  .ask-tab.is-book span { display: none; }
+  .book-return { left: 3px; width: 33px; padding-bottom: 24px; gap: 7px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 11px), 0 100%); }
+  .book-return span { font-size: 14px; }
 }
 @keyframes ask-slide { from { opacity: 0; transform: translateX(60px); } }
 @keyframes ask-rise { from { transform: translateY(100%); } }

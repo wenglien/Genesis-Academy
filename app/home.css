@@ -7,10 +7,14 @@
   url("/brand/orbits.svg") var(--sky, 104% 40%) / var(--orbit, 860px) no-repeat,
   radial-gradient(1.5px 1.5px at 12% 22%, #fff9, transparent), radial-gradient(1px 1px at 26% 68%, #fff8, transparent), radial-gradient(1.5px 1.5px at 38% 14%, #fff7, transparent), radial-gradient(1px 1px at 47% 44%, #fff6, transparent), radial-gradient(1.5px 1.5px at 58% 84%, #fff7, transparent), radial-gradient(1px 1px at 66% 12%, #fff9, transparent), radial-gradient(1.5px 1.5px at 93% 26%, #fff8, transparent), radial-gradient(1px 1px at 96% 72%, #fff9, transparent), radial-gradient(1px 1px at 18% 88%, #fff6, transparent), radial-gradient(1px 1px at 81% 8%, #fff7, transparent),
   radial-gradient(120% 130% at 72% 38%, #2c5b4c 0, #18362e 42%, #0b1715 100%); }
+/* 往下拉過頭時，夜空上面還是夜空。 */
+@media (max-width: 860px) { .home-hero::before { box-shadow: 0 -500px 0 #17332b; } }
 /* 天在上，地在下：下半頁像星球的地平線拱起來，邊緣有一道光。 */
 .home-hero::after { content: ""; position: absolute; z-index: -1; right: 0; bottom: -1px; left: calc(-1 * var(--side)); height: 54px; background: radial-gradient(64% 100% at 50% 100%, var(--paper) 97%, transparent 98.5%), radial-gradient(64% 100% at 50% 100%, transparent 95%, rgba(255,226,170,.75) 98%, rgba(255,206,130,.16) 104%, transparent 122%); }
 .hero-words { align-self: end; }
 .hero-note { margin: 0 0 16px; color: #d9b36c; font: 600 15px/1.4 var(--sans); }
+.hero-note .wordmark { height: 19px; margin-bottom: 9px; color: var(--cream-ink); display: none; }
+.hero-note .wordmark-dot { fill: var(--spark); }
 .home-hero h1 { margin: 0; font: 500 clamp(38px, 4.3vw, 64px)/1.24 var(--serif); letter-spacing: .04em; font-synthesis: none; }
 .home-hero h1 span { display: block; white-space: nowrap; }
 .hero-words > p:last-child { max-width: 27em; margin: 18px 0 0; color: rgba(246,238,220,.8); font-size: 17px; line-height: 1.85; }
@@ -32,9 +36,11 @@
 .is-current button > b { font-weight: 700; }
 /* 朱紅的一點：標誌裡「有點」的點，標出現在讀到哪裡。 */
 .hero-line em { display: none; }
-.is-current .hero-line em { position: absolute; top: 50%; left: calc(var(--next) * 100%); width: 14px; height: 14px; border-radius: 50%; background: var(--spark); box-shadow: 0 0 0 5px rgba(255,122,100,.22), 0 0 22px 5px rgba(255,122,100,.55); display: block; translate: -50% -50%; animation: hero-spark 2.6s ease-in-out infinite; }
+.is-current .hero-line em { position: absolute; top: 50%; left: calc(var(--next) * 100%); width: 14px; height: 14px; border-radius: 50%; background: var(--spark); box-shadow: 0 0 0 4px rgba(255,122,100,.25); display: block; translate: -50% -50%; }
+/* 光暈只改大小和透明度，交給顯示卡處理。改 box-shadow 的話，手機每一格都要重畫，整頁都會卡。 */
+.is-current .hero-line em::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: radial-gradient(circle, rgba(255,122,100,.55) 30%, rgba(255,122,100,0) 70%); will-change: transform, opacity; animation: hero-spark 2.6s ease-in-out infinite; }
 @keyframes hero-line { from { opacity: 0; transform: scaleX(.2); } }
-@keyframes hero-spark { 50% { box-shadow: 0 0 0 9px rgba(255,122,100,.1), 0 0 30px 9px rgba(255,122,100,.42); } }
+@keyframes hero-spark { 0%, 100% { opacity: .7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.55); } }
 @media (hover: hover) { .hero-gua button:hover i { background: rgba(246,238,220,.24); } .hero-gua button:hover > b { color: var(--cream-ink); } }
 
 .hero-next { align-self: start; }
@@ -54,7 +60,7 @@
 /* 上方工具列疊在夜空上 */
 .is-home .topbar { border-color: transparent; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color .25s ease, border-color .25s ease; }
 [data-scrolled] .is-home .topbar { border-color: var(--line); background: rgba(243,239,229,.94); backdrop-filter: saturate(1.6) blur(20px); }
-html:not([data-scrolled]) .is-home .topbar :is(.mobile-brand, .content-count, .content-count b) { color: #f6eedc; }
+html:not([data-scrolled]) .is-home .topbar :is(.content-count, .content-count b) { color: #f6eedc; }
 html:not([data-scrolled]) .is-home .topbar .wordmark-dot { fill: #ff7a64; }
 html:not([data-scrolled]) .is-home .topbar .search:not(.is-open) .search-wrap { background: rgba(255,255,255,.13); color: #f6eedc; }
 html:not([data-scrolled]) .is-home .topbar .search:not(.is-open) .icon { color: rgba(246,238,220,.8); }
@@ -136,13 +142,14 @@ button.tile:active { scale: .98; }
   .hero-gua button { grid-template-columns: 22px 1fr 8.4em; gap: 12px; }
 }
 @media (max-width: 860px) {
-  .app-shell { --bar: 64px; --side: 0px; }
+  .app-shell { --side: 0px; }
   .home-hero { padding: calc(var(--bar) + 22px) max(40px, env(safe-area-inset-right)) 84px max(40px, env(safe-area-inset-left)); grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .home-hero { --sky: 50% 62%; --orbit: 128vw; }
   .hero-gua { grid-column: 1; grid-row: auto; }
   .hero-gua button { min-height: 58px; }
   .hero-start, .hero-growth { width: 100%; }
 }
+@media (max-width: 599px) { .hero-note .wordmark { display: block; } }
 @media (max-width: 600px) {
   .home-hero { --sky: 50% 58%; --orbit: 150vw; padding: calc(var(--bar) + 10px) 20px 62px; gap: 16px; }
   .home-hero::after { height: 40px; }
@@ -171,7 +178,7 @@ button.tile:active { scale: .98; }
   .tile-ask { grid-column: span 6; }
   .tile-cards, .tile-map { grid-column: span 3; padding: 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .hero-line, .is-current .hero-line em { animation: none; } .hero-line, .hero-line i::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-line, .is-current .hero-line em::after { animation: none; } .hero-line, .hero-line i::before { transition: none; } }
 
 /* Apple 裝置：工具列高度、玻璃側邊欄與字級 */
 [data-apple] .home-hero h1 { font-family: var(--serif); font-weight: 500; letter-spacing: .04em; }
@@ -181,10 +188,5 @@ button.tile:active { scale: .98; }
   [data-apple] .home-hero { padding-inline: max(40px, calc((100% - 1100px) / 2)); }
   [data-apple] .is-home .page-body { padding-top: 40px; }
 }
-@media (max-width: 860px) {
-  [data-apple] .app-shell { --bar: calc(52px + env(safe-area-inset-top)); }
-  [data-apple] .is-home .page-body { padding-top: 28px; }
-}
 @media (min-width: 861px) { [data-apple] .is-home .sidebar { background: color-mix(in srgb, var(--glass-solid) 92%, transparent); } }
-@media (min-width: 600px) and (max-width: 860px) { html:not([data-scrolled])[data-apple="ipad"] .is-home .nav-search { background: rgba(255,255,255,.15); color: #f6eedc; } }
 @media (min-width: 861px) and (max-width: 1100px) { .tile-cards .tile-art { top: 6px; scale: .74; } .tile-cards, .tile-map { padding-inline: 18px; } .tile-map .tile-art { left: 18px; width: calc(100% - 36px); } }

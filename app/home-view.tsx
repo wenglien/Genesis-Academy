@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { beginnerLessons } from "./beginner-lessons";
-import { Emblem } from "./brand";
+import { Emblem, Wordmark } from "./brand";
 import { hexagrams } from "./content";
 import { Gua, codeOf } from "./gua";
 import { hexagramDetails } from "./hexagram-details";
@@ -22,9 +22,9 @@ type HeroProps = { completed: number[]; streakDays: number; onLesson: (id: numbe
 export function HomeHero({ completed, streakDays, onLesson, onHexagram }: HeroProps) {
   const { lines, now, current, nextLesson, becomes } = learningGua(completed);
   const name = (number: number) => hexagrams[number - 1].name;
-  return <section className="home-hero" aria-labelledby="home-title">
+  return <section className="home-hero" aria-labelledby="home-title" data-night="#17332b">
     <div className="hero-words">
-      <p className="hero-note">{streakDays > 0 ? `已經連續學習 ${streakDays} 天` : "每天三分鐘，看懂易經"}</p>
+      <p className="hero-note"><Wordmark />{streakDays > 0 ? `已經連續學習 ${streakDays} 天` : "每天三分鐘，看懂易經"}</p>
       <h1 id="home-title"><span>學完十八課，</span><span>畫成一個卦</span></h1>
       <p>{current === null
         ? "六條線都接起來了，這就是「乾」。可以挑一課重讀，或用自己的事來練習。"

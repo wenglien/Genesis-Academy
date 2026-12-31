@@ -184,4 +184,4 @@ html:has(.book) { overflow: hidden; overscroll-behavior: none; }
 
 /* 課程與卦頁進到書本的按鈕：手機太小，不主動推薦 */
 .write-button { min-height: 44px; margin: 14px 0; padding: 0 14px; border: 1px solid #bfae98; border-radius: var(--radius-control); background: transparent; color: var(--ink); display: inline-flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; }
-@media (max-width: 599px) { .write-button:not(.is-plain), .mobile-nav .tablet-only { display: none; } }
+@media (max-width: 599px) { .write-button:not(.is-plain) { display: none; } }
