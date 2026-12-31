@@ -58,8 +58,9 @@
 [data-apple] .primary-button:hover { background: var(--a-tint); }
 [data-apple] :is(.write-button, .reader-actions button:not(.complete-button), .quiz-actions > button:not(.primary-button), .practice-actions > button:not(.primary-button), .practice-links button, .beginner-links button, .cross-links button) { min-height: 44px; border: 0; border-radius: 22px; background: var(--a-fill); color: var(--red); font-size: var(--callout); font-weight: 600; }
 [data-apple] button { transition: scale .3s var(--spring), opacity .2s ease, background-color .2s ease, color .2s ease; }
+[data-apple] .hexagram-grid button { transition: scale .3s var(--spring); }
 [data-apple] button:not(:disabled):active { scale: .96; opacity: .72; transition-duration: .08s; }
-[data-apple] :is(button.row, .nav-item, .hexagram-grid button, .trigram):not(:disabled):active { scale: 1; opacity: 1; background: var(--a-fill); }
+[data-apple] :is(button.row, .hexagram-grid button, .trigram):not(:disabled):active { scale: 1; opacity: 1; background: var(--a-fill); }
 [data-apple] :is(button, a, input, textarea, summary):focus-visible { outline: 3px solid color-mix(in srgb, var(--red) 55%, transparent); outline-offset: 2px; }
 
 /* 清單 */
@@ -79,14 +80,6 @@
 [data-apple] .stage-tabs:not(.related-tabs) button.selected { background: var(--ink); color: var(--paper); }
 
 /* 上方導覽列：捲動前透明，捲動後變成玻璃 */
-[data-apple] .topbar { border-bottom: .5px solid transparent; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color .25s ease, border-color .25s ease; }
-[data-apple][data-scrolled] .topbar { border-color: var(--hairline); background: var(--glass); -webkit-backdrop-filter: saturate(1.8) blur(24px); backdrop-filter: saturate(1.8) blur(24px); }
-[data-apple] .avatar { width: 40px; height: 40px; border: 0; background: var(--a-fill); color: var(--ink); font-family: var(--serif); }
-[data-apple] .avatar[aria-current] { background: var(--a-tint); color: #fff; }
-[data-apple] .avatar.is-sign-in { width: auto; background: var(--a-tint); color: #fff; font: 600 var(--sub) var(--sans); }
-[data-apple] .content-count { display: none; }
-[data-apple] .search { flex: none; }
-[data-apple] .search + .avatar, [data-apple] .topbar .avatar { margin-left: auto; }
 [data-apple] .search-wrap { min-height: 40px; border-radius: 20px; background: var(--a-fill); }
 [data-apple] .search-wrap:focus-within { box-shadow: none; }
 [data-apple] .search-wrap input { font-size: var(--body); }
@@ -151,31 +144,7 @@
 [data-apple] .site-footer { border-color: var(--line); font-size: var(--note); }
 [data-apple] .site-footer span { font: 600 var(--sub) var(--sans); letter-spacing: 0; }
 
-/* 側邊欄（Mac 與橫放的 iPad）：浮在內容旁邊的玻璃面板 */
-@media (min-width: 861px) {
-  [data-apple] .app-shell { grid-template-columns: 256px minmax(0, 1fr); }
-  [data-apple] .sidebar { inset: 10px auto 10px 10px; width: 236px; padding: 22px 12px 12px; border-radius: 24px; background: var(--glass); color: var(--ink); box-shadow: var(--glass-edge); -webkit-backdrop-filter: saturate(1.8) blur(30px); backdrop-filter: saturate(1.8) blur(30px); overflow-y: auto; }
-  [data-apple] .brand { padding: 0 10px; }
-  [data-apple] .brand small { color: var(--muted); }
-  [data-apple] .sidebar .wordmark-dot { fill: var(--red); }
-  [data-apple] .sidebar nav { gap: 2px; margin-top: 26px; }
-  [data-apple] .nav-item { min-height: 44px; padding: 0 12px; border: 0; border-radius: 13px; color: var(--ink); font-size: var(--callout); font-weight: 500; letter-spacing: 0; }
-  [data-apple] .nav-item .icon { color: var(--red); }
-  [data-apple] .nav-item:hover { background: var(--row); color: var(--ink); }
-  [data-apple] .nav-item.active { border: 0; background: var(--a-tint); color: #fff; font-weight: 600; }
-  [data-apple] .nav-item.active .icon { color: #fff; }
-  [data-apple] .side-note { padding: 14px 14px 10px; border: 0; border-radius: 16px; background: var(--a-fill); }
-  [data-apple] .side-note > span, [data-apple] .side-note :is(p, strong small) { color: var(--muted); letter-spacing: 0; }
-  [data-apple] .side-note strong { color: var(--ink); }
-  [data-apple] .side-note .pips i { background: var(--a-track); }
-  [data-apple] .side-note .pips i.on { background: var(--a-tint); }
-  [data-apple] .side-note button { border-color: var(--line); color: var(--red); font-weight: 600; }
-  [data-apple] .topbar { height: 68px; padding: 0 40px; gap: 20px; }
-  [data-apple] .page-body { width: auto; max-width: 1180px; margin: 0 auto; padding: 18px 40px 40px; }
-  [data-apple] .search { width: min(360px, 40vw); }
-}
 [data-apple="mac"] { --large: 32px; --body: 16px; --callout: 15px; --sub: 14px; }
-@media (min-width: 861px) { [data-apple="mac"] .nav-item { min-height: 36px; border-radius: 10px; } }
 
 /* iPhone 與直放的 iPad */
 @media (max-width: 860px) {
@@ -200,16 +169,7 @@
 
 /* 書本：深色工具列換成玻璃，紙張保持原色 */
 [data-apple] .book { background: #d8cfbd; }
-[data-apple] :is(.book-bar, .book-foot) { background: var(--glass-solid); color: var(--ink); }
-[data-apple] .book-bar { border-bottom: .5px solid var(--hairline); }
-[data-apple] .book-foot { border-top: .5px solid var(--hairline); }
 [data-apple] .book-button { font-size: var(--callout); }
-[data-apple] :is(.book-bar > .with-text, .book-foot > .book-button) { color: var(--red); font-weight: 500; }
-[data-apple] .book-group { padding: 0 3px; border-radius: 22px; background: var(--a-fill); }
-[data-apple] .book-group .book-button { min-height: 38px; min-width: 40px; margin: 3px 0; border-radius: 19px; }
-[data-apple] .book-group .book-button[aria-pressed="true"] { background: var(--thumb); box-shadow: 0 1px 1px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.14); }
-[data-apple] .book-bar > .book-button[aria-pressed="true"] { border-radius: 22px; background: var(--a-tint); color: #fff; }
-[data-apple] .book-color i { border-color: var(--glass-solid); box-shadow: 0 0 0 1px var(--hairline); }
 [data-apple] .book-foot input { accent-color: var(--a-tint); }
 [data-apple] .book-foot :is(span, .book-status) { color: var(--muted); }
 [data-apple] .book-directory { padding: 22px; border-radius: 28px; background: var(--paper); }
@@ -242,8 +202,7 @@
 }
 
 /* 換頁：新頁推進來，返回時滑出去；上方與下方的列留在原位 */
-[data-apple][data-glide] :is(.topbar, .glass-bar) { view-transition-name: bar; }
-[data-apple][data-glide] :is(.sidebar) { view-transition-name: sidebar; }
+[data-apple][data-glide] :is(.glass-bar) { view-transition-name: bar; }
 [data-glide]::view-transition-group(*) { animation-duration: .42s; }
 [data-glide]::view-transition-image-pair(root) { isolation: auto; }
 [data-glide]::view-transition-old(root), [data-glide]::view-transition-new(root) { animation: .42s cubic-bezier(.25,.9,.3,1) both; mix-blend-mode: normal; }

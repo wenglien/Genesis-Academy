@@ -1,16 +1,15 @@
 /* 首頁。上半是夜空，畫著使用者自己的「學習卦」；下半是今天的日曆與幾件可以動手的事。
    夜空的顏色不隨深淺色模式改變；下半的底色與文字用共用變數，會跟著變。 */
-.home-hero { --cream-ink: #f6eedc; --spark: #ff7a64; position: relative; isolation: isolate; margin-top: calc(-1 * var(--bar)); padding: calc(var(--bar) + 34px) max(5vw, calc((100% - 1180px) / 2)) 96px; color: var(--cream-ink); display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 1.05fr); grid-template-rows: auto auto; gap: 34px 5vw; align-items: center; }
-.app-shell { --bar: 76px; --side: 240px; }
-/* 夜空往左延伸到側邊欄後面。背景是標誌裡的八卦軌道，--sky 是軌道的中心。 */
-.home-hero::before { content: ""; position: absolute; z-index: -2; inset: 0 0 0 calc(-1 * var(--side)); background:
-  url("/brand/orbits.svg") var(--sky, 104% 40%) / var(--orbit, 860px) no-repeat,
+.home-hero { --cream-ink: #f6eedc; --spark: #ff7a64; position: relative; isolation: isolate; background-color: #17332b; padding: calc(var(--bar) + 44px) max(20px, calc((100% - 1140px) / 2)) 104px; color: var(--cream-ink); display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 1.05fr); grid-template-rows: auto auto; gap: 34px 5vw; align-items: center; }
+/* 夜空是全版的。背景是標誌裡的八卦軌道，--sky 是軌道的中心。上面那層純色是保險：漸層萬一失效，淺色的字也看得到。 */
+.home-hero::before { content: ""; position: absolute; z-index: -2; inset: 0; background:
+  url("/brand/orbits.svg") var(--sky, calc(50% + 330px) 38%) / var(--orbit, 860px) no-repeat,
   radial-gradient(1.5px 1.5px at 12% 22%, #fff9, transparent), radial-gradient(1px 1px at 26% 68%, #fff8, transparent), radial-gradient(1.5px 1.5px at 38% 14%, #fff7, transparent), radial-gradient(1px 1px at 47% 44%, #fff6, transparent), radial-gradient(1.5px 1.5px at 58% 84%, #fff7, transparent), radial-gradient(1px 1px at 66% 12%, #fff9, transparent), radial-gradient(1.5px 1.5px at 93% 26%, #fff8, transparent), radial-gradient(1px 1px at 96% 72%, #fff9, transparent), radial-gradient(1px 1px at 18% 88%, #fff6, transparent), radial-gradient(1px 1px at 81% 8%, #fff7, transparent),
-  radial-gradient(120% 130% at 72% 38%, #2c5b4c 0, #18362e 42%, #0b1715 100%); }
+  radial-gradient(120% 130% at calc(50% + 300px) 38%, #2c5b4c 0, #18362e 42%, #0b1715 100%); }
 /* 往下拉過頭時，夜空上面還是夜空。 */
-@media (max-width: 860px) { .home-hero::before { box-shadow: 0 -500px 0 #17332b; } }
+.home-hero::before { box-shadow: 0 -500px 0 #17332b; }
 /* 天在上，地在下：下半頁像星球的地平線拱起來，邊緣有一道光。 */
-.home-hero::after { content: ""; position: absolute; z-index: -1; right: 0; bottom: -1px; left: calc(-1 * var(--side)); height: 54px; background: radial-gradient(64% 100% at 50% 100%, var(--paper) 97%, transparent 98.5%), radial-gradient(64% 100% at 50% 100%, transparent 95%, rgba(255,226,170,.75) 98%, rgba(255,206,130,.16) 104%, transparent 122%); }
+.home-hero::after { content: ""; position: absolute; z-index: -1; right: 0; bottom: -1px; left: 0; height: 54px; background: radial-gradient(64% 100% at 50% 100%, var(--paper) 97%, transparent 98.5%), radial-gradient(64% 100% at 50% 100%, transparent 95%, rgba(255,226,170,.75) 98%, rgba(255,206,130,.16) 104%, transparent 122%); }
 .hero-words { align-self: end; }
 .hero-note { margin: 0 0 16px; color: #d9b36c; font: 600 15px/1.4 var(--sans); }
 .hero-note .wordmark { height: 19px; margin-bottom: 9px; color: var(--cream-ink); display: none; }
@@ -57,17 +56,6 @@
 .hero-growth .is-now .gua { color: var(--spark); }
 .home-hero button:focus-visible { outline-color: #ffd9a0; }
 
-/* 上方工具列疊在夜空上 */
-.is-home .topbar { border-color: transparent; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color .25s ease, border-color .25s ease; }
-[data-scrolled] .is-home .topbar { border-color: var(--line); background: rgba(243,239,229,.94); backdrop-filter: saturate(1.6) blur(20px); }
-html:not([data-scrolled]) .is-home .topbar :is(.content-count, .content-count b) { color: #f6eedc; }
-html:not([data-scrolled]) .is-home .topbar .wordmark-dot { fill: #ff7a64; }
-html:not([data-scrolled]) .is-home .topbar .search:not(.is-open) .search-wrap { background: rgba(255,255,255,.13); color: #f6eedc; }
-html:not([data-scrolled]) .is-home .topbar .search:not(.is-open) .icon { color: rgba(246,238,220,.8); }
-html:not([data-scrolled]) .is-home .topbar .search:not(.is-open) input { color: #f6eedc; }
-html:not([data-scrolled]) .is-home .topbar .search:not(.is-open) input::placeholder { color: rgba(246,238,220,.72); }
-html:not([data-scrolled]) .is-home .topbar .avatar:not(.is-sign-in) { border-color: transparent; background: rgba(255,255,255,.15); color: #f6eedc; }
-.is-home .page-body { padding-top: 40px; }
 
 /* 日曆與磚塊 */
 .home-body { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
@@ -137,12 +125,10 @@ button.tile:active { scale: .98; }
 .tile-sign-in span small { color: var(--muted); font: 15px/1.5 var(--sans); }
 
 @media (max-width: 1050px) {
-  .app-shell { --side: 190px; }
   .home-hero { grid-template-columns: minmax(0, 1fr) minmax(330px, 1fr); }
   .hero-gua button { grid-template-columns: 22px 1fr 8.4em; gap: 12px; }
 }
 @media (max-width: 860px) {
-  .app-shell { --side: 0px; }
   .home-hero { padding: calc(var(--bar) + 22px) max(40px, env(safe-area-inset-right)) 84px max(40px, env(safe-area-inset-left)); grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .home-hero { --sky: 50% 62%; --orbit: 128vw; }
   .hero-gua { grid-column: 1; grid-row: auto; }
@@ -161,7 +147,6 @@ button.tile:active { scale: .98; }
   .hero-line { height: 20px; }
   .hero-start { min-height: 68px; padding-left: 24px; }
   .hero-growth { margin-top: 16px; }
-  .is-home .page-body { padding-top: 26px; }
   .home-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .calendar, .tile-ask { grid-column: 1 / -1; }
   .calendar { padding-inline: 24px; }
@@ -180,13 +165,5 @@ button.tile:active { scale: .98; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-line, .is-current .hero-line em::after { animation: none; } .hero-line, .hero-line i::before { transition: none; } }
 
-/* Apple 裝置：工具列高度、玻璃側邊欄與字級 */
 [data-apple] .home-hero h1 { font-family: var(--serif); font-weight: 500; letter-spacing: .04em; }
-[data-apple][data-scrolled] .is-home .topbar { border-color: var(--hairline); background: var(--glass); -webkit-backdrop-filter: saturate(1.8) blur(24px); backdrop-filter: saturate(1.8) blur(24px); }
-@media (min-width: 861px) {
-  [data-apple] .app-shell { --bar: 68px; --side: 256px; }
-  [data-apple] .home-hero { padding-inline: max(40px, calc((100% - 1100px) / 2)); }
-  [data-apple] .is-home .page-body { padding-top: 40px; }
-}
-@media (min-width: 861px) { [data-apple] .is-home .sidebar { background: color-mix(in srgb, var(--glass-solid) 92%, transparent); } }
 @media (min-width: 861px) and (max-width: 1100px) { .tile-cards .tile-art { top: 6px; scale: .74; } .tile-cards, .tile-map { padding-inline: 18px; } .tile-map .tile-art { left: 18px; width: calc(100% - 36px); } }

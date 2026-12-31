@@ -1,74 +1,133 @@
-/* 手機與直放的平板：導覽、搜尋、帳號整合成浮在最上方的一條玻璃，內容從螢幕頂端延伸到底端。
-   定位規則：手機上固定的東西一律從上緣算起、用固定的距離，不用 bottom，也不用 vh、dvh。
+/* 導覽、搜尋、帳號整合成浮在最上方的一條玻璃，手機、平板、電腦都一樣；內容從螢幕頂端延伸到底端。
+   定位規則：固定的東西一律從上緣算起、用固定的距離，不用 bottom，也不用 vh、dvh。
    iOS 的網址列收合時，可見高度與下方安全區會一直變，用它們定位就會上下跳。 */
-.glass-bar { display: none; }
-body { background: var(--edge, var(--paper)); }
-.app-shell { background: var(--paper); }
+body { background: var(--edge, var(--paper)); overflow-x: clip; }
+/* --top 是玻璃列離上緣多遠，--bar 是內容要從哪裡開始才不會被蓋住 */
+.app-shell { --top: max(12px, calc(env(safe-area-inset-top) + 4px)); --bar: calc(var(--top) + 62px); min-height: 100vh; background: var(--paper); }
+html { scroll-padding-top: calc(max(12px, env(safe-area-inset-top)) + 78px); }
 
+.glass-bar { position: fixed; z-index: 40; top: var(--top); right: max(20px, env(safe-area-inset-right)); left: max(20px, env(safe-area-inset-left)); max-width: 1140px; margin: 0 auto; display: flex; gap: 10px; pointer-events: none; }
+.glass-bar > * { pointer-events: auto; }
+/* 液態玻璃：透出後面的顏色，上緣一道高光，下緣一點折射。底色用漸層畫，Safari 才不會拿它去染瀏覽器的邊框。 */
+:is(.glass-nav, .glass-round, .glass-bar .search-wrap) { --glow: rgba(255,255,255,.85); --rim: rgba(90,68,30,.16); position: relative; border: 0; background: linear-gradient(rgba(255,253,247,.72), rgba(248,243,232,.54)); color: var(--ink); box-shadow: inset 0 1px 0 var(--glow), inset 0 -1px 1px rgba(255,255,255,.4), inset 0 0 0 .5px rgba(255,255,255,.5), 0 0 0 .5px var(--rim), 0 6px 22px rgba(60,42,14,.14); -webkit-backdrop-filter: blur(16px) saturate(1.8); backdrop-filter: blur(16px) saturate(1.8); }
+.glass-nav { flex: 1; min-width: 0; height: 52px; padding: 4px; border-radius: 26px; display: flex; align-items: stretch; gap: 2px; }
+.glass-nav button { position: relative; min-width: 44px; padding: 0 17px; border: 0; border-radius: 22px; background: transparent; color: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; font: 500 16px/1 var(--sans); white-space: nowrap; cursor: pointer; }
+.glass-nav .icon, .glass-round .icon { width: 21px; height: 21px; stroke-width: 1.8; }
+.glass-nav .is-logo { margin-right: auto; padding: 0 16px 0 5px; gap: 10px; }
+.glass-nav .is-logo .emblem { border-radius: 50%; }
+.glass-nav .is-logo .wordmark { font-size: 20px; }
+.glass-nav .is-search { display: none; }
+.glass-nav .active { background: linear-gradient(rgba(255,255,255,.9), rgba(255,255,255,.66)); color: var(--red); font-weight: 700; box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(90,68,30,.1), 0 2px 7px rgba(70,48,16,.14); }
+.glass-nav .is-logo.active { color: var(--ink); }
+.glass-round { flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; display: grid; place-items: center; font: 600 18px var(--serif); cursor: pointer; }
+.glass-round.is-sign-in, .glass-round[aria-current] { color: var(--red); }
+.glass-round b { font: 600 16px/1 var(--sans); }
+@media (min-width: 600px) { .glass-round.is-sign-in { width: auto; padding: 0 18px 0 14px; border-radius: 26px; grid-auto-flow: column; gap: 7px; } }
+/* 上緣由深變淺時一次換色：漸變會讓每顆按鈕連續重畫好幾格，剛好就在使用者捲動的時候 */
+.glass-bar :is(button, input, .icon) { transition: scale .18s ease; }
+.glass-bar button:active { scale: .96; }
+.glass-bar button:focus-visible { outline: 2px solid var(--red); outline-offset: -3px; }
+@media (hover: hover) { .glass-nav button:not(.active):hover { background: rgba(120,92,44,.1); } }
+/* 後面是夜空或深藍時，玻璃變深，字變亮 */
+[data-edge="night"] :is(.glass-nav, .glass-round, .glass-bar .search:not(.is-open) .search-wrap) { --glow: rgba(255,255,255,.34); --rim: rgba(0,0,0,.3); background: linear-gradient(rgba(58,84,75,.62), rgba(16,32,30,.6)); color: #f8f2e4; box-shadow: inset 0 1px 0 var(--glow), inset 0 0 0 .5px rgba(255,255,255,.16), 0 0 0 .5px var(--rim), 0 6px 22px rgba(0,0,0,.24); }
+[data-edge="night"] .glass-nav .active { background: linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.18)); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 2px 7px rgba(0,0,0,.2); }
+[data-edge="night"] :is(.glass-round.is-sign-in, .glass-round[aria-current]) { color: #ffb3a3; }
+[data-edge="night"] .glass-nav .wordmark-dot { fill: #ff7a64; }
+[data-edge="night"] .search:not(.is-open) :is(input, .icon) { color: #f8f2e4; }
+[data-edge="night"] .search:not(.is-open) input::placeholder { color: rgba(248,242,228,.78); }
+
+/* 「問小點」：每個地方都是固定位置的小圓鈕 */
+#ask-slot { display: contents; }
+.ask-tab { width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: linear-gradient(#c94835, #a22d1f); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 5px 18px rgba(90,20,10,.3); display: grid; place-items: center; cursor: pointer; }
+.ask-tab.is-lesson { flex: none; }
+/* 書本右上角，落在書頁外側的空白 */
+.ask-tab.is-book { position: absolute; z-index: 6; top: 9px; right: max(8px, env(safe-area-inset-right)); width: 48px; height: 48px; transition: opacity .2s ease; }
+[data-writing] > .ask-tab.is-book { opacity: 0; pointer-events: none; }
+
+/* 全版：首頁的夜空與抽牌的深藍從螢幕最頂端開始，頁尾直接到底 */
+.page-body, [data-apple] .page-body { width: auto; max-width: 1180px; margin: 0 auto; padding: calc(var(--bar) + 30px) max(20px, env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.is-home .page-body, [data-apple] .is-home .page-body { padding-top: 40px; }
+.is-lesson .page-body, [data-apple] .is-lesson .page-body { padding-top: calc(var(--bar) + 2px); }
+.is-casting .page-body, [data-apple] .is-casting .page-body { max-width: none; padding-top: 0; }
+.is-casting .casting-section { margin: 0 calc(-1 * max(20px, env(safe-area-inset-left))); padding: calc(var(--bar) + 34px) max(20px, calc((100% - 1140px) / 2)) 60px; border-radius: 0; }
+.is-casting .site-footer { max-width: 1140px; margin-inline: auto; }
+
+@media (min-width: 861px) {
+  .glass-bar .search { flex: none; width: clamp(190px, 21vw, 260px); }
+  .glass-bar .search-wrap { height: 52px; padding: 0 16px; border-radius: 26px; }
+  .glass-bar .search-wrap .icon { color: inherit; }
+  .glass-bar .search-wrap:focus-within { box-shadow: 0 0 0 2px var(--red), 0 6px 22px rgba(60,42,14,.14); }
+  .glass-bar .search-results { top: calc(100% + 10px); right: 0; left: auto; }
+}
+@media (min-width: 861px) and (max-width: 1080px) { .glass-nav button { padding: 0 11px; } .glass-nav button:not(.is-logo) .icon { display: none; } .glass-nav .is-logo { padding: 0 8px 0 5px; } }
+
+/* 手機與直放的平板：搜尋收成玻璃列裡的一個圖示，點了才打開 */
 @media (max-width: 860px) {
-  /* 內容要從哪裡開始，才不會被玻璃列蓋住 */
   .app-shell { --top: max(8px, calc(env(safe-area-inset-top) + 2px)); --bar: calc(var(--top) + 60px); }
   html { scroll-padding-top: calc(max(8px, env(safe-area-inset-top)) + 70px); }
-  body { overflow-x: clip; }
-
-  .glass-bar { position: fixed; z-index: 40; top: var(--top); right: max(10px, env(safe-area-inset-right)); left: max(10px, env(safe-area-inset-left)); max-width: 640px; margin: 0 auto; display: flex; gap: 8px; pointer-events: none; }
-  .glass-bar > * { pointer-events: auto; }
-  /* 液態玻璃：透出後面的顏色，上緣一道高光，下緣一點折射。底色用漸層畫，Safari 才不會拿它去染瀏覽器的邊框。 */
-  .glass-nav, .glass-round { --glow: rgba(255,255,255,.85); --rim: rgba(90,68,30,.16); position: relative; border: 0; background: linear-gradient(rgba(255,253,247,.72), rgba(248,243,232,.54)); color: var(--ink); box-shadow: inset 0 1px 0 var(--glow), inset 0 -1px 1px rgba(255,255,255,.4), inset 0 0 0 .5px rgba(255,255,255,.5), 0 0 0 .5px var(--rim), 0 6px 22px rgba(60,42,14,.14); -webkit-backdrop-filter: blur(16px) saturate(1.8); backdrop-filter: blur(16px) saturate(1.8); }
-  .glass-nav { flex: 1; min-width: 0; height: 52px; padding: 4px; border-radius: 26px; display: flex; align-items: stretch; }
-  .glass-nav button { position: relative; flex: 1 1 auto; min-width: 44px; padding: 0 2px; border: 0; border-radius: 22px; background: transparent; color: inherit; font: 500 16px/1 var(--sans); white-space: nowrap; cursor: pointer; }
-  .glass-nav .is-logo { flex: 0 0 auto; padding: 0 6px; display: flex; align-items: center; gap: 9px; }
-  .glass-nav .is-logo .emblem { border-radius: 50%; }
-  .glass-nav .is-logo .wordmark { display: none; }
+  .glass-bar { right: max(10px, env(safe-area-inset-right)); left: max(10px, env(safe-area-inset-left)); gap: 8px; }
+  .glass-nav { gap: 0; }
+  .glass-nav button { flex: 1 1 auto; padding: 0 2px; }
+  .glass-nav button:not(.is-search) .icon { display: none; }
+  .glass-nav .is-search .icon, .glass-round .icon { width: 23px; height: 23px; }
+  .glass-nav .is-logo { flex: 0 0 auto; margin: 0; padding: 0 16px 0 5px; }
+  .glass-nav .is-logo .wordmark { font-size: 18px; }
   .glass-nav .is-search { flex: 0 0 44px; display: grid; place-items: center; }
-  .glass-nav .icon, .glass-round .icon { width: 23px; height: 23px; stroke-width: 1.8; }
-  .glass-nav .active { background: linear-gradient(rgba(255,255,255,.9), rgba(255,255,255,.66)); color: var(--red); font-weight: 700; box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(90,68,30,.1), 0 2px 7px rgba(70,48,16,.14); }
-  .glass-round { flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; display: grid; place-items: center; font: 600 18px var(--serif); cursor: pointer; }
-  .glass-round.is-sign-in, .glass-round[aria-current] { color: var(--red); }
-  .glass-bar button:active { scale: .95; }
-  .glass-bar button:focus-visible { outline: 2px solid var(--red); outline-offset: -3px; }
-  /* 後面是夜空或深藍時，玻璃變深，字變亮 */
-  [data-edge="night"] :is(.glass-nav, .glass-round) { --glow: rgba(255,255,255,.34); --rim: rgba(0,0,0,.3); background: linear-gradient(rgba(58,84,75,.62), rgba(16,32,30,.6)); color: #f8f2e4; box-shadow: inset 0 1px 0 var(--glow), inset 0 0 0 .5px rgba(255,255,255,.16), 0 0 0 .5px var(--rim), 0 6px 22px rgba(0,0,0,.24); }
-  [data-edge="night"] .glass-nav .active { background: linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.18)); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 2px 7px rgba(0,0,0,.2); }
-  [data-edge="night"] :is(.glass-round.is-sign-in, .glass-round[aria-current]) { color: #ffb3a3; }
+  .is-lesson .glass-round { display: none; }
 
-  /* 原本的工具列在手機上只留下搜尋頁 */
-  .topbar { display: contents; }
-  .topbar > :not(.search) { display: none; }
-  .search { display: none; }
-  .search.is-open { position: fixed; z-index: 70; inset: 0; width: auto; padding: calc(env(safe-area-inset-top) + 10px) 16px 0; background: var(--paper); display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; gap: 0 14px; animation: glass-rise .32s cubic-bezier(.2,.95,.3,1); }
-  .search-wrap { min-height: 46px; border-radius: 23px; }
+  .glass-bar .search { display: none; }
+  .glass-bar .search.is-open { position: fixed; z-index: 70; inset: 0; width: auto; padding: calc(env(safe-area-inset-top) + 10px) 16px 0; background: var(--paper); display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; gap: 0 14px; animation: glass-rise .32s cubic-bezier(.2,.95,.3,1); }
+  .glass-bar .search-wrap { min-height: 46px; padding: 0 14px; border-radius: 23px; background: var(--a-fill, #e6dfd0); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .search-wrap input { height: 46px; }
   .search-cancel { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--red); display: block; font: 17px var(--sans); white-space: nowrap; }
-  :is(.search-results, .search-ideas) { position: static; grid-column: 1 / -1; width: auto; max-height: none; margin: 10px -16px 0; padding: 0 0 calc(24px + env(safe-area-inset-bottom)); border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow-y: auto; overscroll-behavior: contain; }
+  .glass-bar :is(.search-results, .search-ideas) { position: static; grid-column: 1 / -1; width: auto; max-height: none; margin: 10px -16px 0; padding: 0 0 calc(24px + env(safe-area-inset-bottom)); border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow-y: auto; overscroll-behavior: contain; }
   .search-results section { margin: 0 16px 18px; padding: 2px 0 6px; border-radius: 20px; background: var(--cream); }
-  .search-ideas { padding-inline: 16px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; }
+  .glass-bar .search-ideas { padding-inline: 16px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; }
   .search-ideas h3 { flex-basis: 100%; margin: 12px 0 2px; font: 700 20px var(--sans); }
   .search-ideas button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--cream); color: var(--ink); font: 16px var(--sans); }
 
-  /* 全版：首頁的夜空與抽牌的深藍從螢幕最頂端開始，頁尾直接到底 */
-  .page-body, [data-apple] .page-body, [data-apple="ipad"] .page-body { padding-top: calc(var(--bar) + 12px); padding-bottom: calc(44px + env(safe-area-inset-bottom)); }
+  .page-body, [data-apple] .page-body { padding: calc(var(--bar) + 12px) max(16px, env(safe-area-inset-right)) calc(44px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   .is-home .page-body, [data-apple] .is-home .page-body { padding-top: 26px; }
-  .home-hero { margin-top: 0; }
-  .is-casting .page-body, [data-apple] .is-casting .page-body, [data-apple="ipad"] .is-casting .page-body { padding-top: 0; }
-  .is-casting .casting-section { margin-top: 0; padding-top: calc(var(--bar) + 26px); border-radius: 0; }
+  .is-lesson .page-body, [data-apple] .is-lesson .page-body { padding-top: calc(var(--bar) + 12px); }
+  .is-casting .page-body, [data-apple] .is-casting .page-body { padding-top: 0; }
+  .is-casting .casting-section { margin-inline: calc(-1 * max(16px, env(safe-area-inset-left))); padding: calc(var(--bar) + 26px) 16px 26px; }
 }
 @media (min-width: 600px) and (max-width: 860px) {
-  .glass-bar { max-width: none; }
-  .glass-nav .is-logo { padding: 0 16px 0 6px; }
-  .glass-nav .is-logo .wordmark { font-size: 18px; display: block; }
-  .search.is-open { inset: calc(var(--bar) + 6px) 60px auto; max-height: 640px; padding: 18px 18px 0; border-radius: 28px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.28), 0 20px 60px rgba(0,0,0,.3); }
-  .is-casting .casting-section { margin-inline: calc(-1 * max(16px, env(safe-area-inset-left))); }
+  .glass-bar .search.is-open { inset: calc(var(--bar) + 6px) 60px auto; max-height: 640px; padding: 18px 18px 0; border-radius: 28px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.28), 0 20px 60px rgba(0,0,0,.3); }
 }
-@media (max-width: 599px) { .glass-nav .tablet-only { display: none; } }
+@media (max-width: 599px) {
+  .glass-round b { display: none; }
+  .glass-nav .tablet-only, .glass-nav .is-logo .wordmark { display: none; }
+  .glass-nav .is-logo { padding: 0 6px; }
+  .glass-nav .is-logo .emblem { width: 32px; height: 32px; }
+  .ask-tab.is-book { top: 8px; right: 8px; width: 46px; height: 46px; }
+}
 @media (max-width: 359px) { .glass-nav button { min-width: 38px; font-size: 14px; } .glass-nav .is-search { flex-basis: 38px; } }
 
-@media (prefers-color-scheme: dark) and (max-width: 860px) {
-  [data-apple] :is(.glass-nav, .glass-round) { --glow: rgba(255,255,255,.22); --rim: rgba(0,0,0,.5); background: linear-gradient(rgba(62,62,66,.7), rgba(38,38,41,.58)); box-shadow: inset 0 1px 0 var(--glow), inset 0 0 0 .5px rgba(255,255,255,.12), 0 0 0 .5px var(--rim), 0 6px 22px rgba(0,0,0,.42); }
+@media (prefers-color-scheme: dark) {
+  [data-apple] :is(.glass-nav, .glass-round, .glass-bar .search-wrap) { --glow: rgba(255,255,255,.22); --rim: rgba(0,0,0,.5); background: linear-gradient(rgba(62,62,66,.7), rgba(38,38,41,.58)); box-shadow: inset 0 1px 0 var(--glow), inset 0 0 0 .5px rgba(255,255,255,.12), 0 0 0 .5px var(--rim), 0 6px 22px rgba(0,0,0,.42); }
   [data-apple] .glass-nav .active { background: linear-gradient(rgba(255,255,255,.24), rgba(255,255,255,.14)); box-shadow: inset 0 1px 0 rgba(255,255,255,.24); }
 }
-@media (prefers-reduced-transparency: reduce) and (max-width: 860px) { :is(.glass-nav, .glass-round) { background: var(--cream); -webkit-backdrop-filter: none; backdrop-filter: none; } [data-edge="night"] :is(.glass-nav, .glass-round) { background: #24453b; } }
+@media (prefers-color-scheme: dark) and (max-width: 860px) { [data-apple] .glass-bar .search-wrap { background: var(--a-fill); box-shadow: none; } }
+@media (prefers-reduced-transparency: reduce) { :is(.glass-nav, .glass-round, .glass-bar .search-wrap) { background: var(--cream); -webkit-backdrop-filter: none; backdrop-filter: none; } [data-edge="night"] :is(.glass-nav, .glass-round, .glass-bar .search:not(.is-open) .search-wrap) { background: #24453b; } }
 @keyframes glass-rise { from { opacity: 0; transform: translateY(24px); } }
+
+/* 書本的工具列：同一種玻璃，浮在書桌上，桌面從螢幕頂端延伸到底 */
+.book-bar, .book-foot, [data-apple] :is(.book-bar, .book-foot) { border: 0; background: transparent; color: var(--ink); }
+.book-bar > .with-text, .book-bar > .book-button:last-child, .book-group { --rim: rgba(90,68,30,.18); padding-block: 0; border-radius: 22px; background: linear-gradient(rgba(255,253,247,.8), rgba(248,243,232,.62)); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 0 0 .5px var(--rim), 0 2px 10px rgba(60,42,14,.1); }
+.book-bar > .with-text { padding-inline: 15px; color: var(--red); font-weight: 500; }
+.book-group { padding: 0 3px; }
+.book-group .book-button { min-height: 38px; min-width: 40px; margin: 3px 0; border-radius: 19px; }
+.book-group .book-button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 5px rgba(70,48,16,.2); }
+.book-bar > .book-button[aria-pressed="true"] { background: #b3352a; color: #fff; }
+.book-color i { border-color: #fffdf7; box-shadow: 0 0 0 1px rgba(90,68,30,.3); }
+.book-foot > .book-button { color: var(--red); }
+.book-foot span { color: var(--muted); }
+.book-button:focus-visible, .book-foot input:focus-visible, .book-status:focus-visible { outline-color: var(--red); }
+@media (prefers-color-scheme: dark) {
+  [data-apple] :is(.book-bar > .with-text, .book-bar > .book-button:last-child, .book-group) { background: linear-gradient(rgba(70,70,74,.72), rgba(44,44,47,.6)); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 0 0 .5px rgba(0,0,0,.4); }
+  [data-apple] .book-group .book-button[aria-pressed="true"] { background: #636366; }
+}
 
 /* 網址指定了某一頁：準備好之前先不顯示，不要閃過首頁。萬一程式沒有跑，4 秒後照樣顯示。 */
 [data-arriving] .content { visibility: hidden; animation: arrived 0s 4s forwards; }
