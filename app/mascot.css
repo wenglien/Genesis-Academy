@@ -1,0 +1,40 @@
+/* 小點。動作都只做幾次就停，停下來之後不再重畫。 */
+.mascot { flex: none; display: block; overflow: visible; color: #17332b; }
+.mascot .whole { transform-origin: 0 97px; }
+.mascot .arm-left { transform-origin: -66px 18px; }
+.mascot .arm-right { transform-origin: 66px 18px; }
+.mascot .eyes { transform-origin: 0 -4px; }
+[data-night] .mascot { color: #fff4dc; }
+@media (prefers-color-scheme: dark) { [data-apple] .mascot { color: #fff4dc; } }
+
+.mascot.is-hi .arm-right { animation: mascot-wave .34s ease-in-out calc(var(--wait, 0s) + .25s) 6 alternate; }
+.mascot.is-hi .eyes { animation: mascot-blink .22s ease-in-out calc(var(--wait, 0s) + 1.5s) 2; }
+.mascot.is-joy .whole { animation: mascot-hop .46s cubic-bezier(.3,.6,.4,1) var(--wait, 0s) 3; }
+.mascot.is-wow .whole { animation: mascot-start .42s cubic-bezier(.3,1.6,.5,1) var(--wait, 0s); }
+@keyframes mascot-wave { from { transform: rotate(9deg); } to { transform: rotate(-20deg); } }
+@keyframes mascot-blink { 50% { transform: scaleY(.1); } }
+@keyframes mascot-hop { 0%, 100% { transform: scale(1.05,.94); } 45% { transform: translateY(-20px) scale(.97,1.04); } }
+@keyframes mascot-start { from { transform: scale(1.07,.88); } }
+
+/* 首頁：標誌寫完，小點從「開始」後面探出來打招呼 */
+.hero-next { position: relative; }
+.hero-buddy { position: absolute; right: max(20px, calc(100% - 440px)); bottom: 100%; overflow: hidden; padding: 10px 6px 0; pointer-events: none; }
+.hero-start { position: relative; }
+.hero-buddy.is-late { --wait: 3.9s; }
+.hero-buddy.is-late > .mascot { animation: mascot-rise .5s cubic-bezier(.3,1.5,.5,1) 3.6s backwards; }
+@keyframes mascot-rise { from { transform: translateY(105%); } }
+
+/* 手機和直放的平板：小一點，站在最右邊，不擋到階段的名字 */
+@media (max-width: 860px) { .hero-buddy { right: 6px; } .hero-buddy .mascot { width: 62px; height: 66px; } }
+@media (max-width: 600px) { .hero-buddy { right: 4px; padding: 6px 4px 0; } .hero-buddy .mascot { width: 54px; height: 58px; } }
+
+/* 答題的回應 */
+.practice-option .is-cheering { padding: 0 18px 16px 14px; display: flex; align-items: center; gap: 12px; }
+.practice-option.practice-option .is-cheering p { padding: 0; }
+
+/* 關於頁的表情 */
+.mascot-moods { margin: 20px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 76px)); justify-content: start; gap: 12px 14px; }
+.mascot-moods .mascot { max-width: 100%; }
+.mascot-moods li { display: grid; justify-items: center; gap: 6px; color: var(--muted); font: 15px var(--sans); }
+
+@media (prefers-reduced-motion: reduce) { .mascot, .mascot * , .hero-buddy.is-late > .mascot { animation: none !important; } }

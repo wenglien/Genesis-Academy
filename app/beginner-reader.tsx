@@ -107,7 +107,7 @@ export function BeginnerReader({ id, startAt = null, done, deeperDone, onAnswer,
       {step === 5 && <div className="beginner-page">
         <p className="section-kicker">小測一題 · 6／6</p>
         <h3 ref={heading} tabIndex={-1}>{lesson.check.q}</h3>
-        <Options options={lesson.check.options.map((text, index) => ({ text, feedback: index === lesson.check.answer ? lesson.check.why : "不是這個，再想一下。" }))} picked={picked} answer={lesson.check.answer} onChoose={(index) => { if (!picked.length) onAnswer(`c${id}`, index === lesson.check.answer); setPicked([...picked, index]); }} />
+        <Options cheer options={lesson.check.options.map((text, index) => ({ text, feedback: index === lesson.check.answer ? lesson.check.why : "不是這個，再想一下。" }))} picked={picked} answer={lesson.check.answer} onChoose={(index) => { if (!picked.length) onAnswer(`c${id}`, index === lesson.check.answer); setPicked([...picked, index]); }} />
       </div>}
       {step < 6 && <div className="reader-actions"><button onClick={() => goTo(step - 1)} disabled={step === 0}>← 上一步</button><button className="complete-button" onClick={() => goTo(step + 1)} disabled={step === 5 && !solved && !done}>{step === 5 ? "完成這一課 ✓" : step === 4 ? "試一題 →" : "下一步 →"}</button></div>}
 
@@ -150,7 +150,7 @@ export function BeginnerReader({ id, startAt = null, done, deeperDone, onAnswer,
         </>}
         {step === DEEPER + 4 && <>
           <h3 ref={heading} tabIndex={-1}>換你想一想</h3>
-          {deeper.tests.map((test, index) => <section className="deeper-test" key={test.q}><h4>{index + 1}. {test.q}</h4><Options options={test.options} picked={deeperPicked[index]} answer={test.answer} onChoose={(choice) => { if (!deeperPicked[index].length) onAnswer(`d${id}-${index + 1}`, choice === test.answer); setDeeperPicked(deeperPicked.map((list, at) => at === index ? [...list, choice] : list)); }} /></section>)}
+          {deeper.tests.map((test, index) => <section className="deeper-test" key={test.q}><h4>{index + 1}. {test.q}</h4><Options cheer options={test.options} picked={deeperPicked[index]} answer={test.answer} onChoose={(choice) => { if (!deeperPicked[index].length) onAnswer(`d${id}-${index + 1}`, choice === test.answer); setDeeperPicked(deeperPicked.map((list, at) => at === index ? [...list, choice] : list)); }} /></section>)}
         </>}
       </div>}
       {inDeeper && <div className="reader-actions"><button onClick={() => goTo(step - 1)} disabled={step === DEEPER}>← 上一步</button><button className="complete-button" onClick={() => goTo(step + 1)} disabled={step === SOURCE - 1 && !deeperSolved && !deeperDone}>{step === SOURCE - 1 ? "完成深入 ✓" : "下一步 →"}</button></div>}

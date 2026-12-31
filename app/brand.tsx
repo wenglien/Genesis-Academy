@@ -44,10 +44,8 @@ export function WritingMark() {
   </svg>;
 }
 
-/** 圖形標誌的檔案都在 public/brand，由 scripts/build-logo.mjs 產生。logo 會動，其餘不會。 */
-export function Emblem({ kind, size }: { kind: "logo" | "logo-still" | "mark"; size: number }) {
-  // eslint-disable-next-line @next/next/no-img-element -- SVG 不需要縮圖服務，而且要保留裡面的動畫。
-  const image = <img className={`emblem is-${kind}`} src={`/brand/${kind}.svg`} width={size} height={size} alt="" draggable={false} />;
-  // 開啟「減少動態效果」的人看到靜止的版本。
-  return kind === "logo" ? <picture><source media="(prefers-reduced-motion: reduce)" srcSet="/brand/logo-still.svg" />{image}</picture> : image;
+/** 圓形的小圖示，檔案在 public/brand，由 scripts/build-logo.mjs 產生。mark 是標誌，ask 是「問小點」。全身的小點用 mascot.tsx。 */
+export function Emblem({ kind, size }: { kind: "mark" | "ask"; size: number }) {
+  // eslint-disable-next-line @next/next/no-img-element -- SVG 不需要縮圖服務。
+  return <img className="emblem" src={`/brand/${kind}.svg`} width={size} height={size} alt="" draggable={false} />;
 }

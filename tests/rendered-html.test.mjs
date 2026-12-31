@@ -591,17 +591,25 @@ test("keeps every Apple style scoped and never touches the book page layout", as
   for (const file of ["globals.css", "practice.css", "visuals.css", "refine.css", "native.css", "book.css"]) for (const [use] of (await read(file)).matchAll(/var\(--a-[a-z0-9-]+\)/g)) assert.fail(`${file} 的 ${use} 沒有預設顏色`);
 });
 
-test("draws the logo with the correct trigrams", async () => {
-  const { bagua, emblem, mark } = await import("../scripts/build-logo.mjs");
-  // 卦名與卦畫要和教材一致；先天八卦裡，相對的兩卦陰陽完全相反。
-  for (const [name, code] of bagua) assert.equal(code, trigrams.find((item) => item.name === name).code, name);
-  assert.deepEqual(bagua.map(([name]) => name), ["乾", "巽", "坎", "艮", "坤", "震", "離", "兌"]);
-  bagua.forEach(([name, code], index) => assert.equal([...bagua[(index + 4) % 8][1]].map((line) => line === "1" ? "0" : "1").join(""), code, name));
-  const files = { "logo.svg": emblem(), "logo-still.svg": emblem({ still: true }), "mark.svg": mark() };
+test("draws 小點 from one taiji and keeps every logo file up to date", async () => {
+  const logo = await import("../scripts/build-logo.mjs"), { body, face, moods, palette } = await import("../app/mascot.mjs");
+  // 首頁背景的八卦軌道：卦名與卦畫要和教材一致；先天八卦裡，相對的兩卦陰陽完全相反。
+  for (const [name, code] of logo.bagua) assert.equal(code, trigrams.find((item) => item.name === name).code, name);
+  assert.deepEqual(logo.bagua.map(([name]) => name), ["乾", "巽", "坎", "艮", "坤", "震", "離", "兌"]);
+  logo.bagua.forEach(([name, code], index) => assert.equal([...logo.bagua[(index + 4) % 8][1]].map((line) => line === "1" ? "0" : "1").join(""), code, name));
+  const files = { "mark.svg": logo.mark(), "ask.svg": logo.ask(), "icon.svg": logo.icon(), "favicon.svg": logo.favicon(), "orbits.svg": logo.orbits(), "lockup.svg": logo.lockup("light"), "lockup-dark.svg": logo.lockup("dark") };
   for (const [file, svg] of Object.entries(files)) assert.equal(await readFile(new URL(`../public/brand/${file}`, import.meta.url), "utf8"), svg, `${file} 不是最新的，請重跑 scripts/build-logo.mjs`);
-  assert.match(files["logo.svg"], /prefers-reduced-motion:no-preference/);
-  assert.doesNotMatch(files["logo-still.svg"], /@keyframes/);
-  for (const [, path] of [...(await read("layout.tsx")).matchAll(/"(\/brand\/[^"]+)"/g), ...(await read("manifest.ts")).matchAll(/"(\/brand\/[^"]+)"/g)]) assert.ok((await readFile(new URL(`../public${path}`, import.meta.url))).length > 500, path);
+  // 陽（淺色）的眼睛是深色，陰（深色）的眼睛是淺色。
+  assert.match(face("hi"), new RegExp(`cx="-38"[^>]*fill="${palette.green}"[^]*cx="38"[^>]*fill="${palette.cream}"`));
+  for (const mood of moods) assert.match(body(mood), /class="arm-left"[^]*class="arm-right"[^]*class="eyes"/, mood);
+  for (const file of ["layout.tsx", "manifest.ts"]) for (const [, path] of (await read(file)).matchAll(/"(\/brand\/[^"]+)"/g)) assert.ok((await readFile(new URL(`../public${path}`, import.meta.url))).length > 500, path);
+
+  // 動作只做幾次就停；情境練習談的是別人的難處，不讓小點跳出來歡呼。
+  const css = await read("mascot.css"), practice = await read("scenario-practice.tsx");
+  assert.doesNotMatch(css, /infinite/);
+  assert.match(css, /prefers-reduced-motion: reduce[^]*animation: none !important/);
+  assert.match(practice, /<Options options=\{current\.options\}(?![^/]*cheer)/);
+  assert.doesNotMatch(await read("care.tsx"), /Mascot/);
 });
 
 test("publishes a privacy policy that matches what the site stores", async () => {

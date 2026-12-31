@@ -60,9 +60,12 @@
 
 ## 標誌
 
-圖形由 `scripts/build-logo.mjs` 產生到 `public/brand`：`logo.svg` 會動，`logo-still.svg` 靜止，`mark.svg` 與 `favicon.svg` 給小尺寸使用，`lockup.svg`、`lockup-dark.svg` 是加上文字的橫式標誌。改了圖形要重跑一次，並重新輸出 `icon-*.png` 與分享圖 `og.jpg`。
+標誌是「小點」：把太極轉成一張臉，兩個魚眼就是眼睛，頭上兩條線是一陰一陽。圖形只有一份，在 `app/mascot.mjs`。
 
-朱紅的一點是太極的魚眼，也是「有點」的點。三圈軌道由內到外是初爻、二爻、三爻，依先天八卦排列。網站上的文字標誌是書法字，資料在 `app/brush.ts`，由 `scripts/build-brush.py` 從 Yuji Boku（SIL OFL 1.1）產生：外框之外，還有照筆順拆開的 40 筆，首頁進站時用 CSS 一筆一筆寫出來（`app/brand.tsx` 的 `WritingMark`）。每次載入網頁只寫一次，切頁回來不重播。分享圖 `public/brand/og.jpg` 也是書法字；換圖時把 `app/layout.tsx` 裡的 `?v=` 加一，通訊軟體才會重抓。`public/brand/lockup.svg` 仍用原本的宋體字形 `app/wordmark.mjs`。
+- **小圖示**：`scripts/build-logo.mjs` 產生到 `public/brand`。`mark.svg` 是標誌（朱紅底、眨眼），`ask.svg` 是「問小點」（亮黃底、睜眼），`favicon.svg` 去掉嘴、畫大眼睛，`lockup.svg`、`lockup-dark.svg` 是加上文字的橫式標誌。改了圖形要重跑一次，並重新輸出 `icon-*.png` 與分享圖 `og.jpg`，再把網址後面的 `?v=` 加一。
+- **全身**：`app/mascot.tsx` 的 `Mascot`，有 `hi`、`wink`、`joy`、`wow`、`calm` 五種表情。動作只做幾次就停，寫在 `app/mascot.css`。放在首頁、課程小測、錯題複習、空白的日記、書的封面與關於頁。**談到生病、分手、不想活的地方不要放**，情境練習和抽牌的解讀都沒有放。
+
+網站上的文字標誌是書法字，資料在 `app/brush.ts`，由 `scripts/build-brush.py` 從 Yuji Boku（SIL OFL 1.1）產生：外框之外，還有照筆順拆開的 40 筆，首頁進站時用 CSS 一筆一筆寫出來（`app/brand.tsx` 的 `WritingMark`）。每次載入網頁只寫一次，切頁回來不重播。分享圖與橫式標誌也用同一套字。
 
 ## 字型
 

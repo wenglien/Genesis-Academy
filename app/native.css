@@ -55,7 +55,6 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 
 /* 標誌 */
 /* 側邊欄較窄時放不下標語，只留名字。 */
-.logo-story picture { flex: none; }
 .logo-story + .sources { margin-top: 0; }
 .logo-story { margin-bottom: 26px; padding: 34px 38px; border-radius: var(--radius); background: var(--cream); display: flex; align-items: center; gap: 40px; }
 .logo-story h2 { margin: 0 0 12px; font-size: 25px; font-weight: 500; }
@@ -212,7 +211,6 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 }
 @media (max-width: 600px) {
   .logo-story { padding: 26px 22px; flex-direction: column; gap: 22px; }
-  .logo-story .emblem { width: 180px; height: 180px; }
   .account-card { padding: 20px; flex-wrap: wrap; gap: 14px 16px; }
   .account-card > button { width: 100%; justify-content: center; }
   .path-groups { grid-template-columns: minmax(0, 1fr); }

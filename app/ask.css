@@ -24,9 +24,9 @@
 .ask-panel > header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
 .ask-panel > header button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--red); font: 500 16px var(--sans); cursor: pointer; }
 .ask-face { position: relative; flex: none; }
-.ask-face.is-thinking .emblem { animation: ask-spin 2.4s linear infinite; }
+.ask-face.is-thinking .emblem { animation: ask-ponder 1.5s ease-in-out infinite alternate; }
 .ask-face.is-thinking::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(210,69,47,.5), 0 0 18px rgba(210,69,47,.45); animation: ask-glow 1.6s ease-in-out infinite; }
-@keyframes ask-spin { to { rotate: 1turn; } }
+@keyframes ask-ponder { from { rotate: -14deg; } to { rotate: 14deg; } }
 @keyframes ask-glow { 50% { opacity: .25; } }
 
 .ask-return { flex: none; min-height: 48px; padding: 0 18px 0 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--a-green, #e7ede8); color: var(--a-green-ink, #2b5140); display: flex; align-items: center; gap: 6px; font: 600 16px var(--sans); text-align: left; cursor: pointer; }

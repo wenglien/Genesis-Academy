@@ -6,6 +6,7 @@ import { Gua, codeOf } from "./gua";
 import { hexagramDetails } from "./hexagram-details";
 import { Icon } from "./icons";
 import { growth, learningGua } from "./learning-gua";
+import { Mascot } from "./mascot";
 import { scenarios } from "./scenarios";
 import { dailyPick } from "./study-log.mjs";
 
@@ -47,6 +48,7 @@ export function HomeHero({ completed, streakDays, onLesson, onHexagram }: HeroPr
       </button>
     </li>)}</ol>
     <div className="hero-next">
+      <span className={`hero-buddy ${writing ? "is-late" : ""}`}><Mascot mood="hi" size={84} /></span>
       <button className="hero-start" onClick={() => onLesson(nextLesson ?? 1)}>
         <span><small>{nextLesson ? `第 ${nextLesson} 課 · 約三分鐘` : "從頭再讀一遍"}</small><b>{beginnerLessons[(nextLesson ?? 1) - 1].title}</b></span>
         <strong>{!nextLesson ? "重讀" : completed.length ? "繼續" : "開始"}<Icon name="forward" /></strong>

@@ -136,14 +136,14 @@ export function AskPanel({ place, page, onOpen, origin, onToggle }: Props) {
     if (!window.matchMedia(beside).matches) toggle(false);
   }
 
-  const button = !open && <button className={`ask-tab is-${place}`} ref={tab} onClick={() => toggle(true)} aria-label="問小點：查書或問 AI" title="問小點" aria-expanded="false"><Emblem kind="mark" size={36} /></button>;
+  const button = !open && <button className={`ask-tab is-${place}`} ref={tab} onClick={() => toggle(true)} aria-label="問小點：查書或問 AI" title="問小點" aria-expanded="false"><Emblem kind="ask" size={36} /></button>;
   // 課程頁的圓鈕放進最上方的玻璃列；這個元件載入時，玻璃列一定已經在畫面上。
   const slot = place === "lesson" ? document.getElementById("ask-slot") : null;
   return <>
     {slot ? createPortal(button, slot) : button}
     {open && <section className={`ask-panel is-${place}`} ref={panel} role="dialog" aria-label="問小點">
       <header>
-        <span className={`ask-face ${busy ? "is-thinking" : ""}`}><Emblem kind="mark" size={40} /></span>
+        <span className={`ask-face ${busy ? "is-thinking" : ""}`}><Emblem kind="ask" size={40} /></span>
         <div><h2>問小點</h2><p>先翻書，再請 AI 幫你整理</p></div>
         {turns.length > 0 && !busy && <button onClick={() => { setTurns([]); field.current?.focus(); }}>清空</button>}
         <button onClick={() => toggle(false)}>收起</button>
