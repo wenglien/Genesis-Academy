@@ -35,6 +35,14 @@
 
 `/privacy` 與 `/terms` 是公開頁面，網址填在 Google Auth Platform 的「品牌」。更動資料表、第三方服務或保存方式時，要一起修改內容與更新日期。使用者在「學習紀錄」刪除帳號時，會刪掉 `user` 那一列，其他資料表靠外鍵連帶刪除，所以新增存放個人資料的表時也要設定 `on delete cascade`。
 
+## 手機的導覽列
+
+`app/glass.css`：860px 以下，導覽、搜尋與帳號整合成浮在最上方的一條玻璃，內容從螢幕頂端延伸到底。課程頁最右邊的圓鈕換成「問小點」。
+
+- **手機上固定的東西一律從上緣算起、用固定距離。** 不用 `bottom`，也不用 `vh`、`dvh`：iOS 的網址列收合時這些值會一直變，畫面就會上下跳。
+- 一直重複的動畫只能改 `transform` 與 `opacity`；捲動時不執行程式。`npm test` 會檢查。
+- 深色的區塊加上 `data-night`，經過螢幕上緣時，玻璃與瀏覽器邊緣會跟著變深。
+
 ## 標誌
 
 圖形由 `scripts/build-logo.mjs` 產生到 `public/brand`：`logo.svg` 會動，`logo-still.svg` 靜止，`mark.svg` 與 `favicon.svg` 給小尺寸使用，`lockup.svg`、`lockup-dark.svg` 是加上文字的橫式標誌。改了圖形要重跑一次，並重新輸出 `icon-*.png` 與分享圖 `og.jpg`。

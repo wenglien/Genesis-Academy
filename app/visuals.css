@@ -2,7 +2,6 @@
 .icon { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .nav-item span { width: 22px; }
 .nav-item.active .icon { color: #e3a58d; }
-.mobile-nav .icon { width: 23px; height: 23px; }
 .avatar:hover, .avatar[aria-current] { border-color: var(--red); color: var(--red); }
 
 /* 進度格 */

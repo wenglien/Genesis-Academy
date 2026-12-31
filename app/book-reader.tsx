@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type C
 import { flushSync } from "react-dom";
 import { bookPages, lessonPage, hexagramPage, pageOf, spreadOf, turnFrom } from "./book-outline";
 import { PageContent, isCover } from "./book-pages";
+import { rememberPage } from "./book-place";
 import { beginnerLessons } from "./beginner-lessons";
 import { hexagrams } from "./content";
 import { Icon, type IconName } from "./icons";
@@ -14,12 +15,7 @@ import type { Account } from "./use-account";
 import { useInk, type SyncStatus } from "./use-ink";
 import { usePageTurn, type Turn } from "./use-page-turn";
 
-const LAST_PAGE = "taiyi-book-page";
 const blank: Stroke[] = [];
-
-export function rememberedPage() {
-  try { return pageOf(localStorage.getItem(LAST_PAGE) ?? ""); } catch { return 0; }
-}
 
 /** 畫布上已經有哪些筆畫。寫字時只補新的，不必每一筆都重畫整頁。 */
 const painted = new WeakMap<HTMLCanvasElement, Stroke[]>();
@@ -170,7 +166,7 @@ export function BookReader({ account, page, onPage: showPage, onExit, onStudy }:
     return () => clearTimeout(timer);
   }, [near, page, turn]);
 
-  useEffect(() => { try { localStorage.setItem(LAST_PAGE, bookPages[page].id); } catch { /* 記不住頁碼不影響閱讀 */ } }, [page]);
+  useEffect(() => { rememberPage(bookPages[page].id); }, [page]);
 
   useEffect(() => {
     const element = stage.current!;
