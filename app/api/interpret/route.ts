@@ -1,6 +1,7 @@
 import { hexagrams } from "../../content";
 import { hexagramDetails } from "../../hexagram-details";
 import { GROQ_MODEL, GROQ_URL } from "../../groq";
+import { toTraditional } from "../../traditional";
 import { busyMessage, stripReasoning, toPlainText } from "../../ai-response.mjs";
 
 const positions = ["過去：事情如何走到這裡", "現在：此刻最需要看清的重點", "下一步：接下來可採取的方向"];
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
     });
     if (response.status === 429) return Response.json({ error: busyMessage(response.headers.get("retry-after")) }, { status: 429 });
     const result = await response.json() as { choices?: { message?: { content?: string } }[]; error?: { message?: string } };
-    const interpretation = toPlainText(stripReasoning(result.choices?.[0]?.message?.content));
+    const interpretation = toTraditional(toPlainText(stripReasoning(result.choices?.[0]?.message?.content)));
     if (!response.ok || !interpretation) {
       console.error("Groq reading failed", response.status, result.error?.message);
       return Response.json({ error: "AI 暫時無法完成解讀，請稍後再試。" }, { status: 502 });

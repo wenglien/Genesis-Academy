@@ -91,5 +91,17 @@
 .book-reading p { font-size: 18px; line-height: 1.6; }
 .book-page .book-reading .book-life { margin-top: 5px; color: #3d5a4c; }
 .book-reading .book-life b { margin-right: 10px; color: var(--pine); font-weight: 600; }
+.book-page .book-sequence > .book-part, .book-page .book-contrast > .book-part { margin-bottom: 6px; }
+.book-page :is(.book-sequence, .book-contrast) h3 { margin-bottom: 8px; }
+.book-sequence section { padding: 8px 0; border-bottom: 1px solid #e0d7c5; display: grid; grid-template-columns: 34px 4.6em 1fr; gap: 14px; align-items: center; }
+.book-page .book-sequence .gua { width: 34px; }
+.book-sequence b { color: var(--red); font-size: 17px; font-weight: 600; }
+.book-sequence p { font-size: 17px; line-height: 1.45; }
+.book-page :is(.book-sequence, .book-contrast) small { display: block; color: #4a5750; font-size: 15px; line-height: 1.5; }
+.book-contrast section { padding: 11px 0; border-bottom: 1px solid #e0d7c5; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.book-contrast section > div { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start; }
+.book-page .book-contrast .gua { width: 34px; margin-top: 4px; }
+.book-contrast p { font-size: 18px; line-height: 1.45; }
+.book-contrast b { margin-right: 10px; color: var(--red); font-weight: 600; }
 .book-topics + .book-topics { margin-top: 20px; }
 .book-topics h4 small { margin-left: 14px; color: var(--muted); font-size: 16px; font-weight: 400; }

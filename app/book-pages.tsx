@@ -1,10 +1,11 @@
 import { memo } from "react";
 import { beginnerLessons } from "./beginner-lessons";
-import { bookPages, hexagramPage, lessonPage, topicPage, TERMS_PER_PAGE, type BookPage, type LessonPage } from "./book-outline";
+import { bookPages, CONTRAST_PER_PAGE, hexagramPage, lessonPage, ORDER_PER_PAGE, topicPage, TERMS_PER_PAGE, type BookPage, type LessonPage } from "./book-outline";
 import { glossary, hexagrams } from "./content";
 import { deeperLessons } from "./deeper-lessons";
 import { Figure, Gua, codeOf } from "./gua";
 import { hexagramDetails } from "./hexagram-details";
+import { hexagramOrder } from "./hexagram-order";
 import { hexagramWings, phrasesIn } from "./hexagram-wings";
 import { hexagramYao } from "./hexagram-yao";
 import { Emblem } from "./brand";
@@ -128,6 +129,25 @@ function TopicContent({ id, part }: { id: number; part: "read" | "more" }) {
   </div>;
 }
 
+/** 序卦傳：一條一條接下去。 */
+function OrderContent({ from }: { from: number }) {
+  return <div className="book-sequence">
+    <p className="book-part">易傳 · 序卦傳</p>
+    {from === 0 && <h3>六十四卦為什麼這樣排</h3>}
+    {hexagrams.slice(from, from + ORDER_PER_PAGE).map(({ number, name }) => { const { text, plain } = hexagramOrder[number - 1].order; return <section key={number}><Gua code={codeOf(number)} /><b>{number} {name}</b><div><p>{text}</p><small>{plain}</small></div></section>; })}
+  </div>;
+}
+
+/** 雜卦傳：相鄰兩卦放在一起對比。 */
+function ContrastContent({ from }: { from: number }) {
+  const pairs = Array.from({ length: CONTRAST_PER_PAGE / 2 }, (_, index) => hexagrams.slice(from + index * 2, from + index * 2 + 2));
+  return <div className="book-contrast">
+    <p className="book-part">易傳 · 雜卦傳</p>
+    {from === 0 && <h3>兩卦一組，一句話對比</h3>}
+    {pairs.map((pair) => <section key={pair[0].number}>{pair.map(({ number, name }) => { const { text, plain } = hexagramOrder[number - 1].contrast; return <div key={number}><Gua code={codeOf(number)} /><p><b>{name}</b>{text}<small>{plain}</small></p></div>; })}</section>)}
+  </div>;
+}
+
 type Props = { page: BookPage; onOpen: (index: number) => void };
 
 export const PageContent = memo(function PageContent({ page, onOpen }: Props) {
@@ -154,6 +174,8 @@ export const PageContent = memo(function PageContent({ page, onOpen }: Props) {
     case "hexagram": return <HexagramContent number={page.hexagram} part={page.part} />;
     case "topics": return <><h3>附錄：易學知識</h3>{topicGroups.map(({ title, note, from, to }) => <section className="book-topics" key={title}><h4>{title}<small>{note}</small></h4><ol className="book-contents">{topics.slice(from - 1, to).map((topic, index) => <li key={topic.title}><button onClick={() => onOpen(topicPage(from + index))}><i>{from + index}</i><span>{topic.title}</span><b>{topicPage(from + index)}</b></button></li>)}</ol></section>)}</>;
     case "topics-note": return <NoteLines title="想查清楚的事" hint="讀到不確定的說法，先記下來，查到出處再補上。" />;
+    case "order": return <OrderContent from={page.from} />;
+    case "contrast": return <ContrastContent from={page.from} />;
     case "topic": return <TopicContent id={page.topic} part={page.part} />;
   }
 });

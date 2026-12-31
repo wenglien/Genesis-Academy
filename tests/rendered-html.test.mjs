@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
 import { busyMessage, stripReasoning, toPlainText } from "../app/ai-response.mjs";
@@ -896,4 +896,37 @@ test("keeps the facts in the knowledge articles in step with the text of the boo
   // 作者、王弼、預設的問題，問小點都要查得到書。
   const { searchBook } = await load("book-search.ts");
   for (const [question, key] of [["王弼是誰？", "t3-table"], ["孔子和易經有什麼關係？", "t1-2"], ["屯卦六二為什麼不好？", "h3-why2"], ["謙卦的彖傳說什麼？", "h15-tuan"], ["陰陽有好壞之分嗎？", "l2-open"], ["太極圖是誰畫的？", "t11-1"]]) assert.ok(searchBook(question).some((passage) => passage.key === key), question);
+});
+
+test("explains the order of the hexagrams and their one-line contrasts", async () => {
+  const { hexagramOrder } = await load("hexagram-order.ts");
+  const { hexagrams } = await load("content.ts");
+  assert.equal(hexagramOrder.length, 64);
+  hexagramOrder.forEach(({ order, contrast }, index) => {
+    const { name, number } = hexagrams[index];
+    for (const { text, plain } of [order, contrast]) { assert.match(text, /。$/, name); assert.ok(plain.length >= 4, name); assert.doesNotMatch(text, /無|恒/); }
+    // 乾、坤和下經開頭的咸，序卦傳沒有直接寫出卦名。
+    if (![1, 2, 31].includes(number)) { assert.match(order.text, new RegExp(`故受之以${name}`)); assert.match(order.plain, new RegExp(name === "未濟" ? "還沒完成" : name)); }
+    assert.ok([...name].some((char) => contrast.text.includes(char)), name);
+  });
+  const { bookPages, pageOf } = await load("book-outline.ts");
+  assert.equal(pageOf("back") % 2, 1);
+  assert.equal(bookPages.filter(({ kind }) => kind === "order" || kind === "contrast").length, 12);
+  const { searchBook } = await load("book-search.ts");
+  for (const [question, key] of [["蒙卦為什麼接在屯卦後面？", "h4-order"], ["為什麼最後一卦是未濟？", "h64-order"], ["謙卦的一句話特色是什麼？", "h15-contrast"]]) assert.ok(searchBook(question).some((passage) => passage.key === key), question);
+  assert.doesNotMatch(await read("page.tsx"), /hexagram-order/);
+});
+
+test("answers in traditional characters without touching the classical text", async () => {
+  const { toTraditional } = await load("traditional.ts");
+  assert.equal(toTraditional("时机未到时，先学习这个爱国书"), "時機未到時，先學習這個愛國書");
+  // 繁體也會用的字，以及經文裡的字，都不能動。
+  for (const text of ["无咎，厲无咎。", "渙奔其机", "龍戰于野", "皇后、公里、干支、余先生", "後天、裡面、乾燥"]) assert.equal(toTraditional(text), text);
+  const files = ["hexagram-lines.ts", "hexagram-wings.ts", "hexagram-yao.ts", "hexagram-order.ts", "yi-topics.ts", "beginner-lessons.ts", "deeper-lessons.ts", "content.ts"];
+  for (const file of files) { const text = await read(file); assert.equal(toTraditional(text), text, `${file} 不應該有簡體字`); }
+  // 對照表不能混進字型，否則手機要多下載五百 KB。
+  const { size } = await stat(new URL("../app/fonts/taiyi-serif-text.woff2", import.meta.url));
+  assert.ok(size < 480_000, `內文字型 ${size}`);
+  assert.match(await read("groq.ts"), /enqueue\(encoder\.encode\(toTraditional\(text\)\)\)/);
+  assert.match(await read("api/interpret/route.ts"), /toTraditional\(/);
 });

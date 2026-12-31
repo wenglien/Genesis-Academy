@@ -330,12 +330,13 @@ export default function Home() {
   }
 
   /** 課程頁的「問小點」：出處在別課或卦庫，就到網站上對應的頁面。 */
-  function openPassage({ page }: Passage) {
+  function openPassage({ key, page }: Passage) {
     // 連續看好幾個出處，還是記著最一開始讀的地方。
     setOrigin((first) => first ?? { id: lessonId, step: lessonStep(lessonId), top: window.scrollY });
     const [kind, id, part] = page.split("-");
     if (kind === "lesson") openLessonAt(Number(id), stepOf(part));
-    else if (kind === "hexagram") openHexagram(Number(id));
+    // 序卦與雜卦在書裡集中成附錄，在網站上則放在各自的卦裡。
+    else if (kind === "hexagram" || kind === "order" || kind === "contrast") openHexagram(Number(kind === "hexagram" ? id : key.slice(1).split("-")[0]));
     else if (kind === "topic") openTopic(Number(id));
     else navigate(kind === "topics" ? "knowledge" : "glossary", null, { top: true });
   }

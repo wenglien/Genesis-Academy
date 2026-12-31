@@ -1,3 +1,5 @@
+import { toTraditional } from "./traditional";
+
 export const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 export const GROQ_MODEL = "qwen/qwen3.8-27b";
 
@@ -16,7 +18,7 @@ export function readDeltas(source: ReadableStream<Uint8Array>): ReadableStream<U
         const part = JSON.parse(data) as { choices?: { delta?: { content?: string } }[]; error?: { message?: string } };
         if (part.error) { console.error("Groq stream failed", part.error.message); controller.error(new Error("stream failed")); return; }
         const text = part.choices?.[0]?.delta?.content;
-        if (text) controller.enqueue(encoder.encode(text));
+        if (text) controller.enqueue(encoder.encode(toTraditional(text)));
       }
     },
   }));

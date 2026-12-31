@@ -1,10 +1,11 @@
 import { beginnerLessons } from "./beginner-lessons";
-import { TERMS_PER_PAGE } from "./book-outline";
+import { CONTRAST_PER_PAGE, ORDER_PER_PAGE, TERMS_PER_PAGE } from "./book-outline";
 import { codeOf, glossary, hexagrams } from "./content";
 import { deeperLessons } from "./deeper-lessons";
 import { hexagramDetails } from "./hexagram-details";
 import { hexagramWings } from "./hexagram-wings";
 import { hexagramYao } from "./hexagram-yao";
+import { hexagramOrder } from "./hexagram-order";
 import { frontOf, topics } from "./yi-topics";
 
 /** 在書裡找相關段落。畫面和伺服器用同一套，所以斷網或 AI 休息時，也查得到書。 */
@@ -43,6 +44,8 @@ const passages: Passage[] = [
       { key: `h${number}-read`, page: `hexagram-${number}-read`, title, part: "卦辭與大象", text: `${name}卦，${upper}上${lower}下，${theme}。${summary}卦辭：「${detail.judgment}」白話：${detail.judgmentPlain}大象：「${detail.image}」白話：${detail.imagePlain}` },
       { key: `h${number}-life`, page: `hexagram-${number}-read`, title, part: "放進生活裡", text: `${name}卦真正難的地方：${detail.tension}${detail.everydayScene}` },
       ...[...detail.lines, ...detail.extra ? [detail.extra] : []].map((line, at): Passage => ({ key: `h${number}-${at + 1}`, page: `hexagram-${number}-yao${at < 3 ? 1 : 2}`, title, part: line.name, text: `${name}卦${line.name}：「${line.text}」白話：${line.plain}${hexagramYao[index][at].meaning}放進生活：${hexagramYao[index][at].life}` })),
+      { key: `h${number}-order`, page: `order-${Math.floor(index / ORDER_PER_PAGE) + 1}`, title, part: number > 1 ? `序卦傳：六十四卦的順序，${name}卦為什麼接在${hexagrams[index - 1].name}卦後面` : "序卦傳：六十四卦為什麼從乾卦開始", text: `序卦傳：「${hexagramOrder[index].order.text}」白話：${hexagramOrder[index].order.plain}` },
+      { key: `h${number}-contrast`, page: `contrast-${Math.floor(index / CONTRAST_PER_PAGE) + 1}`, title, part: `雜卦傳：${name}卦一句話的特色`, text: `雜卦傳：「${hexagramOrder[index].contrast.text}」白話：${hexagramOrder[index].contrast.plain}` },
       { key: `h${number}-tuan`, page: `hexagram-${number}-tuan`, title, part: "彖傳", text: `${name}卦彖傳：「${hexagramWings[index].judgment.text}」白話：${hexagramWings[index].judgment.plain}` },
       ...hexagramWings[index].lines.map((line, at): Passage => {
         const label = (detail.lines[at] ?? detail.extra!).name;
@@ -169,8 +172,10 @@ export function searchBook(question: string, { page = "", before = "", limit = 5
         const why = part.startsWith("why"), line = Number(why ? part.slice(3) : part) - 1;
         // 問為什麼、問傳文時，彖傳和小象傳排前面。
         const reasons = /為什麼|為何|彖|小象|象傳|理由|原因/.test(question) ? 8 : 0;
-        score += part === "read" ? 16 : part === "life" ? 10 : part === "tuan" ? 9 + reasons : spots.includes(line) ? (why ? 19 + reasons : 26) : why ? 1 : 3;
+        score += part === "read" ? 16 : part === "life" ? 10 : part === "tuan" ? 9 + reasons : part === "order" ? (/順序|後面|前面|接在|排在|排第|最後|第一個|序卦|下一卦|上一卦/.test(question) ? 28 : 2) : part === "contrast" ? (/雜卦|特色|一句話|差別|對比/.test(question) ? 24 : 1) : spots.includes(line) ? (why ? 19 + reasons : 26) : why ? 1 : 3;
       }
+      // 問的是某一卦，就不要混進別卦的序卦與雜卦。
+      else if (named.length && (part === "order" || part === "contrast")) score *= 0.15;
       // 「怎麼解卦」不是在問解卦這一卦。
       else if (number === "40" && question.includes("解卦")) score *= 0.2;
     } else if (passage.key.startsWith("g")) {

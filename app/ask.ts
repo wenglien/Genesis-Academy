@@ -29,6 +29,7 @@ export function suggestionsFor(id: string): string[] {
     const other = relationsOf(page.hexagram)[0];
     return [`「${name}」是在說什麼情況？`, `「${name}」六條線是怎麼走的？`, ...other ? [`「${name}」和「${hexagrams[other.number - 1].name}」有什麼關係？`] : []];
   }
+  if (page.kind === "order" || page.kind === "contrast") { const { name } = hexagrams[page.from + 1]; return [`為什麼${name}卦接在${hexagrams[page.from].name}卦後面？`, "為什麼最後一卦是未濟？", "序卦傳和雜卦傳有什麼不同？"]; }
   if (page.kind === "topic") return [`用一句話說明「${topics[page.topic - 1].title.replace(/？$/, "")}」`, "這個說法有證據嗎？", "這對讀卦有什麼幫助？"];
   return ["陰陽有好壞之分嗎？", "一個卦要從哪裡開始讀？", "抽到不好的卦怎麼辦？"];
 }

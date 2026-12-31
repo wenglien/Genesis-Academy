@@ -8,10 +8,14 @@ export type BookPage =
   | { id: string; title: string; kind: "lesson"; lesson: number; part: LessonPage }
   | { id: string; title: string; kind: "hexagram"; hexagram: number; part: "read" | "lines" | "yao1" | "yao2" | "tuan" | "image" }
   | { id: string; title: string; kind: "topic"; topic: number; part: "read" | "more" }
-  | { id: string; title: string; kind: "glossary"; from: number };
+  | { id: string; title: string; kind: "glossary"; from: number }
+  | { id: string; title: string; kind: "order" | "contrast"; from: number };
 
 const lessonPages: LessonPage[] = ["open", "points", "example", "check", "why", "text", "walk", "result", "myths", "tests", "note", "note-2"];
 export const TERMS_PER_PAGE = 6;
+/** 序卦傳一頁幾卦；雜卦傳一頁幾卦（兩兩一組）。 */
+export const ORDER_PER_PAGE = 8;
+export const CONTRAST_PER_PAGE = 16;
 
 /** 筆記是跟著 id 保存的：可以增加書頁、調整順序，但已有的 id 不能改名。
  *  封面是第 0 頁，之後奇數在左、偶數在右；每一課、每一卦都從左頁開始。 */
@@ -27,6 +31,8 @@ export const bookPages: BookPage[] = [
   { id: "topics-note", title: "附錄 · 易學知識", kind: "topics-note" },
   ...topics.flatMap(({ title }, index) => (["read", "more"] as const).map((part): BookPage => ({ id: `topic-${index + 1}-${part}`, title: `易學知識 · ${title}`, kind: "topic", topic: index + 1, part }))),
   ...Array.from({ length: Math.ceil(glossary.length / TERMS_PER_PAGE) }, (_, index): BookPage => ({ id: `glossary-${index + 1}`, title: "附錄 · 術語", kind: "glossary", from: index * TERMS_PER_PAGE })),
+  ...Array.from({ length: 64 / ORDER_PER_PAGE }, (_, index): BookPage => ({ id: `order-${index + 1}`, title: "附錄 · 序卦傳", kind: "order", from: index * ORDER_PER_PAGE })),
+  ...Array.from({ length: 64 / CONTRAST_PER_PAGE }, (_, index): BookPage => ({ id: `contrast-${index + 1}`, title: "附錄 · 雜卦傳", kind: "contrast", from: index * CONTRAST_PER_PAGE })),
   { id: "back", title: "封底", kind: "back" },
 ];
 
