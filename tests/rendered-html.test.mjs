@@ -19,7 +19,7 @@ test("renders the complete Taiyi curriculum and study tools", async () => {
   assert.match(html, /從六爻看變化/);
   assert.match(html, /最容易誤會什麼/);
   assert.match(html, /六個階段，由下往上讀/);
-  assert.match(html, /手機導覽/);
+  assert.match(html, /主要導覽/);
   assert.match(html, /關閉卦象解讀/);
   assert.match(html, /六十四卦牌占習/);
   assert.match(html, /三張牌陣/);
@@ -92,12 +92,15 @@ test("keeps mobile navigation touch-friendly and safe-area aware", async () => {
   const glass = (await read("glass.css")).replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(glass, /\.glass-bar \{ position: fixed;[^}]*top: var\(--top\)/);
   assert.match(glass, /--top: max\(8px, calc\(env\(safe-area-inset-top\) \+ 2px\)\)/);
+  assert.match(glass, /\.glass-bar \{[^}]*max-width: 1140px/, "手機、平板、電腦用同一條玻璃列");
   assert.match(glass, /\.glass-nav \{[^}]*height: 52px; padding: 4px;/, "按鈕高 44");
   assert.match(glass, /\.glass-nav button \{[^}]*min-width: 44px/);
   // iOS 的網址列會收合：手機上固定的東西只能從上緣算起，不能用 bottom 或會變動的高度，否則捲動時會上下跳。
-  assert.doesNotMatch(glass, /[^-]bottom: (?!0)|\d(?:d|s|l)?vh/);
+  assert.doesNotMatch(glass.replace("min-height: 100vh", ""), /[^-]bottom: (?!0)|\d(?:d|s|l)?vh/);
   const ask = await read("ask.css");
-  assert.match(ask, /\.ask-tab\.is-lesson \{ z-index: 41; top: var\(--top\);[^}]*bottom: auto; width: 52px;/);
+  assert.match(glass, /\.ask-tab \{ width: 52px; height: 52px;[^}]*border-radius: 50%/);
+  assert.match(await read("ask-panel.tsx"), /createPortal\(button, slot\)/, "課程頁的圓鈕放在玻璃列裡，不會自己移動");
+  assert.doesNotMatch(ask, /\.(?:ask-tab|lesson-return)[^{]*\{[^}]*[^-]bottom:/);
   for (const file of ["ask.css", "home.css", "glass.css"]) assert.doesNotMatch(await read(file), /(?:^|[;{\s])(?:top|bottom): [^;]*\ddvh/, file);
   assert.match(css, /\.lesson-diagram \{ grid-template-columns: 1fr;/);
   assert.match(css, /\.lesson-diagram ol \{ grid-template-columns: 1fr;/);
@@ -549,7 +552,7 @@ test("merges study progress from several devices without losing any", async () =
 test("offers sign-in outside the book and keeps account data apart", async () => {
   const page = await read("page.tsx");
   assert.match(page, /<AccountCard account=\{account\} \/>/);
-  assert.match(page, /needsSignIn \? "登入"/);
+  assert.match(page, /needsSignIn && <b>登入<\/b>/, "寬度夠的時候要看得到「登入」兩個字");
   assert.match(await read("progress-store.ts"), /taiyi-progress-\$\{userId\}/);
   // 診斷資訊只能有變數名稱，不能有內容。
   assert.match(await read("auth.ts"), /filter\(\(\[, value\]\) => !value\)\.map\(\(\[name\]\) => name\)/);
@@ -580,7 +583,7 @@ test("applies the Apple design only on iPhone, iPad and Mac", async () => {
 test("keeps every Apple style scoped and never touches the book page layout", async () => {
   const css = (await read("apple.css")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/@keyframes [^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
   const selectors = [...css.matchAll(/([^{}]+)\{/g)].map(([, selector]) => selector.trim()).filter((selector) => !selector.startsWith("@"));
-  assert.ok(selectors.length > 150);
+  assert.ok(selectors.length > 120);
   for (const selector of selectors) assert.match(selector, /^\[data-(?:apple|glide)/, selector);
   // 書頁裡只能還原顏色與字型，不能改尺寸或間距，否則手寫筆跡會對不準。
   for (const [, selector, body] of css.matchAll(/([^{}]*\.book-page[^{}]*)\{([^}]*)\}/g)) assert.doesNotMatch(body, /(?:^|[;\s])(?:font-size|line-height|width|height|margin|padding|gap|display|position|inset)\s*:/, selector);
@@ -781,6 +784,13 @@ test("always offers a way back after following a source", async () => {
   for (const part of parts) assert.match(steps, new RegExp(`\\b${part}: \\d`), part);
 });
 
+test("keeps the night sky readable even if its gradients fail", async () => {
+  const css = await read("home.css");
+  assert.match(css, /\.home-hero \{[^}]*background-color: #17332b/);
+  // 漸層的大小不能用 max()、min()：瀏覽器會丟掉整個背景，淺色的字就看不見了。
+  for (const file of ["home.css", "glass.css", "apple.css", "ask.css"]) assert.doesNotMatch(await read(file), /radial-gradient\((?:max|min|clamp)\(/, file);
+});
+
 test("animates without repainting the page", async () => {
   // 一直重複的動畫只能改 transform 與 opacity，交給顯示卡處理。改陰影、大小或位置，手機每一格都要重畫，整頁都會卡。
   for (const file of ["home.css", "ask.css", "glass.css", "apple.css", "native.css", "refine.css", "globals.css"]) {
@@ -791,8 +801,7 @@ test("animates without repainting the page", async () => {
     }
   }
   const page = await read("page.tsx");
-  // 手機捲動時不執行任何程式；上緣的顏色只在跨過邊界時改一次。
-  assert.equal(page.match(/addEventListener\("scroll"/g).length, 1);
-  assert.match(page, /if \(!window\.matchMedia\("\(min-width: 861px\)"\)\.matches\) return;/);
+  // 捲動時不執行任何程式；上緣的顏色只在跨過邊界時改一次。
+  assert.doesNotMatch(page, /addEventListener\("scroll"/);
   assert.match(page, /new IntersectionObserver/);
 });

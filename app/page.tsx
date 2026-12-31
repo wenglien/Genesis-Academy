@@ -169,16 +169,6 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [view, bookPage]);
 
-  // 寬螢幕：捲動之後，上方工具列才出現底色。手機不需要，也就不必在捲動時做任何事。
-  useEffect(() => {
-    if (!window.matchMedia("(min-width: 861px)").matches) return;
-    const root = document.documentElement;
-    const onScroll = () => { const scrolled = window.scrollY > 40; if (scrolled !== "scrolled" in root.dataset) root.toggleAttribute("data-scrolled", scrolled); };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { window.removeEventListener("scroll", onScroll); delete root.dataset.scrolled; };
-  }, []);
-
   // 螢幕最上緣目前是不是深色（首頁的夜空、抽牌的深藍）。上方的導覽列、瀏覽器邊緣和拉過頭時的底色都跟著它走。
   // 只在跨過邊界的那一刻更新一次，捲動途中什麼都不做。
   useEffect(() => {
@@ -388,35 +378,17 @@ export default function Home() {
 
   return (
     <main className={`app-shell is-${view}`}>
-      <aside className="sidebar" aria-label="主要導覽">
-        <button className="brand" onClick={() => show("home")} aria-label="回到首頁"><Emblem kind="mark" size={40} /><span><Wordmark /><small>每天三分鐘，看懂易經</small></span></button>
-        <nav>
-          <button className={`nav-item ${view === "home" ? "active" : ""}`} onClick={() => show("home")} aria-current={view === "home" ? "page" : undefined}><span><Icon name="home" /></span>學習首頁</button>
-          <button className={`nav-item ${view === "courses" || view === "lesson" ? "active" : ""}`} onClick={() => show("courses")} aria-current={view === "courses" || view === "lesson" ? "page" : undefined}><span><Icon name="book" /></span>完整課程</button>
-          <button className="nav-item" onClick={() => openBook()}><span><Icon name="pen" /></span>手寫書本</button>
-          <button className={`nav-item ${view === "hexagrams" ? "active" : ""}`} onClick={() => show("hexagrams")} aria-current={view === "hexagrams" ? "page" : undefined}><span><Icon name="hexagram" /></span>六十四卦</button>
-          <button className={`nav-item ${view === "casting" ? "active" : ""}`} onClick={() => show("casting")} aria-current={view === "casting" ? "page" : undefined}><span><Icon name="cards" /></span>三張卦牌</button>
-          <button className={`nav-item ${view === "practice" ? "active" : ""}`} onClick={() => show("practice")} aria-current={view === "practice" ? "page" : undefined}><span><Icon name="talk" /></span>實占情境</button>
-          <button className={`nav-item ${view === "glossary" ? "active" : ""}`} onClick={() => show("glossary")} aria-current={view === "glossary" ? "page" : undefined}><span><Icon name="glossary" /></span>術語庫</button>
-          <button className={`nav-item ${view === "quiz" ? "active" : ""}`} onClick={() => show("quiz")} aria-current={view === "quiz" ? "page" : undefined}><span><Icon name="check" /></span>綜合測驗</button>
-        </nav>
-        <div className="side-note"><span>總進度</span><strong>{completed.length} <small>／ {lessons.length} 課</small></strong><Pips value={completed.length} total={lessons.length} />{account.enabled ? <button onClick={() => show("progress")}>{needsSignIn ? "登入，換裝置也能接著學" : `已登入：${account.user?.name}`}</button> : <p>內容會保存在這台裝置。</p>}</div>
-      </aside>
-
       <div className="glass-bar">
-        <nav className="glass-nav" aria-label="手機導覽">
-          {tabs.map(({ label, views }) => { const active = views.includes(view); const name = views[0]; return <button className={`${active ? "active" : ""} ${name === "home" ? "is-logo" : name === "book" ? "tablet-only" : ""}`} onClick={() => name === "book" ? openBook() : show(name)} aria-current={active ? "page" : undefined} aria-label={label} key={label}>{name === "home" ? <><Emblem kind="mark" size={32} /><Wordmark /></> : label}</button>; })}
+        <nav className="glass-nav" aria-label="主要導覽">
+          {tabs.map(({ icon, label, views }) => { const active = views.includes(view); const name = views[0]; return <button className={`${active ? "active" : ""} ${name === "home" ? "is-logo" : name === "book" ? "tablet-only" : ""}`} onClick={() => name === "book" ? openBook() : show(name)} aria-current={active ? "page" : undefined} aria-label={label} key={label}>{name === "home" ? <><Emblem kind="mark" size={34} /><Wordmark /></> : <><Icon name={icon} />{label}</>}</button>; })}
           <button className="is-search" onClick={() => search.current?.open()} aria-label="搜尋"><Icon name="search" /></button>
         </nav>
-        {view !== "lesson" && <button className={`glass-round ${needsSignIn ? "is-sign-in" : ""}`} onClick={() => show("progress")} aria-label={needsSignIn ? "登入與學習紀錄" : "學習紀錄"} aria-current={view === "progress" ? "page" : undefined}>{needsSignIn || !account.user ? <Icon name="user" /> : [...account.user.name][0]}</button>}
+        <Search ref={search} onLesson={openLesson} onHexagram={openHexagram} onScenario={openScenario} onGlossary={() => show("glossary")} />
+        <button className={`glass-round ${needsSignIn ? "is-sign-in" : ""}`} onClick={() => show("progress")} aria-label={needsSignIn ? "登入與學習紀錄" : "學習紀錄"} aria-current={view === "progress" ? "page" : undefined}>{needsSignIn || !account.user ? <Icon name="user" /> : [...account.user.name][0]}{needsSignIn && <b>登入</b>}</button>
+        {/* 課程頁的「問小點」會放進這裡，見 ask-panel.tsx。 */}
+        <span id="ask-slot" />
       </div>
       <section className="content" id="home">
-        <header className="topbar">
-          <Search ref={search} onLesson={openLesson} onHexagram={openHexagram} onScenario={openScenario} onGlossary={() => show("glossary")} />
-          <div className="content-count"><b>18</b> 堂教材 · <b>64</b> 卦 · <b>{scenarios.length}</b> 情境</div>
-          <button className={`avatar ${needsSignIn ? "is-sign-in" : ""}`} onClick={() => show("progress")} aria-label={needsSignIn ? "登入與學習紀錄" : "學習紀錄"} aria-current={view === "progress" ? "page" : undefined}>{needsSignIn ? "登入" : account.user ? [...account.user.name][0] : "悟"}</button>
-        </header>
-
         {view === "home" && <HomeHero completed={completed} streakDays={streakDays} onLesson={openLesson} onHexagram={openHexagram} />}
         <div className="page-body">
           <SignInNotice account={account} className="sign-in-notice" />

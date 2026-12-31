@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { stripReasoning, toPlainText } from "./ai-response.mjs";
 import { PASSAGE_HEADER, QUESTION_LIMIT, citedIn, needsCare, readAnswer, suggestionsFor, type AnswerPart, type AskRequest } from "./ask";
@@ -134,8 +135,11 @@ export function AskPanel({ place, page, onOpen, origin, onToggle }: Props) {
     if (!window.matchMedia(beside).matches) toggle(false);
   }
 
+  const button = !open && <button className={`ask-tab is-${place}`} ref={tab} onClick={() => toggle(true)} aria-label="問小點：查書或問 AI" title="問小點" aria-expanded="false"><Emblem kind="mark" size={36} /></button>;
+  // 課程頁的圓鈕放進最上方的玻璃列；這個元件載入時，玻璃列一定已經在畫面上。
+  const slot = place === "lesson" ? document.getElementById("ask-slot") : null;
   return <>
-    {!open && <button className={`ask-tab is-${place}`} ref={tab} onClick={() => toggle(true)} aria-label="問小點：查書或問 AI" aria-expanded="false"><Emblem kind="mark" size={32} /><span>問小點</span></button>}
+    {slot ? createPortal(button, slot) : button}
     {open && <section className={`ask-panel is-${place}`} ref={panel} role="dialog" aria-label="問小點">
       <header>
         <span className={`ask-face ${busy ? "is-thinking" : ""}`}><Emblem kind="mark" size={40} /></span>
