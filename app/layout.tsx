@@ -23,8 +23,8 @@ export const metadata: Metadata = {
   description,
   icons: { icon: "/brand/favicon.svg", shortcut: "/brand/favicon.svg", apple: "/brand/icon-180.png" },
   appleWebApp: { capable: true, title: "有點易思", statusBarStyle: "default" },
-  openGraph: { title, description, type: "website", images: [{ url: "/brand/og.jpg", width: 1200, height: 630, alt: "有點易思：每天三分鐘，看懂易經" }] },
-  twitter: { card: "summary_large_image", title, description, images: ["/brand/og.jpg"] },
+  openGraph: { title, description, type: "website", images: [{ url: "/brand/og.jpg?v=2", width: 1200, height: 630, alt: "有點易思：每天三分鐘，看懂易經" }] },
+  twitter: { card: "summary_large_image", title, description, images: ["/brand/og.jpg?v=2"] },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f3efe5" };
