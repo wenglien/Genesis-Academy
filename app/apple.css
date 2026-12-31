@@ -38,15 +38,13 @@
 /* 字：介面用系統字；古文、卦名與書本保留宋體 */
 [data-apple] body { font-size: var(--body); letter-spacing: 0; -webkit-font-smoothing: antialiased; }
 [data-apple] :is(h1, h2, h3, .mobile-brand) { font-family: var(--sans); font-synthesis: weight; letter-spacing: 0; }
-[data-apple] :is(.hexagram-grid span, .hex-top h3, .hex-header h3 span, .daily-card h2, .trigram-sheet h3, .account-face, .oracle-card) { font-family: var(--serif); }
-[data-apple] .welcome h1 { font-size: var(--large); font-weight: 700; line-height: 1.22; text-wrap: wrap; }
+[data-apple] :is(.hexagram-grid span, .hex-top h3, .hex-header h3 span, .trigram-sheet h3, .account-face, .oracle-card) { font-family: var(--serif); }
 [data-apple] .section-title h2 { font-size: var(--large); font-weight: 700; line-height: 1.2; }
 [data-apple] .section-title > p { font-size: var(--sub); line-height: 1.55; }
 [data-apple] :is(.eyebrow, .section-kicker) { margin-bottom: 6px; color: var(--muted); font: 600 var(--note)/1.4 var(--sans); letter-spacing: 0; text-transform: none; }
-[data-apple] :is(.section-kicker.light, .curriculum-hero .section-kicker) { color: rgba(255,255,255,.72); }
+[data-apple] :is(.section-kicker.light) { color: rgba(255,255,255,.72); }
 [data-apple] .section-title .section-kicker { display: none; }
-[data-apple] :is(.home-columns h2, .book-invite h2, .record-title, .course-stages h3, .glossary-groups h3, .path-groups h3, .pair-study summary b, .hex-body h4, .account-card h3) { font: 700 var(--title-2)/1.3 var(--sans); }
-[data-apple] .home-columns .daily-card h2 { font: 500 calc(36px * var(--type, 1))/1.2 var(--serif); }
+[data-apple] :is(.record-title, .course-stages h3, .glossary-groups h3, .path-groups h3, .pair-study summary b, .hex-body h4, .account-card h3) { font: 700 var(--title-2)/1.3 var(--sans); }
 [data-apple] :is(.course-stages h3, .glossary-groups h3) small { font-weight: 400; font-size: var(--sub); }
 [data-apple] .row-text b { font-size: var(--body); font-weight: 600; line-height: 1.35; }
 [data-apple] .row-text small { font-size: var(--sub); line-height: 1.45; }
@@ -69,8 +67,7 @@
 [data-apple] .row + .row::before { left: 18px; background: var(--line); height: .5px; }
 [data-apple] .row:has(> :is(.gua, .row-icon, .topic-seal):first-child) + .row::before { left: 68px; }
 [data-apple] .topic-seal { border: 0; background: var(--a-red); }
-[data-apple] :is(.daily-card, .book-invite, .account-card, .pair-study, .trigram-sheet, .bagua-board, .hexagram-grid, .hexagram-detail, .lesson-reader, .record-lessons, .classical-grid > article, .three-readings > section, .case-context) { border: 0; }
-[data-apple] .book-invite { border-radius: var(--radius); }
+[data-apple] :is(.account-card, .pair-study, .trigram-sheet, .bagua-board, .hexagram-grid, .hexagram-detail, .lesson-reader, .record-lessons, .classical-grid > article, .three-readings > section, .case-context) { border: 0; }
 
 /* 分段控制：白色滑塊在分頁之間滑動 */
 [data-apple] :is(.related-tabs, .book-directory nav) { position: relative; padding: 3px; gap: 0; border-radius: 22px; background: var(--a-fill); }
@@ -103,9 +100,6 @@
 @media (max-width: 860px) { [data-apple][data-scrolled] .topbar:has(.search.is-open) { border-color: transparent; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 /* 內容元件 */
-[data-apple] .curriculum-hero { border-radius: 26px; }
-[data-apple] .curriculum-hero h2 { font-weight: 700; letter-spacing: 0; }
-[data-apple] .curriculum-hero .primary-button { background: #fff; color: #16332a; }
 [data-apple] .scenery-frame { border: 0; box-shadow: none; border-radius: 16px; }
 [data-apple] .hexagram-grid button { border-color: var(--line); border-width: 0 .5px .5px 0; }
 [data-apple] .hexagram-grid button.selected { background: var(--a-tint); }
@@ -281,7 +275,6 @@
   [data-apple] :is(.casting-section, .casting-steps) { background: #1c1c1e; }
   [data-apple] .deck-stage { background: radial-gradient(circle at 50% 15%, rgba(210,170,93,.1), transparent 38%), #0b0b0d; }
   [data-apple] .draw-reading { background: #2c2c2e; }
-  [data-apple] .curriculum-hero .primary-button { background: #f2f2f7; }
   [data-apple] .hexagram-detail.mobile-open { background: #1c1c1e; }
   [data-apple] :is(.three-readings > section, .practice-result textarea) { background: var(--a-fill); }
 }

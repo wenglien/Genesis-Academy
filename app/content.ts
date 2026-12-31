@@ -364,3 +364,9 @@ export const quizBank: QuizQuestion[] = [
   { q: "AI 解卦最適合扮演什麼角色？", options: ["替你預言唯一未來", "整理卦義與提出反思問題", "替你承擔決定後果"], answer: 1, why: "AI 可協助整理脈絡，但可能出錯，也不能取代原典查核、現實證據與個人責任。", lessonId: 18, level: "應用" },
   { q: "一份完整的決策札記應包含？", options: ["只記最後吉凶", "問題、卦象、證據、行動與回顧", "只抄網路解釋"], answer: 1, why: "完整紀錄讓你看見推理鏈、驗證行動結果，也能辨認事後合理化。", lessonId: 18, level: "理解" },
 ];
+
+/** 由下往上的卦畫，例如屯卦是 100010。 */
+export function codeOf(number: number) {
+  const { upper, lower } = hexagrams[number - 1];
+  return [lower, upper].map((name) => trigrams.find((item) => item.name === name)?.code ?? "").join("");
+}

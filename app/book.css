@@ -182,10 +182,6 @@ html:has(.book) { overflow: hidden; overscroll-behavior: none; }
 .directory-backup input { min-height: 44px; font-size: 15px; }
 .directory-backup p[role="status"] { color: var(--ink); }
 
-/* 其他頁面進到書本的入口：手機太小，不主動推薦 */
-.book-invite { margin-top: 25px; padding: 26px 32px; border: 1px solid var(--line); border-left: 8px solid var(--pine); border-radius: var(--radius); background: var(--cream); display: flex; align-items: center; justify-content: space-between; gap: 30px; }
-.book-invite h2 { margin: 0; font-size: 25px; font-weight: 500; }
-.book-invite p:last-child { margin: 8px 0 0; color: var(--muted); font-size: 15px; line-height: 1.7; }
-.book-invite .primary-button { flex: none; margin: 0; }
+/* 課程與卦頁進到書本的按鈕：手機太小，不主動推薦 */
 .write-button { min-height: 44px; margin: 14px 0; padding: 0 14px; border: 1px solid #bfae98; border-radius: var(--radius-control); background: transparent; color: var(--ink); display: inline-flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; }
-@media (max-width: 599px) { .book-invite, .write-button:not(.is-plain), .mobile-nav .tablet-only { display: none; } }
+@media (max-width: 599px) { .write-button:not(.is-plain), .mobile-nav .tablet-only { display: none; } }

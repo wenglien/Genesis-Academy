@@ -46,7 +46,6 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 /* 帳號 */
 .avatar.is-sign-in { width: auto; padding: 0 16px; border-radius: 22px; border-color: var(--red); background: transparent; color: var(--red); font-size: 15px; font-weight: 600; white-space: nowrap; }
 .side-note button { width: 100%; min-height: 44px; margin-top: 12px; padding: 6px 0 0; border: 0; border-top: 1px solid rgba(255,255,255,.13); background: transparent; color: #e3b5a2; font-size: 14px; line-height: 1.5; text-align: left; cursor: pointer; }
-.sign-in-row { margin-top: 24px; }
 .account-card { margin-bottom: 34px; padding: 22px 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--cream); display: flex; align-items: center; gap: 20px; }
 .account-card > div { flex: 1; min-width: 0; }
 .account-face { flex: none; width: 54px; height: 54px; border-radius: 50%; background: var(--a-feature, var(--pine)); color: #f5efe2; display: grid; place-items: center; font: 500 24px var(--serif); }
@@ -61,8 +60,7 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 @media (max-width: 1050px) { html:not([data-apple]) .brand small { display: none; } }
 .mobile-brand { align-items: center; gap: 9px; }
 .mobile-brand .wordmark { font-size: 19px; }
-.welcome { align-items: center; }
-.welcome picture, .logo-story picture { flex: none; }
+.logo-story picture { flex: none; }
 .logo-story + .sources { margin-top: 0; }
 .logo-story { margin-bottom: 26px; padding: 34px 38px; border-radius: var(--radius); background: var(--cream); display: flex; align-items: center; gap: 40px; }
 .logo-story h2 { margin: 0 0 12px; font-size: 25px; font-weight: 500; }
@@ -98,20 +96,7 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 .legal nav { margin-top: 50px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 26px; }
 .legal nav a { min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; text-decoration: none; }
 
-/* 首頁 */
-.home-columns { margin-top: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
-.home-columns h2 { margin: 0; font-size: 24px; font-weight: 500; }
-.home-menu { display: flex; flex-direction: column; }
-.home-menu h2 { margin: 4px 0 14px; display: flex; justify-content: space-between; align-items: baseline; }
-.home-menu h2 small { color: var(--red); font-size: 14px; }
-.home-menu .list { flex: 1; display: grid; }
-.daily-card { padding: 28px 30px 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--cream); }
-.daily-card h2 { display: flex; align-items: center; gap: 18px; font-size: 34px; }
-.daily-card h2 .gua { flex: none; width: 48px; }
-.daily-card h2 small, .hex-header h3 small { margin-left: 12px; color: var(--muted); font-size: 15px; font-weight: 400; letter-spacing: .04em; }
-.daily-card blockquote { margin: 20px 0 8px; font-size: 21px; line-height: 1.7; }
-.daily-card > p:not(.section-kicker) { margin: 0 0 8px; color: var(--a-ink-2, #3f4c45); font-size: 16px; line-height: 1.8; }
-.daily-card > small { display: block; color: var(--muted); font-size: 13px; }
+.hex-header h3 small { margin-left: 12px; color: var(--muted); font-size: 15px; font-weight: 400; letter-spacing: .04em; }
 
 /* 課程與術語：分組清單 */
 .course-stages { columns: 2; column-gap: 24px; }
@@ -204,7 +189,6 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
 
 @media (max-width: 860px) {
   .mobile-brand { display: flex; }
-  .welcome .emblem { width: 104px; height: 104px; }
   .topbar { padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); gap: 14px; }
   .search { position: static; flex: 1; width: auto; min-width: 0; }
   .search-results { top: calc(100% + 1px); left: 0; right: 0; width: auto; max-height: calc(100dvh - 160px); border-width: 0 0 1px; border-radius: 0 0 18px 18px; }
@@ -247,8 +231,7 @@ button.row:not(:disabled):active { scale: 1; background: var(--a-fill, #e9e2d3);
   .logo-story .emblem { width: 180px; height: 180px; }
   .account-card { padding: 20px; flex-wrap: wrap; gap: 14px 16px; }
   .account-card > button { width: 100%; justify-content: center; }
-  .home-columns, .path-groups { grid-template-columns: minmax(0, 1fr); }
-  .daily-card { padding: 22px 20px 18px; }
+  .path-groups { grid-template-columns: minmax(0, 1fr); }
   .hex-body > .hex-advice, .hex-parts { grid-template-columns: 1fr; }
   .hex-body blockquote { font-size: 20px; }
   .hex-lines li { grid-template-columns: 38px 1fr; gap: 16px; }

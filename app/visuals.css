@@ -17,9 +17,6 @@
 .scenery-frame { position: relative; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 0 0 5px var(--cream), 0 0 0 6px var(--line); }
 .scenery-badge { position: absolute; right: 10px; bottom: 10px; padding: 9px 10px; background: rgba(251,249,243,.94); }
 .scenery-badge .gua { width: 34px; }
-.curriculum-hero.compact { grid-template-columns: 1fr minmax(200px, 290px); }
-.curriculum-hero.compact .scenery-frame { box-shadow: 0 0 0 5px rgba(247,242,232,.12); border-color: rgba(247,242,232,.35); }
-.curriculum-hero.compact .scenery-badge .gua { width: 34px; margin: 0; color: var(--pine); }
 
 /* 課程 */
 .beginner-page .scenery-frame { max-width: 420px; margin: 6px 6px 28px; }
@@ -112,19 +109,12 @@
 }
 @media (max-width: 860px) {
   .avatar { display: block; flex: none; width: 44px; height: 44px; margin-left: auto; }
-  .curriculum-hero.compact { grid-template-columns: 1fr minmax(150px, 230px); }
-  .curriculum-hero.compact .scenery-badge .gua { display: block; }
   .bagua-board { height: auto; padding: 8px; gap: 5px; }
   .trigram { padding: 5px; }
   .record-lessons { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .hexagram-grid button { min-height: 98px; }
 }
 @media (max-width: 600px) {
-  .curriculum-hero.compact { grid-template-columns: 1fr 118px; gap: 16px; padding: 24px 20px; }
-  .curriculum-hero.compact h2 { font-size: 25px; letter-spacing: .03em; }
-  .curriculum-hero.compact .scenery-badge { display: none; }
-  .curriculum-hero.compact .primary-button { padding-inline: 16px; white-space: nowrap; }
-  .curriculum-hero.compact .primary-button span { margin-left: 12px; }
   .hexagram-sheet { grid-template-columns: 1fr; }
   .trigram span { gap: 6px; font-size: 16px; }
   .trigram span .gua { width: 20px; }
