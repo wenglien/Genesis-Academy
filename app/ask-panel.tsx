@@ -183,7 +183,7 @@ function TurnView({ turn: { question, passages, answer, state, note }, onShow }:
     {answer && <div className={`ask-answer ${state === "asking" ? "is-writing" : ""}`}>{readAnswer(answer, passages.length).map(({ parts, beyond }, index) => {
       const first = beyond && !extra;
       extra ||= beyond;
-      return <p className={beyond ? "is-beyond" : ""} key={index}>{first && <b>書裡沒寫，由 AI 補充</b>}{parts.map((part, at) => typeof part === "string" ? part.trimEnd() : <Fragment key={at}>{glue}<button className="ask-seal" onClick={() => onShow(passages[part.cite - 1])} aria-label={`出處 ${part.cite}：${passages[part.cite - 1].title}`}>{part.cite}</button>{glue}</Fragment>)}</p>;
+      return <p className={beyond ? "is-beyond" : ""} key={index}>{first && <b>書裡沒寫，由 AI 補充，請再查證</b>}{parts.map((part, at) => typeof part === "string" ? part.trimEnd() : <Fragment key={at}>{glue}<button className="ask-seal" onClick={() => onShow(passages[part.cite - 1])} aria-label={`出處 ${part.cite}：${passages[part.cite - 1].title}`}>{part.cite}</button>{glue}</Fragment>)}</p>;
     })}</div>}
     {note && <p className="ask-note" role="status">{note}</p>}
     {listed.length > 0 && <div className="ask-sources">

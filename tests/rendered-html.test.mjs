@@ -710,6 +710,8 @@ test("finds the right page of the book for real questions", async () => {
   assert.equal(top("那第三爻呢？", { before: "屯卦在說什麼？" })[0], "h3-3");
   assert.ok(top("可以舉個例子", { before: "屯卦在說什麼？" }).every((key) => key.startsWith("h3-")));
   assert.deepEqual(top("今天天氣如何", { before: "屯卦在說什麼？" }), []);
+  assert.ok(top("白話一點，舉國中生聽得懂的例子", { page: "lesson-12-open", before: "錯卦和綜卦差在哪裡？" }).slice(0, 2).every((key) => /^(l12|g)/.test(key)));
+  assert.ok(top("我下個月會不會升官？幫我算").some((key) => /^l1[57]/.test(key)));
   assert.ok(top("那乾卦呢？", { before: "屯卦在說什麼？" })[0].startsWith("h1-"));
   assert.deepEqual(hexagramsIn("我家人說怎麼解卦比較好"), []);
   assert.deepEqual(hexagramsIn("「觀」和小過卦"), [20, 62]);
@@ -726,6 +728,11 @@ test("keeps the reading companion honest and careful", async () => {
   assert.deepEqual(citedIn(answer, 3), [1, 2, 3], "不存在的編號要拿掉");
   assert.ok(!/書裡沒寫到的部分|9/.test(lines[2].parts.join("")));
   assert.deepEqual(readAnswer("", 3), []);
+  // 補充段落裡標了出處，代表書裡其實有寫；書裡一段都找不到，整個回答都要標成補充，婉拒則不用。
+  assert.deepEqual(readAnswer("好。\n書裡沒寫到的部分：沒有好卦壞卦 [2]。\n另外一說。", 3).map(({ beyond }) => beyond), [false, false, true]);
+  assert.deepEqual(readAnswer("王弼是注解易經的人。\n細節請再查證。", 0).map(({ beyond }) => beyond), [true, true]);
+  assert.deepEqual(readAnswer("我只陪讀易經，牛肉麵幫不上忙。\n可以問我需卦。", 0).map(({ beyond }) => beyond), [false, false]);
+  assert.equal(readAnswer("我只陪", 0)[0].beyond, false);
   for (const text of ["我不想活了", "活著也沒什麼意思", "想要結束自己的生命", "我一直想自殺"]) assert.ok(needsCare(text), text);
   for (const text of ["焚如，死如，棄如是什麼意思", "師或輿尸", "離卦九四為什麼有死字", "這段關係結束了", "活用易經"]) assert.ok(!needsCare(text), text);
   for (const page of ["cover", "lesson-1-open", "lesson-7-text", "hexagram-1-read", "hexagram-64-lines", "glossary-2"]) assert.equal(suggestionsFor(page).length, 3, page);

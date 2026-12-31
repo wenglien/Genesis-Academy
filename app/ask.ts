@@ -29,9 +29,12 @@ export function suggestionsFor(id: string): string[] {
 }
 
 export type AnswerPart = string | { cite: number };
-/** 把回答拆成一段一段，並認出出處編號。AI 寫錯的編號直接拿掉。 */
+const declines = "我只陪讀易經";
+/** 把回答拆成一段一段，並認出出處編號。AI 寫錯的編號直接拿掉。
+ *  beyond 是書裡沒有、由 AI 自己補充的：在書裡一段都沒找到時，整個回答都算；反過來，有標出處的那一段就不算。 */
 export function readAnswer(answer: string, sources: number): { parts: AnswerPart[]; beyond: boolean }[] {
-  let beyond = false;
+  // 婉拒無關的問題不算補充。字是一個一個送來的，剛開始還看不出來時先不標。
+  let beyond = sources === 0 && !answer.trim().startsWith(declines) && !declines.startsWith(answer.trim());
   return answer.split(/\n+/).map((line) => line.trim()).filter(Boolean).flatMap((line) => {
     // 書裡沒有、由 AI 補充的部分，另外標示。
     const start = line.search(/書裡沒寫到的部分[：:]?/);
@@ -43,7 +46,7 @@ export function readAnswer(answer: string, sources: number): { parts: AnswerPart
         if (/^[[［【]\s*\d/.test(part)) for (const [number] of part.matchAll(/\d+/g)) { if (Number(number) >= 1 && Number(number) <= sources) parts.push({ cite: Number(number) }); }
         else if (part) parts.push(part);
       }
-      return parts.length ? [{ parts, beyond }] : [];
+      return parts.length ? [{ parts, beyond: beyond && parts.every((part) => typeof part === "string") }] : [];
     });
   });
 }
