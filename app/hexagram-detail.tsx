@@ -23,14 +23,14 @@ type Props = {
 
 // 逐爻細讀、彖傳與小象傳用到才下載，第一次打開網站不必等它。
 const load = async () => {
-  const [{ hexagramWings }, { hexagramYao }] = await Promise.all([import("./hexagram-wings"), import("./hexagram-yao")]);
-  return { hexagramWings, hexagramYao };
+  const [{ hexagramWings }, { hexagramYao }, { hexagramOrder }] = await Promise.all([import("./hexagram-wings"), import("./hexagram-yao"), import("./hexagram-order")]);
+  return { hexagramWings, hexagramYao, hexagramOrder };
 };
 let ready: Awaited<ReturnType<typeof load>> | null = null;
 function useNotes(number: number) {
   const [notes, setNotes] = useState(ready);
   useEffect(() => { if (!ready) load().then((loaded) => { ready = loaded; setNotes(loaded); }, () => { /* 沒有網路時，先只顯示經文與直譯 */ }); }, []);
-  return notes && { wings: notes.hexagramWings[number - 1], yao: notes.hexagramYao[number - 1] };
+  return notes && { wings: notes.hexagramWings[number - 1], yao: notes.hexagramYao[number - 1], place: notes.hexagramOrder[number - 1] };
 }
 
 const natureOf = (name: string) => trigrams.find((item) => item.name === name)?.nature;
@@ -102,6 +102,12 @@ export function HexagramDetail({ number, open, onTurn, onClose, onOpen, onWrite,
           <div><Gua code={code.slice(0, 3)} /><dt>裡面 · {item.lower}</dt><dd>{natureOf(item.lower)}，{detail.inner}</dd></div>
         </dl>
       </section>
+
+      {notes && <section>
+        <h4>{number === 1 ? "為什麼從乾卦開始" : `為什麼接在${hexagrams[number - 2].name}卦後面`}</h4>
+        <div className="hex-quote"><small>易傳 · 序卦傳</small><blockquote>{notes.place.order.text}</blockquote><p>{notes.place.order.plain}</p></div>
+        <div className="hex-quote"><small>易傳 · 雜卦傳（一句話的特色）</small><blockquote>{notes.place.contrast.text}</blockquote><p>{notes.place.contrast.plain}</p></div>
+      </section>}
 
       <section>
         <h4>換個角度看</h4>

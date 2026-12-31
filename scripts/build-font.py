@@ -12,7 +12,8 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 root = Path(__file__).resolve().parent.parent / "app"
-sources = {path.name: path.read_text(encoding="utf-8") for path in sorted([*root.glob("*.ts"), *root.glob("*.tsx")])}
+# traditional.ts 是伺服器用的簡繁對照表，不會顯示出來，收進去字型會大一倍。
+sources = {path.name: path.read_text(encoding="utf-8") for path in sorted([*root.glob("*.ts"), *root.glob("*.tsx")]) if path.name != "traditional.ts"}
 everything = "".join(sources.values())
 # 隱私權政策與服務條款只有標題用宋體，內文不必放進字型。
 everything += "".join(match for path in sorted(root.glob("*/page.tsx")) for match in re.findall(r'<h[12]>[^<]+|title="[^"]+"', path.read_text(encoding="utf-8")))
