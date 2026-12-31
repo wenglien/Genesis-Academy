@@ -6,7 +6,7 @@ export type LessonPage = "open" | "points" | "example" | "check" | "why" | "text
 export type BookPage =
   | { id: string; title: string; kind: "cover" | "preface" | "lessons" | "hexagrams" | "wish" | "topics" | "topics-note" | "back" }
   | { id: string; title: string; kind: "lesson"; lesson: number; part: LessonPage }
-  | { id: string; title: string; kind: "hexagram"; hexagram: number; part: "read" | "lines" | "tuan" | "image" }
+  | { id: string; title: string; kind: "hexagram"; hexagram: number; part: "read" | "lines" | "yao1" | "yao2" | "tuan" | "image" }
   | { id: string; title: string; kind: "topic"; topic: number; part: "read" | "more" }
   | { id: string; title: string; kind: "glossary"; from: number };
 
@@ -22,7 +22,7 @@ export const bookPages: BookPage[] = [
   { id: "hexagrams", title: "目錄：六十四卦", kind: "hexagrams" },
   { id: "wish", title: "開卷筆記", kind: "wish" },
   ...beginnerLessons.flatMap(({ title }, index) => lessonPages.map((part): BookPage => ({ id: `lesson-${index + 1}-${part}`, title: `第 ${index + 1} 課 · ${title}`, kind: "lesson", lesson: index + 1, part }))),
-  ...hexagrams.flatMap(({ number, name }) => (["read", "lines", "tuan", "image"] as const).map((part): BookPage => ({ id: `hexagram-${number}-${part}`, title: `第 ${number} 卦 · ${name}`, kind: "hexagram", hexagram: number, part }))),
+  ...hexagrams.flatMap(({ number, name }) => (["read", "lines", "yao1", "yao2", "tuan", "image"] as const).map((part): BookPage => ({ id: `hexagram-${number}-${part}`, title: `第 ${number} 卦 · ${name}`, kind: "hexagram", hexagram: number, part }))),
   { id: "topics", title: "附錄 · 易學知識", kind: "topics" },
   { id: "topics-note", title: "附錄 · 易學知識", kind: "topics-note" },
   ...topics.flatMap(({ title }, index) => (["read", "more"] as const).map((part): BookPage => ({ id: `topic-${index + 1}-${part}`, title: `易學知識 · ${title}`, kind: "topic", topic: index + 1, part }))),

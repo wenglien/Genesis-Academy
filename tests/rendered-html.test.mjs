@@ -801,6 +801,8 @@ test("animates without repainting the page", async () => {
     }
   }
   const page = await read("page.tsx");
+  // 換頁後的捲動位置要等動畫的回呼，不能用固定時間猜，否則慢的手機會跳回最上面。
+  assert.doesNotMatch(page, /setTimeout\([^)]*scrollTo/);
   // 捲動時不執行任何程式；上緣的顏色只在跨過邊界時改一次。
   assert.doesNotMatch(page, /addEventListener\("scroll"/);
   assert.match(page, /new IntersectionObserver/);
@@ -836,6 +838,33 @@ test("explains every hexagram and line with the Tuan and Xiang commentaries", as
   // 約 70 KB，用到才下載，不拖慢手機第一次打開。
   for (const file of ["page.tsx", "search.tsx", "book-outline.ts", "hexagram-details.ts"]) assert.doesNotMatch(await read(file), /hexagram-wings/, file);
   assert.match(await read("hexagram-detail.tsx"), /import\("\.\/hexagram-wings"\)/);
+});
+
+test("explains all 386 lines in plain language with an everyday example", async () => {
+  const { hexagramYao } = await load("hexagram-yao.ts");
+  const { hexagramDetails } = await load("hexagram-details.ts");
+  const { codeOf } = await load("content.ts");
+  const examples = new Set();
+  assert.equal(hexagramYao.length, 64);
+  hexagramYao.forEach((yao, index) => {
+    const code = codeOf(index + 1), { lines, extra } = hexagramDetails[index], where = `第 ${index + 1} 卦`;
+    assert.equal(yao.length, extra ? 7 : 6, where);
+    yao.forEach(({ meaning, life }, at) => {
+      const place = `${where}第 ${at + 1} 行`, text = meaning + life;
+      assert.ok(meaning.length >= 18 && life.length >= 14, place);
+      // 太長就放不進書頁，也不好讀。
+      assert.ok(meaning.length <= 60 && life.length <= 46, `${place}：${meaning.length}、${life.length}`);
+      assert.doesNotMatch(text, /[A-Za-z]|不用看醫生|保證獲利/, place);
+      examples.add(life);
+      // 提到別條爻時，要真的是這一卦裡的爻。
+      for (const [name] of text.matchAll(/初[九六]|上[九六]|[九六][二三四五]/g)) assert.ok(lines.some((line) => line.name === name), `${place} ${name}`);
+      if (/唯一的陽爻|只有這一條陽爻/.test(text)) assert.ok(code.replaceAll("0", "").length === 1 && code[at] === "1", place);
+      if (/唯一的陰爻|只有它是陰爻/.test(text)) assert.ok(code.replaceAll("1", "").length === 1 && code[at] === "0", place);
+    });
+  });
+  assert.equal(examples.size, 386, "每一條爻的例子都不一樣");
+  for (const file of ["page.tsx", "search.tsx", "book-outline.ts", "hexagram-details.ts"]) assert.doesNotMatch(await read(file), /hexagram-yao/, file);
+  assert.match(await read("hexagram-detail.tsx"), /import\("\.\/hexagram-yao"\)/);
 });
 
 test("keeps the facts in the knowledge articles in step with the text of the book", async () => {
