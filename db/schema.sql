@@ -26,3 +26,15 @@ create index if not exists book_strokes_seq_idx on book_strokes (user_id, seq, o
 
 -- 學習進度：每個帳號一列，內容見 app/progress.ts。
 create table if not exists user_progress (user_id text primary key references "user" ("id") on delete cascade, data jsonb not null, updated_at timestamptz default now() not null);
+
+-- 占問日記：一則一列。刪除時清空 data 但留下這一列，其他裝置才知道要一起刪掉。內容見 app/journal.ts。
+create table if not exists journal_state (user_id text primary key references "user" ("id") on delete cascade, seq bigint not null);
+create table if not exists journal_entries (
+  user_id text not null references "user" ("id") on delete cascade,
+  id bigint not null,
+  data jsonb,
+  updated bigint not null,
+  seq bigint not null,
+  primary key (user_id, id)
+);
+create index if not exists journal_entries_seq_idx on journal_entries (user_id, seq);

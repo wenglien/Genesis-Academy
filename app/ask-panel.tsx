@@ -7,6 +7,7 @@ import { PASSAGE_HEADER, QUESTION_LIMIT, citedIn, needsCare, readAnswer, suggest
 import { pageOf } from "./book-outline";
 import { excerpt, passageOf, searchBook, type Passage } from "./book-search";
 import { Emblem } from "./brand";
+import { Care } from "./care";
 import { Icon } from "./icons";
 
 type Turn = {
@@ -183,13 +184,7 @@ function withSeals(parts: AnswerPart[]) {
 function TurnView({ turn: { question, passages, answer, state, note }, onShow }: { turn: Turn; onShow: (passage: Passage) => void }) {
   if (state === "care") return <article className="ask-turn">
     <p className="ask-question">{question}</p>
-    <div className="ask-care">
-      <p>謝謝你願意說出來。這件事比讀易經重要得多，而我只是程式，沒辦法好好陪你。</p>
-      <p>請現在就找一個真的人說說話，家人、朋友，或是下面的專線都可以。</p>
-      <a href="tel:1925"><b>1925</b>安心專線，24 小時免費</a>
-      <a href="tel:119"><b>119</b>有立即的危險時</a>
-      <small>不在台灣的話，請撥打當地的緊急電話。</small>
-    </div>
+    <Care />
   </article>;
   const cited = citedIn(answer, passages.length);
   // 回答完之後，只留真的用到的出處；AI 沒回答，就把找到的都列出來。

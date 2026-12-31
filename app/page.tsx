@@ -10,7 +10,14 @@ import { drawCards, freshDeck, shuffleDeck } from "./card-deck.mjs";
 import { beginnerLessons } from "./beginner-lessons";
 import { BeginnerReader, lessonStep, stepOf } from "./beginner-reader";
 import { bookPages, hexagramPage, lessonPage, topicPage } from "./book-outline";
+import { needsCare } from "./ask";
+import { Care } from "./care";
+import { dateOf, isDue } from "./journal";
+import { JournalSave, JournalView } from "./journal-view";
 import { Knowledge } from "./knowledge";
+import { nextMark, quizMarks, reviewSummary } from "./review";
+import { ReviewView } from "./review-view";
+import { useJournal } from "./use-journal";
 import { topics } from "./yi-topics";
 import { rememberedPage } from "./book-place";
 import { AccountCard, SignInNotice } from "./account-card";
@@ -31,8 +38,8 @@ import { Search, type SearchHandle } from "./search";
 import { dayNumber, streak } from "./study-log.mjs";
 
 const stages = [...new Set(lessons.map((lesson) => lesson.stage))];
-type View = "home" | "book" | "courses" | "lesson" | "paths" | "bagua" | "hexagrams" | "casting" | "practice" | "cases" | "glossary" | "quiz" | "about" | "progress" | "knowledge";
-const viewLabels: Record<View, string> = { home: "學習首頁", book: "手寫書本", courses: "完整課程", lesson: "課程研讀", paths: "學習路徑", bagua: "八卦練習", hexagrams: "六十四卦", casting: "三張牌占習", practice: "實占情境", cases: "古筮案例", glossary: "術語庫", quiz: "綜合測驗", about: "教材來源", progress: "學習紀錄", knowledge: "易學知識" };
+type View = "home" | "book" | "courses" | "lesson" | "paths" | "bagua" | "hexagrams" | "casting" | "practice" | "cases" | "glossary" | "quiz" | "about" | "progress" | "knowledge" | "journal" | "review";
+const viewLabels: Record<View, string> = { home: "學習首頁", book: "手寫書本", courses: "完整課程", lesson: "課程研讀", paths: "學習路徑", bagua: "八卦練習", hexagrams: "六十四卦", casting: "三張牌占習", practice: "實占情境", cases: "古筮案例", glossary: "術語庫", quiz: "綜合測驗", about: "教材來源", progress: "學習紀錄", knowledge: "易學知識", journal: "占問日記", review: "錯題複習" };
 // 內容相近的分頁放在一起，首頁就不必全部列出。
 const relatedViews: View[][] = [["courses", "knowledge", "paths", "quiz"], ["hexagrams", "bagua", "glossary"], ["practice", "cases"]];
 /** 分頁列。每一項點進去是 views 的第一個，其餘是同一組、也要亮起這一項的頁面。 */
@@ -42,10 +49,10 @@ const AskPanel = dynamic(() => import("./ask-panel").then((module) => module.Ask
 
 const tabs: { icon: IconName; label: string; views: [View, ...View[]] }[] = [
   { icon: "home", label: "首頁", views: ["home"] },
-  { icon: "book", label: "課程", views: ["courses", "lesson", "knowledge", "paths", "quiz"] },
+  { icon: "book", label: "課程", views: ["courses", "lesson", "knowledge", "paths", "quiz", "review"] },
   { icon: "pen", label: "書本", views: ["book"] },
   { icon: "hexagram", label: "卦庫", views: ["hexagrams", "bagua", "glossary"] },
-  { icon: "cards", label: "抽牌", views: ["casting"] },
+  { icon: "cards", label: "抽牌", views: ["casting", "journal"] },
   { icon: "talk", label: "實占", views: ["practice", "cases"] },
 ];
 // 術語庫的小圖：由下往上的卦畫，hot 是要看的那幾條線。
@@ -65,10 +72,10 @@ const meanings = new Map<string, string>(glossary);
 const lessonSymbols = ["易", "陰", "爻", "變", "☰", "象", "方", "生", "䷀", "辭", "位", "↕", "序", "群", "筮", "變", "戒", "行"];
 
 // 網址格式：#/view 或 #/view/編號，讓返回鍵、重新整理與分享連結都能回到原處。
-const routeLimits: Partial<Record<View, number>> = { lesson: lessons.length, hexagrams: 64, practice: scenarios.length, book: bookPages.length - 1, knowledge: topics.length };
+const routeLimits: Partial<Record<View, number>> = { lesson: lessons.length, hexagrams: 64, practice: scenarios.length, book: bookPages.length - 1, knowledge: topics.length, journal: Number.MAX_SAFE_INTEGER };
 
 /** 從分頁點進去的內容是第一層，換頁時用推入與滑出；分頁之間直接切換。 */
-const depthOf = (view: View, id: number | null) => view === "lesson" || view === "about" || view === "progress" || ((view === "practice" || view === "knowledge") && id) ? 1 : 0;
+const depthOf = (view: View, id: number | null) => view === "lesson" || view === "about" || view === "progress" || view === "review" || ((view === "practice" || view === "knowledge") && id) ? 1 : view === "journal" ? (id ? 2 : 1) : 0;
 const directionTo = (depth: number, from: number) => depth > from ? "push" : depth < from ? "pop" : null;
 
 function parseRoute(hash: string): { view: View; id: number | null } | null {
@@ -99,6 +106,9 @@ export default function Home() {
   const [submitted, setSubmitted] = useState(false);
   const [scenarioId, setScenarioId] = useState<number | null>(null);
   const [topicId, setTopicId] = useState<number | null>(null);
+  const [journalId, setJournalId] = useState<number | null>(null);
+  /** 目前這一次抽牌存成了哪一則日記。 */
+  const [savedId, setSavedId] = useState<number | null>(null);
   const [today, setToday] = useState<number | null>(null);
   const [bookPage, setBookPage] = useState(0);
   const bookOpenedHere = useRef(false);
@@ -115,7 +125,8 @@ export default function Home() {
   useEffect(() => { latestOrigin.current = origin; }, [origin]);
   const account = useAccount();
   const { progress, record } = useProgress(account.ready, account.user?.id ?? null);
-  const { completed, deeper: deeperRead, quizBest, practiceBest, studyDays } = progress;
+  const { completed, deeper: deeperRead, quizBest, practiceBest, studyDays, review } = progress;
+  const journal = useJournal(account.ready, account.user?.id ?? null);
   const scrollMemory = useRef<Record<string, number>>({});
   const currentView = useRef<View>("home");
   const routeDepth = useRef(0);
@@ -131,6 +142,7 @@ export default function Home() {
     setMobileHexOpen(next === "hexagrams" && id !== null && window.matchMedia("(max-width: 860px)").matches);
     setScenarioId(next === "practice" ? id : null);
     setTopicId(next === "knowledge" ? id : null);
+    setJournalId(next === "journal" ? id : null);
     if (next === "book") setBookPage(id ?? rememberedPage()); else bookOpenedHere.current = false;
   }
 
@@ -292,6 +304,7 @@ export default function Home() {
     setRevealedNumbers([]);
     setAiInterpretation("");
     setAiError("");
+    setSavedId(null);
     setDeckReady(true);
     requestAnimationFrame(() => go("deck"));
   }
@@ -314,7 +327,7 @@ export default function Home() {
   }
 
   async function askGroq() {
-    if (!question.trim() || !allCardsRevealed) return;
+    if (!question.trim() || !allCardsRevealed || needsCare(question)) return;
     setAiLoading(true);
     setAiError("");
     try {
@@ -322,6 +335,9 @@ export default function Home() {
       const result = await response.json() as { interpretation?: string; error?: string };
       if (!response.ok || !result.interpretation) throw new Error(result.error || "AI 暫時無法完成解讀。");
       setAiInterpretation(result.interpretation);
+      // 已經存進日記的，解讀也一起補上。
+      const kept = journal.entries.find(({ id }) => id === savedId);
+      if (kept) journal.save({ ...kept, reading: result.interpretation });
     } catch (error) {
       setAiError(error instanceof Error ? error.message : "AI 暫時無法完成解讀。");
     } finally {
@@ -367,8 +383,20 @@ export default function Home() {
     scrollToTop();
   }
 
+  /** 課程小測與複習時的作答；要不要放進錯題複習，規則在 review.ts。 */
+  function answerReview(key: string, right: boolean) {
+    const mark = nextMark(review[key], right, dayNumber(new Date()), Date.now());
+    if (mark) recordStudy({ review: { [key]: mark } });
+  }
+
+  function saveToJournal(plan: string, days: number | null) {
+    const now = Date.now();
+    if (journal.save({ id: now, updated: now, question: question.trim(), cards: drawnNumbers, reading: aiInterpretation, plan, remind: days === null ? null : dayNumber(new Date()) + days, outcome: "" })) setSavedId(now);
+  }
+
   function submitQuiz() {
-    recordStudy({ quizBest: { [quizGroup]: quizScore } });
+    const results = quizQuestions.map((item, index) => ({ key: `q${quizGroup * 6 + index + 1}`, right: answers[index] === item.answer }));
+    recordStudy({ quizBest: { [quizGroup]: quizScore }, review: quizMarks(review, results, dayNumber(new Date()), Date.now()) });
     setSubmitted(true);
   }
 
@@ -380,6 +408,9 @@ export default function Home() {
   }
 
   /** 網站開放登入，而且還沒登入或已經過期。 */
+  const signedIn = Boolean(account.user) && !account.expired;
+  const lookBack = today === null ? undefined : journal.entries.filter((entry) => isDue(entry, today)).at(-1);
+  const reviews = reviewSummary(review, today ?? 0);
   const needsSignIn = account.enabled && (!account.user || account.expired);
 
   if (view === "book") return account.ready ? <BookReader key={account.user?.id ?? "guest"} account={account} page={bookPage} onPage={setBookPage} onExit={closeBook} onStudy={() => recordStudy()} /> : null;
@@ -402,9 +433,11 @@ export default function Home() {
           <SignInNotice account={account} className="sign-in-notice" />
           {related.length > 0 && <nav className="stage-tabs related-tabs" aria-label="相關分頁" style={{ "--at": related.indexOf(view), "--of": related.length } as CSSProperties}>{related.map((item) => <button className={view === item ? "selected" : ""} onClick={() => show(item)} aria-current={view === item ? "page" : undefined} key={item}>{viewLabels[item]}</button>)}</nav>}
 
-          {view === "home" && <HomeBody today={today} signIn={!needsSignIn ? "none" : account.expired ? "expired" : "new"} onHexagram={openHexagram} onScenario={openScenario} onCasting={() => show("casting")} onHexagrams={() => show("hexagrams")} onBook={() => openBook()} onSignIn={() => show("progress")} />}
+          {view === "home" && <HomeBody today={today} review={today === null ? 0 : reviews.due} lookBack={lookBack ? { id: lookBack.id, day: dateOf(lookBack.id).day } : null} onReview={() => show("review")} onJournal={(id) => navigate("journal", id, { top: true })} signIn={!needsSignIn ? "none" : account.expired ? "expired" : "new"} onHexagram={openHexagram} onScenario={openScenario} onCasting={() => show("casting")} onHexagrams={() => show("hexagrams")} onBook={() => openBook()} onSignIn={() => show("progress")} />}
 
           {view === "knowledge" && <Knowledge id={topicId} onOpen={openTopic} onList={() => navigate("knowledge", null, { top: true })} onWrite={(id) => openBook(topicPage(id))} />}
+          {view === "journal" && <JournalView journal={journal} id={journalId} today={today ?? 0} signedIn={signedIn} onOpen={(id) => navigate("journal", id, { top: true })} onList={() => navigate("journal", null, { top: true })} onCast={() => show("casting")} onHexagram={openHexagram} />}
+          {view === "review" && <ReviewView review={review} today={today ?? 0} onAnswer={answerReview} onLesson={openLesson} onQuiz={() => show("quiz")} />}
           {view === "paths" && <section className="integration-section" aria-labelledby="integration-title">
             <div className="section-title"><div><p className="section-kicker">融會地圖</p><h2 id="integration-title">四條知識主線</h2></div><p>課程不是十八座孤島。沿著主線複習，能看到概念如何層層推導。</p></div>
             <div className="path-groups">{integrationPaths.map((path) => <section key={path.title}>
@@ -430,7 +463,7 @@ export default function Home() {
           </section>}
 
           {opened.has("lesson") && <div id="reader" hidden={view !== "lesson"}>
-            <BeginnerReader key={`${currentLesson.id}-${readerAt?.id === currentLesson.id ? readerAt.turn : 0}`} id={currentLesson.id} startAt={readerAt?.id === currentLesson.id ? readerAt.step : null} done={completed.includes(currentLesson.id)} deeperDone={deeperRead.includes(currentLesson.id)} onFinish={finishLesson} onDeeper={finishDeeper} onBack={() => show("courses")} onLesson={openLesson} onQuiz={openLessonQuiz} onHexagram={openHexagram} onWrite={(id) => openBook(lessonPage(id))}>
+            <BeginnerReader key={`${currentLesson.id}-${readerAt?.id === currentLesson.id ? readerAt.turn : 0}`} id={currentLesson.id} startAt={readerAt?.id === currentLesson.id ? readerAt.step : null} done={completed.includes(currentLesson.id)} deeperDone={deeperRead.includes(currentLesson.id)} onAnswer={answerReview} onFinish={finishLesson} onDeeper={finishDeeper} onBack={() => show("courses")} onLesson={openLesson} onQuiz={openLessonQuiz} onHexagram={openHexagram} onWrite={(id) => openBook(lessonPage(id))}>
               <div className="reader-part-heading" id="lesson-foundation"><span>第一部</span><h3>觀念基礎</h3><p>先建立這一課的基本語言，再進入原典與推導。</p></div>
               <figure className="lesson-diagram">
                 <div className="lesson-diagram-symbol" aria-hidden="true"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" /><circle cx="80" cy="80" r="49" /><path d="M80 10v21M80 129v21M10 80h21M129 80h21M31 31l15 15M114 114l15 15M129 31l-15 15M46 114l-15 15" /></svg><b>{lessonSymbols[currentLesson.id - 1]}</b></div>
@@ -469,11 +502,11 @@ export default function Home() {
           </section>}
 
           {view === "casting" && <section className="section-block casting-section" id="casting" data-night="">
-            <div className="section-title"><div><p className="section-kicker light">64 張 · 一卦一牌</p><h2>六十四卦牌占習</h2></div><p>三張依序對應過去、現在與下一步。每次隨機洗牌，不會抽到重複的卦。</p></div>
+            <div className="section-title"><div><p className="section-kicker light">64 張 · 一卦一牌</p><h2>六十四卦牌占習</h2></div><p>三張依序對應過去、現在與下一步。每次隨機洗牌，不會抽到重複的卦。</p><button className="journal-link" onClick={() => show("journal")}><Icon name="journal" />占問日記{journal.entries.length > 0 && <b>{journal.entries.length}</b>}</button></div>
             <div className="casting-steps" aria-label={`目前在第 ${castingStep} 步`}>{["定問", "抽牌", "解讀"].map((label, index) => <span className={castingStep === index + 1 ? "active" : castingStep > index + 1 ? "done" : ""} key={label}><b>{index + 1}</b>{label}</span>)}</div>
             <div className={`card-reading-layout ${deckReady || drawnNumbers.length ? "" : "is-asking"}`}>
               <div className="draw-ritual">
-                <p className="section-kicker light">第一步 · 定問</p><h3>把注意力放回一個問題</h3><label htmlFor="reading-question">我想理解的是</label><textarea id="reading-question" value={question} onChange={(event) => { setQuestion(event.target.value); setAiInterpretation(""); setAiError(""); }} maxLength={500} placeholder="例如：面對這份新工作，我最需要留意什麼？" rows={4} /><small className="question-count">{question.length} / 500</small>{!question.trim() && <div className="question-ideas"><p>不知道怎麼問？選一句再改成自己的話：</p>{questionIdeas.map((idea) => <button onClick={() => setQuestion(idea)} key={idea}>{idea}</button>)}</div>}<p className="question-tip">一次只問一件事，問自己能做的選擇。抽到不喜歡的牌，也先別重抽。</p><button className="primary-button" onClick={prepareDeck} disabled={!question.trim()}>{drawnNumbers.length ? "收牌並重新洗牌" : deckReady ? "重新洗牌" : "開始洗牌"}<span>↻</span></button>{!question.trim() && <small className="question-hint">先寫下問題，才可開始洗牌。</small>}
+                <p className="section-kicker light">第一步 · 定問</p><h3>把注意力放回一個問題</h3><label htmlFor="reading-question">我想理解的是</label><textarea id="reading-question" value={question} onChange={(event) => { setQuestion(event.target.value); setAiInterpretation(""); setAiError(""); setSavedId(null); }} maxLength={500} placeholder="例如：面對這份新工作，我最需要留意什麼？" rows={4} /><small className="question-count">{question.length} / 500</small>{!question.trim() && <div className="question-ideas"><p>不知道怎麼問？選一句再改成自己的話：</p>{questionIdeas.map((idea) => <button onClick={() => setQuestion(idea)} key={idea}>{idea}</button>)}</div>}{needsCare(question) && <Care />}<p className="question-tip">一次只問一件事，問自己能做的選擇。抽到不喜歡的牌，也先別重抽。</p><button className="primary-button" onClick={prepareDeck} disabled={!question.trim() || needsCare(question)}>{drawnNumbers.length ? "收牌並重新洗牌" : deckReady ? "重新洗牌" : "開始洗牌"}<span>↻</span></button>{!question.trim() && <small className="question-hint">先寫下問題，才可開始洗牌。</small>}
               </div>
               <div className="deck-stage" id="deck" aria-live="polite">
                 <p className="section-kicker light">第二步 · 點牌堆抽三次</p>
@@ -484,7 +517,7 @@ export default function Home() {
                 {drawnNumbers.length === 3 && !allCardsRevealed && <p className="flip-instruction">三張牌已抽完，請依序點擊牌背翻開</p>}
               </div>
               <article className="draw-reading" id="card-result">
-                {allCardsRevealed ? <><p className="section-kicker">第三步 · 三張合看</p><h3>過去、現在與下一步</h3>{question && <blockquote>「{question}」</blockquote>}<div className="three-readings">{drawnHexagrams.map((item, index) => { const detail = hexagramDetails[item.number - 1]; return <section key={item.number}><HexagramScene number={item.number} badge={false} /><header><Gua code={codeOf(item.number)} /><div><small>{spreadPositions[index][0]} · {spreadPositions[index][1]}</small><h4>{item.name} · {item.theme}</h4></div></header><div className="reading-block"><b>先用白話說</b><p>{item.summary}</p></div><div className="reading-block"><b>這張牌的提醒</b><p>{detail.application}</p></div><button onClick={() => openHexagram(item.number)}>閱讀完整卦頁 →</button></section>; })}</div><div className="reading-prompts"><span>過去留下了什麼影響？</span><span>現在最需要看清什麼？</span><span>今天可以先做哪一小步？</span></div><section className="ai-reading"><div><p className="section-kicker">Groq AI · 問題融合解卦</p><h4>讓三張卦回到你的問題裡</h4><p>AI 會綜合問題、牌位與卦義，整理成可理解的脈絡與行動提示。</p></div><button onClick={askGroq} disabled={aiLoading || !question.trim()}>{aiLoading ? "正在解讀…" : aiInterpretation ? "重新產生解讀" : "產生 AI 解卦"}</button>{!question.trim() && <small>請先在上方輸入你想理解的問題。</small>}{aiError && <p className="ai-error" role="alert">{aiError}</p>}{aiInterpretation && <article aria-live="polite">{aiInterpretation}</article>}<footer>AI 解讀只作學習與反思，不是命運預言，也不替代專業判斷。</footer></section></> : <><p className="section-kicker">三張牌陣</p><h3>{drawnNumbers.length === 3 ? "牌已就位，等待你親手翻開" : "過去、現在與下一步"}</h3><ol><li><b>第一張 · 過去</b><span>看看事情怎麼走到這裡。</span></li><li><b>第二張 · 現在</b><span>看清此刻真正的核心。</span></li><li><b>第三張 · 下一步</b><span>找到接下來可採取的方向。</span></li></ol></>}
+                {allCardsRevealed ? <><p className="section-kicker">第三步 · 三張合看</p><h3>過去、現在與下一步</h3>{question && <blockquote>「{question}」</blockquote>}<div className="three-readings">{drawnHexagrams.map((item, index) => { const detail = hexagramDetails[item.number - 1]; return <section key={item.number}><HexagramScene number={item.number} badge={false} /><header><Gua code={codeOf(item.number)} /><div><small>{spreadPositions[index][0]} · {spreadPositions[index][1]}</small><h4>{item.name} · {item.theme}</h4></div></header><div className="reading-block"><b>先用白話說</b><p>{item.summary}</p></div><div className="reading-block"><b>這張牌的提醒</b><p>{detail.application}</p></div><button onClick={() => openHexagram(item.number)}>閱讀完整卦頁 →</button></section>; })}</div><div className="reading-prompts"><span>過去留下了什麼影響？</span><span>現在最需要看清什麼？</span><span>今天可以先做哪一小步？</span></div><section className="ai-reading"><div><p className="section-kicker">Groq AI · 問題融合解卦</p><h4>讓三張卦回到你的問題裡</h4><p>AI 會綜合問題、牌位與卦義，整理成可理解的脈絡與行動提示。</p></div><button onClick={askGroq} disabled={aiLoading || !question.trim()}>{aiLoading ? "正在解讀…" : aiInterpretation ? "重新產生解讀" : "產生 AI 解卦"}</button>{!question.trim() && <small>請先在上方輸入你想理解的問題。</small>}{aiError && <p className="ai-error" role="alert">{aiError}</p>}{aiInterpretation && <article aria-live="polite">{aiInterpretation}</article>}<footer>AI 解讀只作學習與反思，不是命運預言，也不替代專業判斷。</footer></section>{question.trim() && <JournalSave signedIn={signedIn} saved={savedId !== null && journal.entries.some(({ id }) => id === savedId)} problem={journal.problem} onSave={saveToJournal} onView={() => navigate("journal", savedId, { top: true })} />}</> : <><p className="section-kicker">三張牌陣</p><h3>{drawnNumbers.length === 3 ? "牌已就位，等待你親手翻開" : "過去、現在與下一步"}</h3><ol><li><b>第一張 · 過去</b><span>看看事情怎麼走到這裡。</span></li><li><b>第二張 · 現在</b><span>看清此刻真正的核心。</span></li><li><b>第三張 · 下一步</b><span>找到接下來可採取的方向。</span></li></ol></>}
               </article>
             </div>
           </section>}
@@ -507,15 +540,15 @@ export default function Home() {
           </section>}
 
           {view === "quiz" && <section className="section-block quiz-section" id="quiz">
-            <div className="section-title"><div><p className="section-kicker">36 題 · 六階段</p><h2>理解與應用測驗</h2></div></div>
+            <div className="section-title"><div><p className="section-kicker">36 題 · 六階段</p><h2>理解與應用測驗</h2></div>{reviews.learning > 0 && <button className="journal-link" onClick={() => show("review")}><Icon name="repeat" />錯題複習{reviews.due > 0 && <b>{reviews.due}</b>}</button>}</div>
             <div className="quiz-groups" role="tablist" aria-label="測驗階段">{quizGroups.map((item, index) => <button role="tab" className={quizGroup === index ? "selected" : ""} onClick={() => selectQuizGroup(index)} aria-selected={quizGroup === index} key={item.title}><span><Icon name={stageIcons[index]} /></span><b>{item.title}</b><small>{quizBest[index] === undefined ? item.subtitle : `最佳 ${quizBest[index]}／6`}</small></button>)}</div>
             <div className="quiz-intro"><div><p className="section-kicker">第 {quizGroup + 1} 階段</p><h3>{quizGroups[quizGroup].title}</h3><p>{quizGroups[quizGroup].subtitle} · 對應第 {quizGroups[quizGroup].lessons.join("、")} 課</p></div><b>{answeredCount}<small>／6 已作答</small></b></div>
             <div className="quiz-progress"><span>答題進度</span><Pips value={answeredCount} total={6} /></div>
             <div className="quiz-list">{quizQuestions.map((item, index) => <fieldset key={item.q}><legend><span>{String(index + 1).padStart(2, "0")}</span><span>{item.q}<small>{item.level} · 第 {item.lessonId} 課</small></span></legend><div className="quiz-options">{item.options.map((option, optionIndex) => <label className={submitted ? optionIndex === item.answer ? "correct" : answers[index] === optionIndex ? "wrong" : "" : ""} key={option}><input type="radio" name={`q-${quizGroup}-${index}`} checked={answers[index] === optionIndex} onChange={() => { setAnswers((previous) => ({ ...previous, [index]: optionIndex })); setSubmitted(false); }} /><span>{option}</span>{submitted && optionIndex === item.answer && <b>✓</b>}</label>)}</div>{submitted && <div className="answer-why"><b>{answers[index] === item.answer ? "答對了" : "需要複習"}</b><p>{item.why}</p><button onClick={() => openLesson(item.lessonId)}>回到第 {item.lessonId} 課複習 →</button></div>}</fieldset>)}</div>
-            <div className="quiz-footer">{submitted ? <p className="score-message"><b>{quizScore} / 6</b>{quizScore === 6 ? "本階段全對，可以進入下一階段。" : `還有 ${6 - quizScore} 題需要釐清。`}</p> : <p>六題皆作答後核對；題目同時檢查記憶、辨別與情境應用。</p>}<div className="quiz-actions">{submitted && quizScore < 6 && <button onClick={retryWrongAnswers}>只重練錯題</button>}{submitted ? <button className="primary-button" onClick={nextQuizGroup}>下一階段 →</button> : <button className="primary-button" disabled={answeredCount < 6} onClick={submitQuiz}>核對答案</button>}</div></div>
+            <div className="quiz-footer">{submitted ? <p className="score-message"><b>{quizScore} / 6</b>{quizScore === 6 ? "本階段全對，可以進入下一階段。" : `還有 ${6 - quizScore} 題需要釐清，已經放進「錯題複習」，明天再考你一次。`}</p> : <p>六題皆作答後核對；題目同時檢查記憶、辨別與情境應用。</p>}<div className="quiz-actions">{submitted && quizScore < 6 && <button onClick={retryWrongAnswers}>只重練錯題</button>}{submitted ? <button className="primary-button" onClick={nextQuizGroup}>下一階段 →</button> : <button className="primary-button" disabled={answeredCount < 6} onClick={submitQuiz}>核對答案</button>}</div></div>
           </section>}
 
-          {view === "progress" && <section className="section-block study-record"><AccountCard account={account} /><StudyRecord synced={Boolean(account.user) && !account.expired} deeperRead={deeperRead} completed={completed} quizBest={quizBest} practiceBest={practiceBest} studyDays={studyDays} today={today ?? 0} streakDays={streakDays} onLesson={openLesson} onQuiz={(group) => { selectQuizGroup(group); show("quiz"); }} onScenario={openScenario} /></section>}
+          {view === "progress" && <section className="section-block study-record"><AccountCard account={account} /><StudyRecord synced={signedIn} review={reviews} journal={{ count: journal.entries.length, due: journal.entries.filter((entry) => isDue(entry, today ?? 0)).length }} onReview={() => show("review")} onJournal={() => show("journal")} deeperRead={deeperRead} completed={completed} quizBest={quizBest} practiceBest={practiceBest} studyDays={studyDays} today={today ?? 0} streakDays={streakDays} onLesson={openLesson} onQuiz={(group) => { selectQuizGroup(group); show("quiz"); }} onScenario={openScenario} /></section>}
 
           {view === "about" && <section className="logo-story"><Emblem kind="logo" size={220} /><div><h2>標誌的意思</h2><p>「有點易思」的「點」，就是太極裡那一點朱紅。</p><p>《易傳》說：易有太極，是生兩儀，兩儀生四象，四象生八卦。動畫就照這個順序：先有一點，轉成陰陽，再一圈一圈長出八卦。</p><p>三圈軌道由內到外是初爻、二爻、三爻。連著的是陽，斷開的是陰；八個方位依先天八卦排列，乾在上，坤在下。</p></div></section>}
           {view === "about" && <section className="sources"><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>六十四卦的彖傳與小象傳，和四份公版文本逐字互校；遇到歷代版本不同的地方，採用通行的讀法。易學知識裡的歷史與考古，說法不一時會寫明是哪一種說法。</p><p>深度教材以通行本《周易》經傳為核心，每課直接連到原典；白話、推導與案例均明確作為教學詮釋，不冒充唯一古義。六十四卦牌屬本 App 的現代學習介面，不宣稱為本經筮法；抽牌結果只作反思提示。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>}

@@ -22,7 +22,7 @@ export function AccountCard({ account }: { account: Account }) {
     <span className="account-face">{user ? [...user.name][0] : <Icon name="user" />}</span>
     <div>
       <h3>{expired ? "登入已經過期" : user ? user.name : "登入，把進度帶著走"}</h3>
-      <p>{expired ? "進度和筆記先存在這台裝置，重新登入後就會同步。" : user ? <>{user.email}<br />課程進度和手寫筆記都會自動同步到這個帳號。</> : "課程進度、測驗成績和手寫筆記都會跟著帳號。換手機、換平板，都能接著學。"}</p>
+      <p>{expired ? "進度和筆記先存在這台裝置，重新登入後就會同步。" : user ? <>{user.email}<br />課程進度、占問日記和手寫筆記都會自動同步到這個帳號。</> : "課程進度、錯題複習、占問日記和手寫筆記都會跟著帳號。換手機、換平板，都能接著學。"}</p>
       {problem && <p role="alert">{problem}</p>}
     </div>
     {user && !expired
@@ -33,7 +33,7 @@ export function AccountCard({ account }: { account: Account }) {
       {user && !expired && !deleting && <button onClick={() => setDeleting(true)}>刪除帳號</button>}
     </footer>
     {user && !expired && deleting && <div className="account-delete" role="group" aria-label="確認刪除帳號">
-      <p><b>確定要刪除帳號嗎？</b>雲端和這台裝置上的進度、測驗成績與手寫筆記都會永久刪除，無法復原。想留下筆記的話，請先到書本的「帳號與備份」下載備份檔。</p>
+      <p><b>確定要刪除帳號嗎？</b>雲端和這台裝置上的進度、測驗成績、占問日記與手寫筆記都會永久刪除，無法復原。想留下來的話，請先在占問日記按「匯出全部日記」，並到書本的「帳號與備份」下載筆記備份檔。</p>
       <button className="write-button is-plain" onClick={() => setDeleting(false)} disabled={busy}>取消</button>
       <button className="write-button is-plain is-danger" onClick={() => void act(async () => { const failed = await account.deleteAccount(); if (!failed) setDeleting(false); return failed; })} disabled={busy}>{busy ? "刪除中…" : "永久刪除"}</button>
     </div>}
