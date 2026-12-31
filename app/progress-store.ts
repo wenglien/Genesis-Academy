@@ -3,7 +3,7 @@ import { cleanProgress, hasProgress, mergeProgress, type Progress } from "./prog
 /** 沒登入時的進度，與每個帳號的進度分開放，換人登入才不會混在一起。 */
 const keyOf = (userId: string | null) => userId ? `taiyi-progress-${userId}` : "taiyi-progress";
 /** 舊版每一項各存一格，第一次打開時搬到同一格。 */
-const legacy: Record<keyof Progress, string> = { completed: "taiyi-completed", deeper: "taiyi-deeper", quizBest: "taiyi-quiz-best", practiceBest: "taiyi-practice-best", studyDays: "taiyi-study-days" };
+const legacy: Record<Exclude<keyof Progress, "review">, string> = { completed: "taiyi-completed", deeper: "taiyi-deeper", quizBest: "taiyi-quiz-best", practiceBest: "taiyi-practice-best", studyDays: "taiyi-study-days" };
 
 function read(key: string): unknown {
   try { return JSON.parse(localStorage.getItem(key) ?? "null"); } catch { return null; }

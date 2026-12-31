@@ -1,0 +1,100 @@
+/* 占問日記與錯題複習 */
+.journal-link { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--a-fill, #e6dfd0); color: var(--red); display: inline-flex; align-items: center; gap: 9px; font: 600 16px var(--sans); cursor: pointer; }
+.journal-link .icon { width: 20px; height: 20px; }
+.journal-link b { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: var(--a-tint, var(--red)); color: #fff; display: grid; place-items: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+.casting-section .journal-link { background: rgba(255,255,255,.12); color: #f6eedc; }
+.record-links { margin: 22px 0 6px; }
+.record-links .row > .icon:first-child { width: 22px; height: 22px; color: var(--red); }
+
+.journal-save { margin-top: 22px; padding: 24px; border-radius: 22px; background: var(--a-green, #e6eee7); color: var(--ink); }
+.journal-save h4 { margin: 0 0 4px; font: 700 20px/1.4 var(--sans); }
+.journal-save > p { margin: 0 0 16px; color: var(--a-ink-2, #33403a); font-size: 16px; line-height: 1.7; }
+.journal-save .primary-button { margin-top: 18px; }
+.journal-save > small { display: block; margin-top: 12px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.journal-save.is-saved { display: flex; align-items: center; gap: 16px; }
+.journal-save.is-saved > .icon { flex: none; width: 26px; height: 26px; color: var(--pine); }
+.journal-save.is-saved > div { flex: 1; }
+.journal-save.is-saved p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
+:is(.journal-save, .journal-entry) label:not(.journal-remind label) { display: block; margin-bottom: 8px; font: 600 17px/1.5 var(--sans); }
+:is(.journal-save, .journal-entry) textarea { width: 100%; padding: 13px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--cream); color: var(--ink); font: 17px/1.75 var(--sans); resize: vertical; }
+:is(.journal-save, .journal-entry) textarea::placeholder { color: var(--muted); }
+.journal-remind { margin: 16px 0 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.journal-remind legend { margin-bottom: 8px; padding: 0; font: 600 17px/1.5 var(--sans); }
+.journal-remind label { position: relative; cursor: pointer; }
+.journal-remind input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.journal-remind span, .journal-later button { min-height: 44px; padding: 0 17px; border: 0; border-radius: 22px; background: var(--cream); color: var(--ink); display: inline-flex; align-items: center; font: 16px var(--sans); }
+.journal-remind input:checked + span { background: var(--a-tint, var(--red)); color: #fff; font-weight: 600; }
+.journal-remind input:focus-visible + span { outline: 3px solid var(--red); outline-offset: 2px; }
+.journal-problem { margin: 14px 0; padding: 12px 16px; border-radius: 14px; background: var(--a-red, #f6e9e3); color: var(--ink); font-size: 16px; line-height: 1.7; }
+
+.journal-empty { padding: 44px 24px 40px; border-radius: 28px; background: var(--cream); display: grid; justify-items: center; gap: 12px; text-align: center; }
+.journal-empty > span { margin-bottom: 8px; display: flex; gap: 20px; color: var(--a-gua-off, #b9c3bb); }
+.journal-empty .gua { width: 44px; }
+.journal-empty h3 { margin: 0; font: 700 22px var(--sans); }
+.journal-empty p { max-width: 27em; margin: 0; color: var(--muted); font-size: 17px; line-height: 1.8; }
+.journal-due h3, .journal-month h3 { margin: 26px 0 10px; padding: 0 4px; font: 700 20px var(--sans); }
+.journal-due h3 { margin-top: 0; color: var(--red); }
+.journal-sum { margin: 22px 0 0; padding: 20px 24px; border-radius: 22px; background: var(--cream); display: flex; flex-wrap: wrap; gap: 16px 44px; }
+.journal-sum dt { color: var(--muted); font-size: 15px; }
+.journal-sum dd { margin: 2px 0 0; font: 600 30px/1.3 var(--sans); font-variant-numeric: tabular-nums; }
+.journal-sum small { margin-left: 5px; color: var(--muted); font-size: 15px; font-weight: 400; }
+.journal-often { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.journal-often button { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); display: flex; align-items: center; gap: 9px; font: 600 18px var(--sans); cursor: pointer; }
+.journal-often .gua { width: 26px; }
+.journal-row .row-text > small { display: flex; gap: 10px; }
+.journal-row .row-text em { color: var(--muted); font-weight: 400; }
+.journal-row .row-text em.is-due { color: var(--red); font-weight: 600; }
+.journal-row .row-text b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.journal-cards { flex: none; display: flex; gap: 9px; }
+.journal-cards .gua { width: 22px; }
+.journal-tools { margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.journal-tools .primary-button { margin: 0; }
+
+.journal-entry > header { margin-bottom: 20px; }
+.journal-entry h2 { font-size: 27px; overflow-wrap: anywhere; }
+.journal-draw { border-radius: 18px; background: var(--a-fill, #efe8d9); }
+.journal-reading { margin-top: 18px; }
+.journal-reading summary { min-height: 44px; display: flex; align-items: center; color: var(--red); font: 600 17px var(--sans); cursor: pointer; }
+.journal-reading summary::-webkit-details-marker { display: none; }
+.journal-reading summary::after { content: ""; width: 9px; height: 9px; margin: -5px 0 0 12px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; }
+.journal-reading[open] summary::after { margin-top: 5px; rotate: 225deg; }
+.journal-reading p { margin: 4px 0 0; color: var(--a-ink-2, #33403a); font-size: 17px; line-height: 1.9; white-space: pre-wrap; }
+.journal-entry > section { margin-top: 24px; }
+.journal-entry > section > p { margin: -4px 0 10px; color: var(--muted); font-size: 16px; }
+.journal-entry > section.is-due { padding: 18px 20px 20px; border-radius: 20px; background: var(--a-green, #e6eee7); }
+.journal-later { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.journal-later span { margin-right: 4px; color: var(--muted); font-size: 15px; }
+.journal-later button { background: var(--a-fill, #efe8d9); color: var(--red); cursor: pointer; }
+.is-due .journal-later button { background: var(--cream); }
+.journal-entry .ask-care { margin-top: 20px; }
+.journal-state { min-height: 24px; margin: 12px 0 0; color: var(--muted); font-size: 15px; }
+.journal-entry > footer { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.journal-entry > footer p { flex-basis: 100%; margin: 0; font-size: 16px; }
+.journal-entry > footer .link-button { min-height: 44px; padding: 0; color: var(--muted); font-size: 16px; }
+
+.review h2:focus { outline: none; }
+article.review h2 { margin-bottom: 20px; font-size: 24px; line-height: 1.6; }
+.review-next { margin-top: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.review-next .primary-button { margin: 0 0 0 auto; }
+.review-next .link-button { min-height: 44px; padding: 0; color: var(--red); font-size: 16px; }
+.review-result { margin: 0; padding: 0; list-style: none; }
+.review-result li { padding: 15px 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 15px; }
+.review-result li > span:first-child { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--a-red, #f6e9e3); color: var(--red); display: grid; place-items: center; font-weight: 700; }
+.review-result li.is-right > span:first-child { background: var(--a-green, #e6eee7); color: var(--pine); }
+.review-result p { flex: 1; margin: 0; font-size: 17px; line-height: 1.6; }
+.review-result small { display: block; color: var(--muted); font-size: 15px; }
+.review-start { margin-top: 18px; padding: 26px 24px; border-radius: 22px; background: var(--cream); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
+.review-start p { flex: 1 1 18em; margin: 0; font-size: 17px; line-height: 1.7; }
+.review-start .primary-button { margin: 0; }
+
+@media (max-width: 860px) {
+  .section-title .journal-link { margin-top: 14px; }
+  .journal-save { padding: 20px 18px; }
+  .journal-save .primary-button { width: 100%; }
+  .journal-save.is-saved { flex-wrap: wrap; }
+  .journal-entry h2 { font-size: 23px; }
+  .journal-sum { padding: 18px 20px; gap: 14px 32px; }
+  .journal-sum dd { font-size: 26px; }
+  article.review h2 { font-size: 21px; }
+  .review-start .primary-button, .review-next .primary-button { width: 100%; }
+}

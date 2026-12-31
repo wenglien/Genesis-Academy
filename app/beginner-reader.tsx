@@ -15,6 +15,8 @@ type Props = {
   startAt?: number | null;
   done: boolean;
   deeperDone: boolean;
+  /** 第一次作答的結果，給錯題複習用。key 見 review.ts。 */
+  onAnswer: (key: string, right: boolean) => void;
   onFinish: (id: number) => void;
   onDeeper: (id: number) => void;
   onBack: () => void;
@@ -41,7 +43,7 @@ const places = new Map<number, Place>();
 export const lessonStep = (id: number) => places.get(id)?.step ?? 0;
 
 /** 一課六步，對應六條爻：每完成一步，就由下往上畫好一條。深入部分不上鎖，想看隨時可以看。 */
-export function BeginnerReader({ id, startAt = null, done, deeperDone, onFinish, onDeeper, onBack, onLesson, onQuiz, onHexagram, onWrite, children }: Props) {
+export function BeginnerReader({ id, startAt = null, done, deeperDone, onAnswer, onFinish, onDeeper, onBack, onLesson, onQuiz, onHexagram, onWrite, children }: Props) {
   const lesson = beginnerLessons[id - 1];
   const deeper = deeperLessons[id - 1];
   const hexagram = hexagrams[lesson.hexagram - 1];
@@ -105,7 +107,7 @@ export function BeginnerReader({ id, startAt = null, done, deeperDone, onFinish,
       {step === 5 && <div className="beginner-page">
         <p className="section-kicker">小測一題 · 6／6</p>
         <h3 ref={heading} tabIndex={-1}>{lesson.check.q}</h3>
-        <Options options={lesson.check.options.map((text, index) => ({ text, feedback: index === lesson.check.answer ? lesson.check.why : "不是這個，再想一下。" }))} picked={picked} answer={lesson.check.answer} onChoose={(index) => setPicked([...picked, index])} />
+        <Options options={lesson.check.options.map((text, index) => ({ text, feedback: index === lesson.check.answer ? lesson.check.why : "不是這個，再想一下。" }))} picked={picked} answer={lesson.check.answer} onChoose={(index) => { if (!picked.length) onAnswer(`c${id}`, index === lesson.check.answer); setPicked([...picked, index]); }} />
       </div>}
       {step < 6 && <div className="reader-actions"><button onClick={() => goTo(step - 1)} disabled={step === 0}>← 上一步</button><button className="complete-button" onClick={() => goTo(step + 1)} disabled={step === 5 && !solved && !done}>{step === 5 ? "完成這一課 ✓" : step === 4 ? "試一題 →" : "下一步 →"}</button></div>}
 
@@ -148,7 +150,7 @@ export function BeginnerReader({ id, startAt = null, done, deeperDone, onFinish,
         </>}
         {step === DEEPER + 4 && <>
           <h3 ref={heading} tabIndex={-1}>換你想一想</h3>
-          {deeper.tests.map((test, index) => <section className="deeper-test" key={test.q}><h4>{index + 1}. {test.q}</h4><Options options={test.options} picked={deeperPicked[index]} answer={test.answer} onChoose={(choice) => setDeeperPicked(deeperPicked.map((list, at) => at === index ? [...list, choice] : list))} /></section>)}
+          {deeper.tests.map((test, index) => <section className="deeper-test" key={test.q}><h4>{index + 1}. {test.q}</h4><Options options={test.options} picked={deeperPicked[index]} answer={test.answer} onChoose={(choice) => { if (!deeperPicked[index].length) onAnswer(`d${id}-${index + 1}`, choice === test.answer); setDeeperPicked(deeperPicked.map((list, at) => at === index ? [...list, choice] : list)); }} /></section>)}
         </>}
       </div>}
       {inDeeper && <div className="reader-actions"><button onClick={() => goTo(step - 1)} disabled={step === DEEPER}>← 上一步</button><button className="complete-button" onClick={() => goTo(step + 1)} disabled={step === SOURCE - 1 && !deeperSolved && !deeperDone}>{step === SOURCE - 1 ? "完成深入 ✓" : "下一步 →"}</button></div>}

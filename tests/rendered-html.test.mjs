@@ -536,9 +536,9 @@ test("turns a page with the finger and settles it naturally", async () => {
 
 test("merges study progress from several devices without losing any", async () => {
   const { cleanProgress, emptyProgress, hasProgress, mergeProgress, sameProgress } = await load("progress.ts");
-  const phone = { completed: [1, 2], deeper: [1], quizBest: { 0: 4, 1: 6 }, practiceBest: { 3: 1 }, studyDays: [20800, 20801] };
-  const tablet = { completed: [2, 5], deeper: [], quizBest: { 0: 5, 1: 2 }, practiceBest: { 3: 3, 4: 2 }, studyDays: [20801, 20803] };
-  const both = { completed: [1, 2, 5], deeper: [1], quizBest: { 0: 5, 1: 6 }, practiceBest: { 3: 3, 4: 2 }, studyDays: [20800, 20801, 20803] };
+  const phone = { completed: [1, 2], deeper: [1], quizBest: { 0: 4, 1: 6 }, practiceBest: { 3: 1 }, studyDays: [20800, 20801], review: { q1: [0, 20802, 5000], c3: [2, 20810, 9000] } };
+  const tablet = { completed: [2, 5], deeper: [], quizBest: { 0: 5, 1: 2 }, practiceBest: { 3: 3, 4: 2 }, studyDays: [20801, 20803], review: { q1: [1, 20806, 7000], c3: [0, 20803, 8000], "d2-1": [0, 20804, 7000] } };
+  const both = { completed: [1, 2, 5], deeper: [1], quizBest: { 0: 5, 1: 6 }, practiceBest: { 3: 3, 4: 2 }, studyDays: [20800, 20801, 20803], review: { q1: [1, 20806, 7000], c3: [2, 20810, 9000], "d2-1": [0, 20804, 7000] } };
   assert.deepEqual(mergeProgress(phone, tablet), both);
   assert.ok(sameProgress(mergeProgress(tablet, phone), both), "順序不影響結果");
   assert.ok(sameProgress(mergeProgress(both, phone), both), "重複合併不會變");
@@ -546,7 +546,7 @@ test("merges study progress from several devices without losing any", async () =
   assert.equal(hasProgress(emptyProgress), false);
   assert.equal(hasProgress(phone), true);
   // 看不懂或超出範圍的內容一律丟掉。
-  for (const bad of [null, 5, "x", [], { completed: "1" }, { completed: [0, 19, 1.5, "2", null], deeper: {}, quizBest: { 9: 6, 0: 7, a: 1 }, practiceBest: { 0: 1, 13: 1, 1: -1 }, studyDays: [-1, 5, 1e9] }]) assert.deepEqual(cleanProgress(bad), emptyProgress, JSON.stringify(bad));
+  for (const bad of [null, 5, "x", [], { completed: "1" }, { completed: [0, 19, 1.5, "2", null], deeper: {}, quizBest: { 9: 6, 0: 7, a: 1 }, practiceBest: { 0: 1, 13: 1, 1: -1 }, studyDays: [-1, 5, 1e9], review: { x1: [0, 1, 1], q1: [5, 1, 1], q2: [0, 1], q3: "a", "d1-1": [0, -1, 1], __proto__: [0, 1, 1] } }]) assert.deepEqual(cleanProgress(bad), emptyProgress, JSON.stringify(bad));
 });
 
 test("offers sign-in outside the book and keeps account data apart", async () => {
@@ -929,4 +929,69 @@ test("answers in traditional characters without touching the classical text", as
   assert.ok(size < 480_000, `內文字型 ${size}`);
   assert.match(await read("groq.ts"), /enqueue\(encoder\.encode\(toTraditional\(text\)\)\)/);
   assert.match(await read("api/interpret/route.ts"), /toTraditional\(/);
+});
+
+test("spaces wrong answers out until they stick", async () => {
+  const { GAPS, dueKeys, nextMark, quizMarks, reviewQuestions, reviewSummary, shuffledOptions } = await load("review.ts");
+  const { cleanProgress, emptyProgress } = await load("progress.ts");
+  const { quizBank } = await load("content.ts");
+  assert.equal(reviewQuestions.size, 36 + 18 + 36);
+  assert.equal(reviewQuestions.get("q1").q, quizBank[0].q);
+  for (const { key, options, answer } of reviewQuestions.values()) {
+    assert.equal(options.length, 3, key);
+    assert.ok(options[answer].feedback, key);
+    // 每一個編號都要存得進帳號。
+    assert.deepEqual(Object.keys(cleanProgress({ ...emptyProgress, review: { [key]: [0, 20800, 1] } }).review), [key]);
+  }
+  // 第一次就答對的不進複習；答錯的隔天再考。
+  assert.equal(nextMark(undefined, true, 100, 1), null);
+  let mark = nextMark(undefined, false, 100, 1);
+  assert.deepEqual(mark, [0, 101, 1]);
+  // 還沒到日子就再答一次，不能當成記住了。
+  assert.equal(nextMark(mark, true, 100, 2), null);
+  const days = [];
+  for (let today = 101; mark[0] < 4; today = mark[1]) { mark = nextMark(mark, true, today, today); if (mark[0] < 4) days.push(mark[1] - today); }
+  assert.deepEqual(days, GAPS.slice(1));
+  assert.deepEqual(reviewSummary({ q1: mark }, 200), { due: 0, learning: 0, learned: 1, next: null });
+  assert.deepEqual(nextMark([3, 100, 1], false, 105, 9), [0, 106, 9], "忘了就從頭來");
+  const review = { q1: [1, 100, 1], q2: [0, 98, 1], q3: [0, 103, 1], c1: [4, 0, 1], q99: [0, 1, 1] };
+  assert.deepEqual(dueKeys(review, 100), ["q2", "q1"]);
+  assert.deepEqual(reviewSummary(review, 100), { due: 2, learning: 3, learned: 1, next: 103 });
+  assert.deepEqual(Object.keys(quizMarks({}, [{ key: "q1", right: true }, { key: "q2", right: false }], 100, 5)), ["q2"]);
+  // 選項換位置之後，答案還是同一個。
+  const places = new Set();
+  for (let day = 0; day < 40; day++) { const question = reviewQuestions.get("q7"), { options, answer } = shuffledOptions(question, day); assert.equal(options[answer].text, question.options[question.answer].text); places.add(answer); assert.deepEqual(shuffledOptions(question, day).answer, answer); }
+  assert.equal(places.size, 3);
+});
+
+test("keeps journal entries private, bounded and mergeable", async () => {
+  const { cleanRow, frequentCards, isDue, isEntry, journalText } = await load("journal.ts");
+  const entry = { id: 1_767_000_000_000, updated: 1_767_000_000_001, question: "要不要換工作？", cards: [3, 5, 64], reading: "", plan: "先談一次", remind: 20_466, outcome: "" };
+  assert.deepEqual(cleanRow(JSON.parse(JSON.stringify(entry))), entry);
+  assert.deepEqual(cleanRow({ ...entry, extra: "x", remind: "1" }), { ...entry, remind: null });
+  assert.equal(cleanRow({ ...entry, question: "問".repeat(900) }).question.length, 500);
+  // 刪除之後，內容一個字都不能留。
+  assert.deepEqual(cleanRow({ ...entry, deleted: true }), { id: entry.id, updated: entry.updated, deleted: true });
+  for (const bad of [null, 1, [], {}, { ...entry, id: 0 }, { ...entry, cards: [1, 2] }, { ...entry, cards: [0, 1, 65] }, { ...entry, question: "" }, { ...entry, updated: "1" }]) assert.equal(cleanRow(bad), null, JSON.stringify(bad));
+  assert.equal(isEntry(entry), true);
+  assert.equal(isDue(entry, 20_465), false);
+  assert.equal(isDue(entry, 20_466), true);
+  assert.equal(isDue({ ...entry, outcome: "談過了" }, 20_470), false);
+  assert.equal(isDue({ ...entry, remind: null }, 20_470), false);
+  assert.deepEqual(frequentCards([entry, { ...entry, cards: [5, 64, 1] }, { ...entry, cards: [5, 2, 4] }]), [{ number: 5, count: 3 }, { number: 64, count: 2 }]);
+  assert.match(journalText([entry]), /問：要不要換工作？\n過去：屯卦\u3000現在：需卦\u3000下一步：未濟卦\n我打算：先談一次/);
+
+  const route = await read("api/journal/route.ts");
+  assert.match(route, /status: 401/);
+  assert.match(route, /body\?\.user !== userId/);
+  assert.doesNotMatch(route, /console\.(?:log|info)|question/, "問題內容不能出現在伺服器紀錄裡");
+  const schema = await readFile(new URL("../db/schema.sql", import.meta.url), "utf8");
+  for (const table of ["journal_state", "journal_entries"]) assert.match(schema, new RegExp(`create table if not exists ${table}[\\s\\S]*?on delete cascade`));
+  const privacy = await read("privacy/page.tsx");
+  assert.match(privacy, /占問日記/);
+  assert.match(privacy, /存進日記/);
+  // 首頁別人可能看得到，不能直接顯示問了什麼。
+  assert.doesNotMatch(await read("home-view.tsx"), /entry\.question|lookBack\.question/);
+  // 抽牌和問小點一樣，遇到想傷害自己的人要先請他找真的人。
+  assert.match(await read("page.tsx"), /needsCare\(question\) && <Care \/>/);
 });

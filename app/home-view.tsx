@@ -64,6 +64,11 @@ type BodyProps = {
   /** 今天是第幾天；還不知道使用者的日期之前是 null，先留空位，不要閃過別天的內容。 */
   today: number | null;
   signIn: "none" | "new" | "expired";
+  /** 今天有幾題要複習、哪一則日記到了約好的日子。都沒有就不顯示。 */
+  review: number;
+  lookBack: { id: number; day: string } | null;
+  onReview: () => void;
+  onJournal: (id: number) => void;
   onHexagram: (number: number) => void;
   onScenario: (id: number) => void;
   onCasting: () => void;
@@ -72,7 +77,7 @@ type BodyProps = {
   onSignIn: () => void;
 };
 
-export function HomeBody({ today, signIn, onHexagram, onScenario, onCasting, onHexagrams, onBook, onSignIn }: BodyProps) {
+export function HomeBody({ today, signIn, review, lookBack, onReview, onJournal, onHexagram, onScenario, onCasting, onHexagrams, onBook, onSignIn }: BodyProps) {
   const day = today ?? 0;
   const date = new Date(day * 86_400_000);
   const scenario = invitations[dailyPick(day, invitations.length)];
@@ -80,6 +85,9 @@ export function HomeBody({ today, signIn, onHexagram, onScenario, onCasting, onH
   const detail = hexagramDetails[hexagram.number - 1];
   const first = (rowOf(hexagram.number) + 7) % 8;
   return <div className={`home-body ${today === null ? "is-waiting" : ""}`}>
+    {/* 別人可能看得到螢幕，所以首頁不直接寫出問了什麼。 */}
+    {lookBack && <button className="tile tile-sign-in" onClick={() => onJournal(lookBack.id)}><Icon name="journal" /><span><b>後來怎麼了？</b><small>{lookBack.day}問的那件事，約好的日子到了。</small></span><Icon name="forward" /></button>}
+    {review > 0 && <button className="tile tile-sign-in" onClick={onReview}><Icon name="repeat" /><span><b>今天有 {review} 題要複習</b><small>之前答錯的題目，一次三題，大約一分鐘。</small></span><Icon name="forward" /></button>}
     <section className="calendar" aria-labelledby="calendar-title">
       <header><b>{date.getUTCMonth() + 1} 月 {date.getUTCDate()} 日</b><span>星期{"日一二三四五六"[date.getUTCDay()]}</span></header>
       <div className="calendar-leaf">
@@ -111,7 +119,7 @@ export function HomeBody({ today, signIn, onHexagram, onScenario, onCasting, onH
       <OpenBook />
     </button>
 
-    {signIn !== "none" && <button className="tile tile-sign-in" onClick={onSignIn}><Icon name="user" /><span><b>{signIn === "expired" ? "登入已經過期，請重新登入" : "登入，換裝置也能接著學"}</b><small>進度和手寫筆記會跟著帳號走。</small></span><Icon name="forward" /></button>}
+    {signIn !== "none" && <button className="tile tile-sign-in" onClick={onSignIn}><Icon name="user" /><span><b>{signIn === "expired" ? "登入已經過期，請重新登入" : "登入，換裝置也能接著學"}</b><small>進度、占問日記和手寫筆記會跟著帳號走。</small></span><Icon name="forward" /></button>}
   </div>;
 }
 
