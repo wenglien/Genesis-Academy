@@ -9,7 +9,9 @@ import { hexagramDetails } from "./hexagram-details";
 import { drawCards, freshDeck, shuffleDeck } from "./card-deck.mjs";
 import { beginnerLessons } from "./beginner-lessons";
 import { BeginnerReader, lessonStep, stepOf } from "./beginner-reader";
-import { bookPages, hexagramPage, lessonPage } from "./book-outline";
+import { bookPages, hexagramPage, lessonPage, topicPage } from "./book-outline";
+import { Knowledge } from "./knowledge";
+import { topics } from "./yi-topics";
 import { rememberedPage } from "./book-place";
 import { AccountCard, SignInNotice } from "./account-card";
 import type { Passage } from "./book-search";
@@ -29,10 +31,10 @@ import { Search, type SearchHandle } from "./search";
 import { dayNumber, streak } from "./study-log.mjs";
 
 const stages = [...new Set(lessons.map((lesson) => lesson.stage))];
-type View = "home" | "book" | "courses" | "lesson" | "paths" | "bagua" | "hexagrams" | "casting" | "practice" | "cases" | "glossary" | "quiz" | "about" | "progress";
-const viewLabels: Record<View, string> = { home: "學習首頁", book: "手寫書本", courses: "完整課程", lesson: "課程研讀", paths: "學習路徑", bagua: "八卦練習", hexagrams: "六十四卦", casting: "三張牌占習", practice: "實占情境", cases: "古筮案例", glossary: "術語庫", quiz: "綜合測驗", about: "教材來源", progress: "學習紀錄" };
+type View = "home" | "book" | "courses" | "lesson" | "paths" | "bagua" | "hexagrams" | "casting" | "practice" | "cases" | "glossary" | "quiz" | "about" | "progress" | "knowledge";
+const viewLabels: Record<View, string> = { home: "學習首頁", book: "手寫書本", courses: "完整課程", lesson: "課程研讀", paths: "學習路徑", bagua: "八卦練習", hexagrams: "六十四卦", casting: "三張牌占習", practice: "實占情境", cases: "古筮案例", glossary: "術語庫", quiz: "綜合測驗", about: "教材來源", progress: "學習紀錄", knowledge: "易學知識" };
 // 內容相近的分頁放在一起，首頁就不必全部列出。
-const relatedViews: View[][] = [["courses", "paths", "quiz"], ["hexagrams", "bagua", "glossary"], ["practice", "cases"]];
+const relatedViews: View[][] = [["courses", "knowledge", "paths", "quiz"], ["hexagrams", "bagua", "glossary"], ["practice", "cases"]];
 /** 分頁列。每一項點進去是 views 的第一個，其餘是同一組、也要亮起這一項的頁面。 */
 // 書本和「問小點」用到才下載，手機打開首頁才快。
 const BookReader = dynamic(() => import("./book-reader").then((module) => module.BookReader), { ssr: false });
@@ -40,7 +42,7 @@ const AskPanel = dynamic(() => import("./ask-panel").then((module) => module.Ask
 
 const tabs: { icon: IconName; label: string; views: [View, ...View[]] }[] = [
   { icon: "home", label: "首頁", views: ["home"] },
-  { icon: "book", label: "課程", views: ["courses", "lesson", "paths", "quiz"] },
+  { icon: "book", label: "課程", views: ["courses", "lesson", "knowledge", "paths", "quiz"] },
   { icon: "pen", label: "書本", views: ["book"] },
   { icon: "hexagram", label: "卦庫", views: ["hexagrams", "bagua", "glossary"] },
   { icon: "cards", label: "抽牌", views: ["casting"] },
@@ -63,10 +65,10 @@ const meanings = new Map<string, string>(glossary);
 const lessonSymbols = ["易", "陰", "爻", "變", "☰", "象", "方", "生", "䷀", "辭", "位", "↕", "序", "群", "筮", "變", "戒", "行"];
 
 // 網址格式：#/view 或 #/view/編號，讓返回鍵、重新整理與分享連結都能回到原處。
-const routeLimits: Partial<Record<View, number>> = { lesson: lessons.length, hexagrams: 64, practice: scenarios.length, book: bookPages.length - 1 };
+const routeLimits: Partial<Record<View, number>> = { lesson: lessons.length, hexagrams: 64, practice: scenarios.length, book: bookPages.length - 1, knowledge: topics.length };
 
 /** 從分頁點進去的內容是第一層，換頁時用推入與滑出；分頁之間直接切換。 */
-const depthOf = (view: View, id: number | null) => view === "lesson" || view === "about" || view === "progress" || (view === "practice" && id) ? 1 : 0;
+const depthOf = (view: View, id: number | null) => view === "lesson" || view === "about" || view === "progress" || ((view === "practice" || view === "knowledge") && id) ? 1 : 0;
 const directionTo = (depth: number, from: number) => depth > from ? "push" : depth < from ? "pop" : null;
 
 function parseRoute(hash: string): { view: View; id: number | null } | null {
@@ -96,6 +98,7 @@ export default function Home() {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
   const [scenarioId, setScenarioId] = useState<number | null>(null);
+  const [topicId, setTopicId] = useState<number | null>(null);
   const [today, setToday] = useState<number | null>(null);
   const [bookPage, setBookPage] = useState(0);
   const bookOpenedHere = useRef(false);
@@ -127,6 +130,7 @@ export default function Home() {
     if (next === "hexagrams" && id) setHexagramNumber(id);
     setMobileHexOpen(next === "hexagrams" && id !== null && window.matchMedia("(max-width: 860px)").matches);
     setScenarioId(next === "practice" ? id : null);
+    setTopicId(next === "knowledge" ? id : null);
     if (next === "book") setBookPage(id ?? rememberedPage()); else bookOpenedHere.current = false;
   }
 
@@ -197,7 +201,7 @@ export default function Home() {
   const drawnHexagrams = drawnNumbers.map((number) => hexagrams[number - 1]);
   const allCardsRevealed = drawnNumbers.length === 3 && revealedNumbers.length === 3;
   const streakDays = today === null ? 0 : streak(studyDays, today);
-  const related = (view === "practice" && scenarioId) ? [] : relatedViews.find((group) => group.includes(view)) ?? [];
+  const related = (view === "practice" && scenarioId) || (view === "knowledge" && topicId) ? [] : relatedViews.find((group) => group.includes(view)) ?? [];
   const castingStep = allCardsRevealed ? 3 : deckReady || drawnNumbers.length ? 2 : 1;
 
   function go(id: string) {
@@ -229,6 +233,8 @@ export default function Home() {
     setReaderAt((last) => ({ id, step, turn: (last?.turn ?? 0) + 1 }));
     navigate("lesson", id, { top: true });
   }
+
+  const openTopic = (id: number) => navigate("knowledge", id, { top: true });
 
   function openBook(page: number | null = null) {
     navigate("book", page);
@@ -329,7 +335,8 @@ export default function Home() {
     const [kind, id, part] = page.split("-");
     if (kind === "lesson") openLessonAt(Number(id), stepOf(part));
     else if (kind === "hexagram") openHexagram(Number(id));
-    else navigate("glossary", null, { top: true });
+    else if (kind === "topic") openTopic(Number(id));
+    else navigate(kind === "topics" ? "knowledge" : "glossary", null, { top: true });
   }
 
   function returnToOrigin() {
@@ -383,7 +390,7 @@ export default function Home() {
           {tabs.map(({ icon, label, views }) => { const active = views.includes(view); const name = views[0]; return <button className={`${active ? "active" : ""} ${name === "home" ? "is-logo" : name === "book" ? "tablet-only" : ""}`} onClick={() => name === "book" ? openBook() : show(name)} aria-current={active ? "page" : undefined} aria-label={label} key={label}>{name === "home" ? <><Emblem kind="mark" size={34} /><Wordmark /></> : <><Icon name={icon} />{label}</>}</button>; })}
           <button className="is-search" onClick={() => search.current?.open()} aria-label="搜尋"><Icon name="search" /></button>
         </nav>
-        <Search ref={search} onLesson={openLesson} onHexagram={openHexagram} onScenario={openScenario} onGlossary={() => show("glossary")} />
+        <Search ref={search} onLesson={openLesson} onHexagram={openHexagram} onScenario={openScenario} onGlossary={() => show("glossary")} onTopic={(id) => { setOrigin(null); openTopic(id); }} />
         <button className={`glass-round ${needsSignIn ? "is-sign-in" : ""}`} onClick={() => show("progress")} aria-label={needsSignIn ? "登入與學習紀錄" : "學習紀錄"} aria-current={view === "progress" ? "page" : undefined}>{needsSignIn || !account.user ? <Icon name="user" /> : [...account.user.name][0]}{needsSignIn && <b>登入</b>}</button>
         {/* 課程頁的「問小點」會放進這裡，見 ask-panel.tsx。 */}
         <span id="ask-slot" />
@@ -396,6 +403,7 @@ export default function Home() {
 
           {view === "home" && <HomeBody today={today} signIn={!needsSignIn ? "none" : account.expired ? "expired" : "new"} onHexagram={openHexagram} onScenario={openScenario} onCasting={() => show("casting")} onHexagrams={() => show("hexagrams")} onBook={() => openBook()} onSignIn={() => show("progress")} />}
 
+          {view === "knowledge" && <Knowledge id={topicId} onOpen={openTopic} onList={() => navigate("knowledge", null, { top: true })} onWrite={(id) => openBook(topicPage(id))} />}
           {view === "paths" && <section className="integration-section" aria-labelledby="integration-title">
             <div className="section-title"><div><p className="section-kicker">融會地圖</p><h2 id="integration-title">四條知識主線</h2></div><p>課程不是十八座孤島。沿著主線複習，能看到概念如何層層推導。</p></div>
             <div className="path-groups">{integrationPaths.map((path) => <section key={path.title}>
@@ -509,12 +517,12 @@ export default function Home() {
           {view === "progress" && <section className="section-block study-record"><AccountCard account={account} /><StudyRecord synced={Boolean(account.user) && !account.expired} deeperRead={deeperRead} completed={completed} quizBest={quizBest} practiceBest={practiceBest} studyDays={studyDays} today={today ?? 0} streakDays={streakDays} onLesson={openLesson} onQuiz={(group) => { selectQuizGroup(group); show("quiz"); }} onScenario={openScenario} /></section>}
 
           {view === "about" && <section className="logo-story"><Emblem kind="logo" size={220} /><div><h2>標誌的意思</h2><p>「有點易思」的「點」，就是太極裡那一點朱紅。</p><p>《易傳》說：易有太極，是生兩儀，兩儀生四象，四象生八卦。動畫就照這個順序：先有一點，轉成陰陽，再一圈一圈長出八卦。</p><p>三圈軌道由內到外是初爻、二爻、三爻。連著的是陽，斷開的是陰；八個方位依先天八卦排列，乾在上，坤在下。</p></div></section>}
-          {view === "about" && <section className="sources"><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>深度教材以通行本《周易》經傳為核心，每課直接連到原典；白話、推導與案例均明確作為教學詮釋，不冒充唯一古義。六十四卦牌屬本 App 的現代學習介面，不宣稱為本經筮法；抽牌結果只作反思提示。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>}
+          {view === "about" && <section className="sources"><p className="section-kicker">教材依據</p><h2>來源與使用說明</h2><p>六十四卦的彖傳與小象傳，和四份公版文本逐字互校；遇到歷代版本不同的地方，採用通行的讀法。易學知識裡的歷史與考古，說法不一時會寫明是哪一種說法。</p><p>深度教材以通行本《周易》經傳為核心，每課直接連到原典；白話、推導與案例均明確作為教學詮釋，不冒充唯一古義。六十四卦牌屬本 App 的現代學習介面，不宣稱為本經筮法；抽牌結果只作反思提示。</p><div><a href="https://ctext.org/book-of-changes/zh" target="_blank" rel="noreferrer">中國哲學書電子化計劃《周易》↗</a><a href="https://zh.wikisource.org/zh-hant/%E6%98%93" target="_blank" rel="noreferrer">維基文庫《周易》↗</a></div></section>}
 
           <footer className="site-footer"><span>有點易思</span><p>以經典為本，以生活為用。</p><button className="link-button" onClick={() => show("about")}>教材來源與使用說明</button><a href="/privacy">隱私權政策</a><a href="/terms">服務條款</a><small>文化與哲理學習內容；醫療、法律、財務及安全事項請諮詢合格專業人士。</small></footer>
         </div>
 
-      {origin && ["lesson", "hexagrams", "glossary"].includes(view) && <div className="lesson-return"><button onClick={returnToOrigin}><Icon name="back" />回到第 {origin.id} 課</button><button onClick={() => setOrigin(null)} aria-label="不用回去了">✕</button></div>}
+      {origin && ["lesson", "hexagrams", "glossary", "knowledge"].includes(view) && <div className="lesson-return"><button onClick={returnToOrigin}><Icon name="back" />回到第 {origin.id} 課</button><button onClick={() => setOrigin(null)} aria-label="不用回去了">✕</button></div>}
       </section>
     </main>
   );

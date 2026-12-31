@@ -9,6 +9,7 @@ import "./book.css";
 import "./apple.css";
 import "./home.css";
 import "./ask.css";
+import "./knowledge.css";
 import "./glass.css";
 import { appleScript } from "./apple-script";
 

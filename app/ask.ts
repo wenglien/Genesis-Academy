@@ -2,6 +2,7 @@ import { bookPages, pageOf } from "./book-outline";
 import { beginnerLessons } from "./beginner-lessons";
 import { hexagrams } from "./content";
 import { relationsOf } from "./hexagram-relations";
+import { topics } from "./yi-topics";
 
 /** 問小點：畫面和伺服器共用的規則。 */
 export const QUESTION_LIMIT = 300;
@@ -22,9 +23,12 @@ export function suggestionsFor(id: string): string[] {
   }
   if (page.kind === "hexagram") {
     const { name } = hexagrams[page.hexagram - 1];
+    if (page.part === "tuan") return [`「${name}」的彖傳在說什麼？`, "什麼是「剛中而應」？", "彖傳和卦辭有什麼不同？"];
+    if (page.part === "image") return [`「${name}」哪一條爻最需要小心？`, "「位不當」是什麼意思？", "小象傳是誰寫的？"];
     const other = relationsOf(page.hexagram)[0];
     return [`「${name}」是在說什麼情況？`, `「${name}」六條線是怎麼走的？`, ...other ? [`「${name}」和「${hexagrams[other.number - 1].name}」有什麼關係？`] : []];
   }
+  if (page.kind === "topic") return [`用一句話說明「${topics[page.topic - 1].title.replace(/？$/, "")}」`, "這個說法有證據嗎？", "這對讀卦有什麼幫助？"];
   return ["陰陽有好壞之分嗎？", "一個卦要從哪裡開始讀？", "抽到不好的卦怎麼辦？"];
 }
 

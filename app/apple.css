@@ -148,7 +148,7 @@
 
 /* iPhone 與直放的 iPad */
 @media (max-width: 860px) {
-  [data-apple] .related-tabs button { min-width: 0; }
+  [data-apple] :is(.related-tabs, .book-directory nav) button { min-width: 0; padding: 0 4px; }
   [data-apple] .hexagram-grid button.selected { background: transparent; color: inherit; }
   [data-apple] .hexagram-grid button.selected :is(small, .gua) { color: revert-layer; }
 

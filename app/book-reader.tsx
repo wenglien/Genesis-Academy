@@ -2,7 +2,8 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { bookPages, lessonPage, hexagramPage, pageOf, spreadOf, turnFrom } from "./book-outline";
+import { bookPages, lessonPage, hexagramPage, pageOf, spreadOf, topicPage, turnFrom } from "./book-outline";
+import { topics } from "./yi-topics";
 import { PageContent, isCover } from "./book-pages";
 import { rememberPage } from "./book-place";
 import { beginnerLessons } from "./beginner-lessons";
@@ -531,8 +532,8 @@ const accountText: Record<SyncStatus, string> = {
   "signed-out": "登入已經過期。筆記先存在這台裝置，重新登入後就會同步。",
 };
 type DirectoryProps = { account: Account; sync: SyncStatus; onSync: () => Promise<unknown>; start: number; page: number; ink: Ink | null; onOpen: (index: number) => void; onClose: () => void; onRestore: (incoming: Ink) => number };
-const directoryTabs = ["十八課", "六十四卦", "我的筆記", "帳號與備份"];
-const ACCOUNT_TAB = 3;
+const directoryTabs = ["十八課", "六十四卦", "易學知識", "我的筆記", "帳號與備份"];
+const ACCOUNT_TAB = 4;
 
 function Directory({ account, sync, onSync, start, page, ink, onOpen, onClose, onRestore }: DirectoryProps) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -582,7 +583,8 @@ function Directory({ account, sync, onSync, start, page, ink, onOpen, onClose, o
     <nav aria-label="目錄分類" style={{ "--at": tab, "--of": directoryTabs.length } as CSSProperties}>{directoryTabs.map((name, index) => <button aria-pressed={tab === index} onClick={() => setTab(index)} key={name}>{name}</button>)}</nav>
     {tab === 0 && <ol className="directory-lessons">{beginnerLessons.map(({ title }, index) => <li key={title}><button aria-current={current.kind === "lesson" && current.lesson === index + 1 ? "true" : undefined} onClick={() => onOpen(lessonPage(index + 1))}><i>{index + 1}</i>{title}</button></li>)}</ol>}
     {tab === 1 && <ol className="directory-hexagrams">{hexagrams.map(({ number, name }) => <li key={number}><button aria-current={current.kind === "hexagram" && current.hexagram === number ? "true" : undefined} onClick={() => onOpen(hexagramPage(number))}><i>{number}</i>{name}</button></li>)}</ol>}
-    {tab === 2 && (written.length ? <ol className="directory-notes">{written.map(({ id, title, index }) => <li key={id}><button onClick={() => onOpen(index)}><span className="directory-thumb"><InkCanvas strokes={ink![id]} scale={0.2} /></span><b>{title}</b><small>第 {index} 頁</small></button></li>)}</ol> : <p>還沒有筆記。在任何一頁寫下第一筆，就會出現在這裡。</p>)}
+    {tab === 2 && <ol className="directory-lessons">{topics.map(({ title }, index) => <li key={title}><button aria-current={current.kind === "topic" && current.topic === index + 1 ? "true" : undefined} onClick={() => onOpen(topicPage(index + 1))}><i>{index + 1}</i>{title}</button></li>)}</ol>}
+    {tab === 3 && (written.length ? <ol className="directory-notes">{written.map(({ id, title, index }) => <li key={id}><button onClick={() => onOpen(index)}><span className="directory-thumb"><InkCanvas strokes={ink![id]} scale={0.2} /></span><b>{title}</b><small>第 {index} 頁</small></button></li>)}</ol> : <p>還沒有筆記。在任何一頁寫下第一筆，就會出現在這裡。</p>)}
     {tab === ACCOUNT_TAB && <div className="directory-backup">
       {account.enabled && !account.user && <><h3>帳號</h3><p>登入後，筆記和課程進度會跟著帳號走，換一台平板也看得到。{written.length > 0 && `這台裝置上已經寫的 ${written.length} 頁，會一起放進你的帳號。`}</p><button className="primary-button" onClick={() => void act(account.signIn)} disabled={busy}>使用 Google 登入</button></>}
       {account.user && <><h3>帳號</h3><p>{account.user.name}（{account.user.email}）<br />{accountText[sync]}</p><div className="directory-actions">{sync === "signed-out" ? <button className="primary-button" onClick={() => void act(account.signIn)} disabled={busy}>重新登入</button> : <button className="primary-button" onClick={() => void onSync()} disabled={sync === "syncing"}>立即同步</button>}<button className="write-button is-plain" onClick={() => void act(account.signOut)} disabled={busy}>登出</button></div></>}

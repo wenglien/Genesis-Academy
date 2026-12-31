@@ -1,0 +1,81 @@
+/* 易學知識的清單與文章，以及網站和書本共用的表格 */
+.topic-number { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--a-red, #f6e9e3); color: var(--red); display: grid; place-items: center; font: 600 16px var(--serif); font-style: normal; font-variant-numeric: tabular-nums; }
+.topic-groups h3 small { text-align: right; }
+.topic { max-width: 760px; margin: 0 auto; padding: 34px 44px 30px; border-radius: 28px; background: var(--cream); }
+.topic h2 { margin: 0; font: 500 32px/1.35 var(--serif); }
+.topic > header { margin-bottom: 26px; }
+.topic > header .link-button { min-height: 44px; margin: -10px 0 10px; padding: 0; display: inline-flex; align-items: center; gap: 5px; color: var(--red); font-size: 16px; }
+.topic > header .link-button .icon { width: 18px; height: 18px; }
+.topic-answer { margin: 14px 0 0; font-size: 20px; line-height: 1.8; }
+.topic .write-button { margin-top: 18px; }
+.topic h3 { margin: 28px 0 6px; font: 600 20px/1.5 var(--sans); }
+.topic section > p { margin: 0; color: var(--a-ink-2, #33403a); font-size: 17px; line-height: 1.9; }
+.topic blockquote { margin: 6px 0; font: 500 21px/1.7 var(--serif); }
+.topic .hex-quote { margin: 0; padding: 18px 22px; border-radius: 18px; background: var(--a-fill, #efe8d9); }
+.topic-remember { margin-top: 30px; padding: 18px 22px; border-radius: 18px; background: var(--a-green, #e6eee7); }
+.topic-remember b { color: var(--pine); font-size: 15px; }
+.topic-remember p { margin: 4px 0 0; font-size: 18px; line-height: 1.75; }
+.topic-turn { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 14px; }
+.topic-turn button { min-height: 52px; padding: 0; border: 0; background: transparent; color: var(--red); display: flex; align-items: center; gap: 8px; font-size: 16px; text-align: left; cursor: pointer; }
+.topic-turn button:last-child { text-align: right; }
+.topic-turn small { display: block; color: var(--muted); font-size: 14px; }
+.topic-turn .icon { flex: none; width: 18px; height: 18px; }
+
+/* 每一列自己排成格子，翻頁拍照時才畫得到框線 */
+.topic-chart { margin: 30px 0 0; }
+.topic-chart figcaption { margin-bottom: 8px; font-weight: 600; }
+.topic-chart table, .topic-chart :is(thead, tbody) { display: block; }
+.topic-chart tr { padding: 11px 4px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 0 14px; align-items: center; }
+.topic-chart[style*="3"] tr { grid-template-columns: minmax(0, .85fr) minmax(0, .95fr) minmax(0, 1.5fr); }
+.topic-chart[style*="2"] tr { grid-template-columns: minmax(0, .8fr) minmax(0, 1.6fr); }
+.topic-chart :is(th, td) { padding: 0; text-align: left; font-size: 16px; line-height: 1.6; }
+.topic-chart thead th { color: var(--muted); font-size: 14px; font-weight: 400; }
+.topic-chart tbody th { font-weight: 600; display: flex; align-items: center; gap: 12px; }
+.topic-chart .gua { flex: none; width: 24px; }
+.topic-chart > p { margin: 10px 0 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.topic-chart.is-square table { width: 210px; margin: 0 auto; border: 1px solid var(--line); border-radius: 14px; }
+.topic-chart.is-square tr { padding: 0; grid-template-columns: repeat(3, 1fr); gap: 0; }
+.topic-chart.is-square tr:last-child { border-bottom: 0; }
+.topic-chart.is-square td { height: 62px; display: grid; place-items: center; font: 500 26px var(--serif); }
+.topic-chart.is-square td + td { border-left: 1px solid var(--line); }
+.topic-chart.is-square > p { text-align: center; }
+
+/* 小象傳：跟在每一條爻的白話後面，說明為什麼 */
+.hex-lines .hex-why { margin-top: 10px; padding-left: 14px; border-left: 2px solid var(--a-red-line, #dfb9ae); color: var(--muted); font-size: 15px; }
+.hex-why em { display: block; color: var(--ink); font: 500 16px/1.7 var(--serif); }
+
+@media (max-width: 860px) {
+  .topic { padding: 22px 20px 20px; border-radius: 24px; }
+  .topic h2 { font-size: 27px; }
+  .topic-answer { font-size: 18px; }
+  .topic blockquote { font-size: 19px; }
+  .topic-chart tr { gap: 0 10px; padding-inline: 0; }
+  .topic-chart :is(th, td) { font-size: 15px; }
+  .topic-chart[style*="6"] :is(th, td) { font-size: 14px; }
+}
+@media (max-width: 599px) { .topic .tablet-only { display: none; } }
+
+/* 書頁裡 */
+.book-tuan, .book-topic { min-height: 100%; display: flex; flex-direction: column; }
+.book-tuan blockquote { font-size: 22px; line-height: 1.6; }
+.book-tuan > p:not([class]) { margin-bottom: 6px; line-height: 1.7; }
+.book-tuan dl { font-size: 18px; }
+.book-page .book-topic .book-answer { margin: 2px 0 14px; font-size: 22px; line-height: 1.65; }
+.book-topic blockquote { font-size: 21px; }
+.book-topic h4 { font-size: 21px; }
+.book-topic .book-point + .book-point { margin-top: 16px; }
+.book-page .book-topic .figure-row { margin: 10px 0 4px; padding: 12px; }
+.book-page .book-topic .figure-row .gua { width: 46px; }
+.book-topic .book-point + .topic-chart { margin-top: 20px; }
+.book-page .topic-chart { margin: 0 0 18px; }
+.book-page .topic-chart tr { padding: 4px 2px; border-color: #dcd2be; }
+.book-page .topic-chart :is(th, td) { font-size: 18px; line-height: 1.5; }
+.book-page .topic-chart thead th { font-size: 16px; }
+.book-page .topic-chart .gua { width: 26px; }
+.book-page .topic-chart > p { font-size: 16px; }
+.book-page .topic-chart.is-square table, .book-page .topic-chart.is-square td + td { border-color: #cfc4ad; }
+.book-remember { padding: 14px 20px; background: #e7ede4; }
+.book-remember b { color: var(--pine); font-size: 17px; }
+.book-remember p { font-size: 21px; line-height: 1.6; }
+.book-topics + .book-topics { margin-top: 20px; }
+.book-topics h4 small { margin-left: 14px; color: var(--muted); font-size: 16px; font-weight: 400; }
