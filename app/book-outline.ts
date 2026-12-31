@@ -1,11 +1,13 @@
 import { beginnerLessons } from "./beginner-lessons";
 import { glossary, hexagrams } from "./content";
+import { topics } from "./yi-topics";
 
 export type LessonPage = "open" | "points" | "example" | "check" | "why" | "text" | "walk" | "result" | "myths" | "tests" | "note" | "note-2";
 export type BookPage =
-  | { id: string; title: string; kind: "cover" | "preface" | "lessons" | "hexagrams" | "wish" | "back" }
+  | { id: string; title: string; kind: "cover" | "preface" | "lessons" | "hexagrams" | "wish" | "topics" | "topics-note" | "back" }
   | { id: string; title: string; kind: "lesson"; lesson: number; part: LessonPage }
-  | { id: string; title: string; kind: "hexagram"; hexagram: number; part: "read" | "lines" }
+  | { id: string; title: string; kind: "hexagram"; hexagram: number; part: "read" | "lines" | "tuan" | "image" }
+  | { id: string; title: string; kind: "topic"; topic: number; part: "read" | "more" }
   | { id: string; title: string; kind: "glossary"; from: number };
 
 const lessonPages: LessonPage[] = ["open", "points", "example", "check", "why", "text", "walk", "result", "myths", "tests", "note", "note-2"];
@@ -20,7 +22,10 @@ export const bookPages: BookPage[] = [
   { id: "hexagrams", title: "目錄：六十四卦", kind: "hexagrams" },
   { id: "wish", title: "開卷筆記", kind: "wish" },
   ...beginnerLessons.flatMap(({ title }, index) => lessonPages.map((part): BookPage => ({ id: `lesson-${index + 1}-${part}`, title: `第 ${index + 1} 課 · ${title}`, kind: "lesson", lesson: index + 1, part }))),
-  ...hexagrams.flatMap(({ number, name }) => (["read", "lines"] as const).map((part): BookPage => ({ id: `hexagram-${number}-${part}`, title: `第 ${number} 卦 · ${name}`, kind: "hexagram", hexagram: number, part }))),
+  ...hexagrams.flatMap(({ number, name }) => (["read", "lines", "tuan", "image"] as const).map((part): BookPage => ({ id: `hexagram-${number}-${part}`, title: `第 ${number} 卦 · ${name}`, kind: "hexagram", hexagram: number, part }))),
+  { id: "topics", title: "附錄 · 易學知識", kind: "topics" },
+  { id: "topics-note", title: "附錄 · 易學知識", kind: "topics-note" },
+  ...topics.flatMap(({ title }, index) => (["read", "more"] as const).map((part): BookPage => ({ id: `topic-${index + 1}-${part}`, title: `易學知識 · ${title}`, kind: "topic", topic: index + 1, part }))),
   ...Array.from({ length: Math.ceil(glossary.length / TERMS_PER_PAGE) }, (_, index): BookPage => ({ id: `glossary-${index + 1}`, title: "附錄 · 術語", kind: "glossary", from: index * TERMS_PER_PAGE })),
   { id: "back", title: "封底", kind: "back" },
 ];
@@ -29,6 +34,7 @@ const pageIndex = new Map(bookPages.map((page, index) => [page.id, index]));
 export const pageOf = (id: string) => pageIndex.get(id) ?? 0;
 export const lessonPage = (id: number) => pageOf(`lesson-${id}-open`);
 export const hexagramPage = (number: number) => pageOf(`hexagram-${number}-read`);
+export const topicPage = (id: number) => pageOf(`topic-${id}-read`);
 
 /** 攤開時看到的左右兩頁；沒有的那一側是 null。 */
 export function spreadOf(index: number): [number | null, number | null] {

@@ -805,3 +805,66 @@ test("animates without repainting the page", async () => {
   assert.doesNotMatch(page, /addEventListener\("scroll"/);
   assert.match(page, /new IntersectionObserver/);
 });
+
+test("explains every hexagram and line with the Tuan and Xiang commentaries", async () => {
+  const { hexagramWings, phrasesIn } = await load("hexagram-wings.ts");
+  const { hexagramDetails } = await load("hexagram-details.ts");
+  const { codeOf } = await load("content.ts");
+  assert.equal(hexagramWings.length, 64);
+  assert.equal(hexagramWings.reduce((sum, { lines }) => sum + lines.length, 0), 386);
+  const bare = (text) => text.replace(/[^\p{L}]/gu, "");
+  let total = 0, matched = 0;
+  hexagramWings.forEach(({ judgment, lines }, index) => {
+    const { lines: yao, extra } = hexagramDetails[index], code = codeOf(index + 1);
+    assert.equal(lines.length, extra ? 7 : 6, `第 ${index + 1} 卦`);
+    for (const { text, plain } of [judgment, ...lines]) {
+      assert.ok(text.length > 3 && plain.length > 5, `第 ${index + 1} 卦：${text}`);
+      assert.match(text, /[。！？]$/);
+      assert.doesNotMatch(text, /無|恒|裏|[A-Za-z]/, "原文用字要和經文一致");
+    }
+    lines.slice(0, 6).forEach(({ text }, at) => {
+      // 說「乘剛」的，一定是陰爻壓在陽爻上面。
+      if (text.includes("乘剛")) assert.ok(code[at] === "0" && code[at - 1] === "1", `第 ${index + 1} 卦第 ${at + 1} 爻`);
+      // 小象大多引用自己那一條爻辭；順序放錯的話，對到的字會明顯變少。
+      const quoted = [...bare(text)], shared = (line) => { const own = new Set(bare(line.name + line.text)); return quoted.filter((char) => own.has(char)).length; };
+      total += 1;
+      if (shared(yao[at]) === Math.max(...yao.map(shared))) matched += 1;
+    });
+    for (const [term, meaning] of phrasesIn(judgment.text)) assert.ok(term && meaning);
+  });
+  assert.ok(matched / total > 0.9, `小象和爻辭對得上的只有 ${matched}／${total}`);
+  // 約 70 KB，用到才下載，不拖慢手機第一次打開。
+  for (const file of ["page.tsx", "search.tsx", "book-outline.ts", "hexagram-details.ts"]) assert.doesNotMatch(await read(file), /hexagram-wings/, file);
+  assert.match(await read("hexagram-detail.tsx"), /import\("\.\/hexagram-wings"\)/);
+});
+
+test("keeps the facts in the knowledge articles in step with the text of the book", async () => {
+  const { topics, topicGroups } = await load("yi-topics.ts");
+  const { hexagramDetails } = await load("hexagram-details.ts");
+  const { hexagrams, codeOf } = await load("content.ts");
+  assert.deepEqual(topicGroups.flatMap(({ from, to }) => Array.from({ length: to - from + 1 }, (_, index) => from + index)), topics.map((_, index) => index + 1));
+  for (const { title, answer, sections, table, remember } of topics) {
+    assert.ok(title && answer && remember && sections.length >= 2, title);
+    if (table) for (const row of table.rows) assert.equal(row.length, table.head.length || 3, title);
+  }
+  const find = (title) => topics.find((topic) => topic.title.includes(title));
+  const texts = hexagramDetails.flatMap(({ judgment, lines, extra }) => [judgment, ...lines.map(({ text }) => text), ...extra ? [extra.text] : []]);
+  // 文章裡的統計，直接從這本書的經文重新數一次。
+  const omens = find("吉、凶、悔、吝");
+  assert.match(omens.table.note, new RegExp(`${texts.length} 則`));
+  for (const [word, count] of omens.table.rows) assert.equal(texts.filter((text) => text.replaceAll("無咎", "无咎").includes(word)).length, Number(count), word);
+  const at = (place, word) => hexagramDetails.filter(({ lines }) => lines[place - 1].text.includes(word)).length;
+  assert.deepEqual([at(2, "吉"), at(2, "凶"), at(5, "吉"), at(5, "凶"), at(3, "吉"), at(3, "凶")], [27, 6, 29, 3, 6, 13]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].filter((place) => at(place, "凶") > at(place, "吉")), [3]);
+  // 十二消息卦：陽爻由下往上一條一條增加，再一條一條減少。
+  const months = find("十二個卦").table.rows.map(([name]) => codeOf(hexagrams.find((item) => item.name === name).number));
+  assert.deepEqual(months, ["100000", "110000", "111000", "111100", "111110", "111111", "011111", "001111", "000111", "000011", "000001", "000000"]);
+  // 蓍草與銅板的機率各自加起來是一。
+  for (const column of [1, 2]) assert.equal(find("蓍草").table.rows.reduce((sum, row) => sum + Number(row[column].split("／")[0]), 0), 16);
+  const square = find("太極圖").table.rows.map((row) => row.map(Number));
+  for (const line of [...square, ...[0, 1, 2].map((index) => square.map((row) => row[index])), square.map((row, index) => row[index]), square.map((row, index) => row[2 - index])]) assert.equal(line.reduce((sum, value) => sum + value, 0), 15);
+  assert.match(await read("page.tsx"), /knowledge: topics\.length/);
+  // 作者、王弼、預設的問題，問小點都要查得到書。
+  const { searchBook } = await load("book-search.ts");
+  for (const [question, key] of [["王弼是誰？", "t3-table"], ["孔子和易經有什麼關係？", "t1-2"], ["屯卦六二為什麼不好？", "h3-why2"], ["謙卦的彖傳說什麼？", "h15-tuan"], ["陰陽有好壞之分嗎？", "l2-open"], ["太極圖是誰畫的？", "t11-1"]]) assert.ok(searchBook(question).some((passage) => passage.key === key), question);
+});

@@ -3,6 +3,8 @@ import { TERMS_PER_PAGE } from "./book-outline";
 import { codeOf, glossary, hexagrams } from "./content";
 import { deeperLessons } from "./deeper-lessons";
 import { hexagramDetails } from "./hexagram-details";
+import { hexagramWings } from "./hexagram-wings";
+import { frontOf, topics } from "./yi-topics";
 
 /** 在書裡找相關段落。畫面和伺服器用同一套，所以斷網或 AI 休息時，也查得到書。 */
 export type Passage = {
@@ -40,6 +42,21 @@ const passages: Passage[] = [
       { key: `h${number}-read`, page: `hexagram-${number}-read`, title, part: "卦辭與大象", text: `${name}卦，${upper}上${lower}下，${theme}。${summary}卦辭：「${detail.judgment}」白話：${detail.judgmentPlain}大象：「${detail.image}」白話：${detail.imagePlain}` },
       { key: `h${number}-life`, page: `hexagram-${number}-read`, title, part: "放進生活裡", text: `${name}卦真正難的地方：${detail.tension}${detail.everydayScene}` },
       ...[...detail.lines, ...detail.extra ? [detail.extra] : []].map((line, at): Passage => ({ key: `h${number}-${at + 1}`, page: `hexagram-${number}-lines`, title, part: line.name, text: `${name}卦${line.name}：「${line.text}」白話：${line.plain}` })),
+      { key: `h${number}-tuan`, page: `hexagram-${number}-tuan`, title, part: "彖傳", text: `${name}卦彖傳：「${hexagramWings[index].judgment.text}」白話：${hexagramWings[index].judgment.plain}` },
+      ...hexagramWings[index].lines.map((line, at): Passage => {
+        const label = (detail.lines[at] ?? detail.extra!).name;
+        return { key: `h${number}-why${at + 1}`, page: `hexagram-${number}-image`, title, part: `${label} · 小象傳`, text: `${name}卦${label}的小象傳：「${line.text}」白話：${line.plain}` };
+      }),
+    ];
+  }),
+  ...topics.flatMap((topic, index): Passage[] => {
+    const { title, answer, quote, sections, table, remember } = topic;
+    const id = index + 1, name = `易學知識 · ${title}`;
+    const rows = table?.rows.map((row) => row.join("，")).join("；");
+    return [
+      { key: `t${id}-1`, page: `topic-${id}-read`, title: name, part: "一句話回答", text: `${title}${answer}${quote ? `${quote.source}：「${quote.text}」${quote.plain}` : ""}${remember}` },
+      ...sections.map((section, at): Passage => ({ key: `t${id}-${at + 2}`, page: `topic-${id}-${at >= frontOf(topic) ? "more" : "read"}`, title: name, part: section.title, text: `${section.title}。${section.body}` })),
+      ...rows ? [{ key: `t${id}-table`, page: `topic-${id}-more`, title: name, part: "對照表", text: `${title}${table!.title ?? ""}${rows}。${table!.note ?? ""}` }] : [],
     ];
   }),
   ...glossary.map(([term, meaning], index): Passage => ({ key: `g${index + 1}`, page: `glossary-${Math.floor(index / TERMS_PER_PAGE) + 1}`, title: "附錄 · 術語", part: term, text: `${term}：${meaning}` })),
@@ -58,6 +75,7 @@ const alike: [RegExp, string][] = [
   [/硬幣|錢幣|銅錢|搖卦|卜卦|起卦/, "銅板 占卦"], [/凶|倒楣|壞卦|不好的卦/, "凶 壞卦 吉凶"], [/準不準|準嗎|迷信|科學/, "很準 占卦"],
   [/背不起來|記不住|怎麼背|怎麼記/, "全部背 常見的處境"], [/算命|運勢|幫我算|升官|升遷|會不會成功|能不能成功|會不會考上|中獎/, "好問題 能做的事 會不會成功 我要注意什麼"],
   [/分手|離婚|曖昧|喜歡的人/, "感情 對方"],
+  [/好壞|哪個好|比較好嗎|好還是壞/, "沒有哪一個比較好 好的 壞的 好卦 壞卦"], [/孔子|文王|周公|伏羲|作者|誰寫/, "聖人 卦辭 易傳 誰寫的"], [/太極|八卦圖/, "太極圖 流傳"],
 ];
 
 /** 兩個字一組。中文不必斷詞，這樣就夠準。 */
@@ -146,14 +164,19 @@ export function searchBook(question: string, { page = "", before = "", limit = 5
     if (passage.key.startsWith("h")) {
       const [number, part] = passage.key.slice(1).split("-");
       const spots = lines.get(Number(number));
-      if (spots) score += part === "read" ? 16 : part === "life" ? 10 : spots.includes(Number(part) - 1) ? 26 : 3;
+      if (spots) {
+        const why = part.startsWith("why"), line = Number(why ? part.slice(3) : part) - 1;
+        // 問為什麼、問傳文時，彖傳和小象傳排前面。
+        const reasons = /為什麼|為何|彖|小象|象傳|理由|原因/.test(question) ? 8 : 0;
+        score += part === "read" ? 16 : part === "life" ? 10 : part === "tuan" ? 9 + reasons : spots.includes(line) ? (why ? 19 + reasons : 26) : why ? 1 : 3;
+      }
       // 「怎麼解卦」不是在問解卦這一卦。
       else if (number === "40" && question.includes("解卦")) score *= 0.2;
     } else if (passage.key.startsWith("g")) {
       const term = passage.part;
       if (term.length > 1 ? plain(question).includes(plain(term).trim()) : new RegExp(`(^|[「\\s])${term}([」\\s]|是什麼|是指|什麼意思|$)`).test(question)) score += 11;
     }
-    if (here && page && /^(?:lesson|hexagram)-/.test(page)) {
+    if (here && page && /^(?:lesson|hexagram|topic)-/.test(page)) {
       // 問「這一課」「這個卦」，就只看這一課、這一卦；先列出一句話回答與重點。
       if (group(passage.page) !== group(page)) score *= 0.2;
       else score += passage.page === page ? 24 : /-(?:open|read)$/.test(passage.page) ? 21 : /-points$/.test(passage.page) ? 20 : 17;

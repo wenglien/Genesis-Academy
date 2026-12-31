@@ -1,11 +1,14 @@
 import { memo } from "react";
 import { beginnerLessons } from "./beginner-lessons";
-import { bookPages, hexagramPage, lessonPage, TERMS_PER_PAGE, type BookPage, type LessonPage } from "./book-outline";
+import { bookPages, hexagramPage, lessonPage, topicPage, TERMS_PER_PAGE, type BookPage, type LessonPage } from "./book-outline";
 import { glossary, hexagrams } from "./content";
 import { deeperLessons } from "./deeper-lessons";
 import { Figure, Gua, codeOf } from "./gua";
 import { hexagramDetails } from "./hexagram-details";
+import { hexagramWings, phrasesIn } from "./hexagram-wings";
 import { Emblem } from "./brand";
+import { TopicChart } from "./topic-chart";
+import { frontOf, topicGroups, topics } from "./yi-topics";
 
 const choices = "甲乙丙";
 const correct = (feedback: string) => feedback.replace(/^對。/, "");
@@ -51,7 +54,7 @@ function LessonContent({ id, part }: { id: number; part: LessonPage }) {
   }
 }
 
-function HexagramContent({ number, part }: { number: number; part: "read" | "lines" }) {
+function HexagramContent({ number, part }: { number: number; part: "read" | "lines" | "tuan" | "image" }) {
   const item = hexagrams[number - 1];
   const detail = hexagramDetails[number - 1];
   const code = codeOf(number);
@@ -62,12 +65,51 @@ function HexagramContent({ number, part }: { number: number; part: "read" | "lin
     <h4>這一卦真正難在哪裡</h4><p>{detail.tension}</p>
     <h4>放進生活裡</h4><p>{detail.everydayScene}</p>
   </>;
+  const { judgment, lines: reasons } = hexagramWings[number - 1];
+  if (part === "tuan") {
+    // 彖傳特別長的那幾卦，少列幾個用語，才放得進一頁。
+    const length = judgment.text.length + judgment.plain.length;
+    const phrases = phrasesIn(judgment.text).slice(0, length > 250 ? 0 : length > 215 ? 1 : length > 185 ? 2 : 3);
+    return <div className="book-tuan">
+      <p className="book-part">易傳 · 彖傳</p>
+      <h3>{item.name}卦為什麼這樣說</h3>
+      <blockquote><p>{judgment.text}</p></blockquote>
+      <h4>白話</h4><p>{judgment.plain}</p>
+      {phrases.length > 0 && <><h4>彖傳常用的說法</h4><dl>{phrases.map(([term, meaning]) => <div key={term}><dt>{term}</dt><dd>{meaning}</dd></div>)}</dl></>}
+      <div className="book-lines" />
+    </div>;
+  }
+  if (part === "image") return <>
+    <p className="book-part">易傳 · 小象傳</p>
+    <h3>{item.name}卦每一條爻的理由</h3>
+    <ol className="book-yao">{reasons.map(({ text, plain }, index) => <li key={index}>{index < 6 ? <Gua code={code[index]} /> : <i />}<b>{(detail.lines[index] ?? detail.extra!).name}</b><div><p>{text}</p><small>{plain}</small></div></li>).reverse()}</ol>
+    <div className="book-lines" />
+  </>;
   const lines = [...detail.lines.map((line, index) => ({ ...line, code: code[index] })), ...detail.extra ? [{ ...detail.extra, code: "" }] : []];
   return <>
     <h3>{item.name}卦六爻</h3>
     <ol className="book-yao">{lines.map((line) => <li key={line.name}>{line.code ? <Gua code={line.code} /> : <i />}<b>{line.name}</b><div><p>{line.text}</p><small>{line.plain}</small></div></li>).reverse()}</ol>
     <div className="book-lines" />
   </>;
+}
+
+function TopicContent({ id, part }: { id: number; part: "read" | "more" }) {
+  const { title, answer, quote, sections, table, remember } = topics[id - 1];
+  const front = frontOf(topics[id - 1]);
+  const section = ({ title: name, body, figure }: (typeof sections)[number]) => <section className="book-point" key={name}><h4>{name}</h4><p>{body}</p>{figure && <Figure figure={figure} />}</section>;
+  if (part === "read") return <div className="book-topic">
+    <p className="book-part">易學知識 · 之{"一二三四五六七八九十"[id - 1] ?? `十${"一二"[id - 11]}`}</p>
+    <h3>{title}</h3>
+    <p className="book-answer">{answer}</p>
+    {quote && <blockquote><p>{quote.text}</p><cite>{quote.source}</cite><cite>{quote.plain}</cite></blockquote>}
+    {sections.slice(0, front).map(section)}
+  </div>;
+  return <div className="book-topic">
+    {sections.slice(front).map(section)}
+    {table && <TopicChart table={table} />}
+    <div className="book-remember"><b>記得這一句</b><p>{remember}</p></div>
+    <div className="book-lines" />
+  </div>;
 }
 
 type Props = { page: BookPage; onOpen: (index: number) => void };
@@ -94,6 +136,9 @@ export const PageContent = memo(function PageContent({ page, onOpen }: Props) {
     case "glossary": return <><h3>術語</h3><dl className="book-terms">{glossary.slice(page.from, page.from + TERMS_PER_PAGE).map(([term, meaning]) => <div key={term}><dt>{term}</dt><dd>{meaning}</dd></div>)}</dl></>;
     case "lesson": return <LessonContent id={page.lesson} part={page.part} />;
     case "hexagram": return <HexagramContent number={page.hexagram} part={page.part} />;
+    case "topics": return <><h3>附錄：易學知識</h3>{topicGroups.map(({ title, note, from, to }) => <section className="book-topics" key={title}><h4>{title}<small>{note}</small></h4><ol className="book-contents">{topics.slice(from - 1, to).map((topic, index) => <li key={topic.title}><button onClick={() => onOpen(topicPage(from + index))}><i>{from + index}</i><span>{topic.title}</span><b>{topicPage(from + index)}</b></button></li>)}</ol></section>)}</>;
+    case "topics-note": return <NoteLines title="想查清楚的事" hint="讀到不確定的說法，先記下來，查到出處再補上。" />;
+    case "topic": return <TopicContent id={page.topic} part={page.part} />;
   }
 });
 

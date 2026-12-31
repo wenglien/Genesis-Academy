@@ -7,12 +7,13 @@ import { glossary, hexagrams } from "./content";
 import { hexagramDetails } from "./hexagram-details";
 import { Icon } from "./icons";
 import { scenarios } from "./scenarios";
+import { topics } from "./yi-topics";
 
 /** open：由分頁列的搜尋鈕打開（iPhone 與直放的 iPad）。 */
 export type SearchHandle = { open: () => void };
 const ideas = ["乾卦", "飛龍在天", "離職", "无咎", "陰陽"];
 
-type Props = { ref?: Ref<SearchHandle>; onLesson: (id: number) => void; onHexagram: (number: number) => void; onScenario: (id: number) => void; onGlossary: () => void };
+type Props = { ref?: Ref<SearchHandle>; onLesson: (id: number) => void; onHexagram: (number: number) => void; onScenario: (id: number) => void; onGlossary: () => void; onTopic: (id: number) => void };
 type Result = { key: string; title: string; note: string; open: () => void };
 const LIMIT = 6;
 
@@ -20,7 +21,7 @@ const LIMIT = 6;
 const plain = (text: string) => text.replace(/[\s\p{P}]/gu, "").replaceAll("无", "無").replaceAll("于", "於").toLowerCase();
 
 /** 一次找遍課程、六十四卦（含每一條爻辭）、術語與情境。 */
-export function Search({ ref, onLesson, onHexagram, onScenario, onGlossary }: Props) {
+export function Search({ ref, onLesson, onHexagram, onScenario, onGlossary, onTopic }: Props) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -44,11 +45,12 @@ export function Search({ ref, onLesson, onHexagram, onScenario, onGlossary }: Pr
         return [{ key: `h${number}`, title: `${name}卦 · ${theme}`, note, open: () => onHexagram(number), rank }];
       }).sort((a, b) => a.rank - b.rank) },
       { name: "課程", items: beginnerLessons.flatMap(({ title, answer, points, example }, index) => has(title, answer, example.body, ...points.map((point) => point.title + point.body)) ? [{ key: `l${index}`, title: `第 ${index + 1} 課 · ${title}`, note: answer, open: () => onLesson(index + 1) }] : []) },
+      { name: "易學知識", items: topics.flatMap(({ title, answer, sections, table, quote }, index) => has(title, answer, quote?.text ?? "", ...sections.map((section) => section.title + section.body), ...table?.rows.map((row) => row.join(" ")) ?? []) ? [{ key: `t${index}`, title, note: answer, open: () => onTopic(index + 1) }] : []) },
       { name: "術語", items: glossary.flatMap(([term, meaning]) => has(term, meaning) ? [{ key: term, title: term, note: meaning, open: onGlossary }] : []) },
       { name: "實占情境", items: scenarios.flatMap(({ id, title, asker, quote, topic }) => has(title, asker, quote, topic) ? [{ key: `s${id}`, title, note: asker, open: () => onScenario(id) }] : []) },
     ];
     return found.filter(({ items }) => items.length);
-  }, [keyword, onGlossary, onHexagram, onLesson, onScenario]);
+  }, [keyword, onGlossary, onHexagram, onLesson, onScenario, onTopic]);
 
   useEffect(() => {
     // Safari 點按鈕時不會移動焦點，所以用「點到外面」判斷關閉，不用 blur。
