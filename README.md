@@ -62,7 +62,7 @@
 
 圖形由 `scripts/build-logo.mjs` 產生到 `public/brand`：`logo.svg` 會動，`logo-still.svg` 靜止，`mark.svg` 與 `favicon.svg` 給小尺寸使用，`lockup.svg`、`lockup-dark.svg` 是加上文字的橫式標誌。改了圖形要重跑一次，並重新輸出 `icon-*.png` 與分享圖 `og.jpg`。
 
-朱紅的一點是太極的魚眼，也是「有點」的點。三圈軌道由內到外是初爻、二爻、三爻，依先天八卦排列。網站上的文字標誌是書法字，資料在 `app/brush.ts`，由 `scripts/build-brush.py` 從 Yuji Boku（SIL OFL 1.1）產生：外框之外，還有照筆順拆開的 40 筆，首頁進站時用 CSS 一筆一筆寫出來（`app/brand.tsx` 的 `WritingMark`）。每次載入網頁只寫一次，切頁回來不重播。分享圖與 `public/brand/lockup.svg` 仍用原本的宋體字形 `app/wordmark.mjs`。
+朱紅的一點是太極的魚眼，也是「有點」的點。三圈軌道由內到外是初爻、二爻、三爻，依先天八卦排列。網站上的文字標誌是書法字，資料在 `app/brush.ts`，由 `scripts/build-brush.py` 從 Yuji Boku（SIL OFL 1.1）產生：外框之外，還有照筆順拆開的 40 筆，首頁進站時用 CSS 一筆一筆寫出來（`app/brand.tsx` 的 `WritingMark`）。每次載入網頁只寫一次，切頁回來不重播。分享圖 `public/brand/og.jpg` 也是書法字；換圖時把 `app/layout.tsx` 裡的 `?v=` 加一，通訊軟體才會重抓。`public/brand/lockup.svg` 仍用原本的宋體字形 `app/wordmark.mjs`。
 
 ## 字型
 
