@@ -9,6 +9,7 @@ import { hexagrams } from "./content";
 import { Icon, type IconName } from "./icons";
 import { PAGE_HEIGHT, PAGE_WIDTH, addPoint, drawStroke, inkColors, inkSizes, makeBackup, mergeInk, readBackup, touchesStroke, type Ink, type InkTool, type Stroke } from "./ink";
 import { SignInNotice } from "./account-card";
+import { AskPanel } from "./ask-panel";
 import type { Account } from "./use-account";
 import { useInk, type SyncStatus } from "./use-ink";
 import { usePageTurn, type Turn } from "./use-page-turn";
@@ -101,6 +102,7 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
   /** 目錄打開在第幾個分類；null 是關著。 */
   const [directory, setDirectory] = useState<number | null>(null);
   const [homeTip, setHomeTip] = useState(false);
+  const desk = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const volume = useRef<HTMLDivElement>(null);
   const leaf = useRef<HTMLCanvasElement>(null);
@@ -154,7 +156,8 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
 
   useEffect(() => {
     const element = stage.current!;
-    const observer = new ResizeObserver(([entry]) => setSize({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    // 馬上套用新的大小：旁邊的便箋打開時，書要跟著同一格縮放。
+    const observer = new ResizeObserver(([entry]) => flushSync(() => setSize({ width: entry.contentRect.width, height: entry.contentRect.height })));
     observer.observe(element);
     // iPadOS 會把觸控筆的快速筆畫當成捲動或選字，touch-action 之外還要擋掉 touchmove。
     const hold = (event: TouchEvent) => { if (event.cancelable) event.preventDefault(); };
@@ -164,6 +167,17 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
     element.addEventListener("touchstart", holdStart, { passive: false });
     return () => { observer.disconnect(); element.removeEventListener("touchmove", hold); element.removeEventListener("touchstart", holdStart); };
   }, []);
+
+  // 便箋打開或收起時，書從原本的大小平順地縮到新的大小。
+  const resizing = useRef<DOMRect | null>(null);
+  useLayoutEffect(() => {
+    const from = resizing.current, element = volume.current;
+    resizing.current = null;
+    if (!from || !element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = element.getBoundingClientRect();
+    if (Math.abs(from.width - to.width) < 1) return;
+    element.animate([{ scale: from.height / to.height, translate: `${(from.left + from.right - to.left - to.right) / 2}px ${(from.top + from.bottom - to.top - to.bottom) / 2}px` }, { scale: 1, translate: "0 0" }], { duration: 420, easing: "cubic-bezier(.2,.95,.3,1)" });
+  }, [size]);
 
   useEffect(() => {
     // 只有 iOS／iPadOS 的 Safari 有 standalone；false 代表不是從主畫面開啟。
@@ -276,6 +290,7 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
     if (!ink) return;
     stage.current!.setPointerCapture(event.pointerId);
     setWriting(true);
+    desk.current!.dataset.writing = "";
     const { left, top, width, height } = element.getBoundingClientRect();
     const box = { left, top, width, height };
     const [x, y] = pagePoint(box, event);
@@ -352,6 +367,7 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
   const finish = useCallback(() => {
     const active = gesture.current;
     gesture.current = null;
+    if (desk.current) delete desk.current.dataset.writing;
     if (!active || active.kind === "swipe") return;
     // 這一筆改畫到書頁上，最上層的畫布下一格清掉，中間不會閃。
     inkFrame.current ||= requestAnimationFrame(() => {
@@ -401,7 +417,7 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (directory !== null || (event.target as Element).closest?.("input")) return;
+      if (directory !== null || (event.target as Element).closest?.("input, .ask-panel")) return;
       if (event.key === "ArrowRight" || event.key === "PageDown") flip(1);
       else if (event.key === "ArrowLeft" || event.key === "PageUp") flip(-1);
       else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") { event.preventDefault(); if (event.shiftKey) notes.stepForward(visible); else notes.stepBack(visible); }
@@ -463,6 +479,7 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
     <SignInNotice account={account} className="book-alert" />
     {homeTip && !account.failure && !account.user && !status.startsWith("un") && <div className="book-alert is-tip"><p>開始寫之前，建議先按 Safari 的「分享」→「加入主畫面」，以後都從主畫面打開。只用瀏覽器的話，太久沒開網站，系統可能會清掉筆記。</p><button onClick={dismissTip}>知道了</button></div>}
 
+    <div className="book-desk" ref={desk}>
     <div className="book-stage" ref={stage} onPointerDown={begin} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       {size && <div ref={volume} className={`book-volume ${spread ? "is-spread" : "is-single"} ${!turn && isCover(page) ? "is-closed" : ""} ${page ? "at-end" : ""} ${left === null ? "no-left" : ""} ${right === null ? "no-right" : ""}`} style={{ "--scale": scale, "--before": progress, "--after": 1 - progress } as CSSProperties}>
         {slots.map(([index, role]) => <div className={`book-slot ${role}`} data-index={index} inert={role.startsWith("is-waiting")} key={index}>
@@ -475,6 +492,8 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
       </div>}
       {/* 透明畫布，只放正在寫的那一筆，跟著筆尖移動。 */}
       <canvas className="book-live" ref={live} aria-hidden="true" />
+    </div>
+    <AskPanel place="book" page={bookPages[page].id} onOpen={(passage) => open(pageOf(passage.page))} onToggle={() => { resizing.current = volume.current?.getBoundingClientRect() ?? null; }} />
     </div>
 
     <div className="book-foot">

@@ -1,0 +1,91 @@
+/* 問小點。入口是一條垂下來的書籤，打開是夾在書旁邊的便箋；畫面不夠寬時，從底下升起。
+   「夠不夠寬」的條件和 ask-panel.tsx 的 beside 相同。 */
+.book-desk { position: relative; flex: 1; min-height: 0; display: flex; }
+
+.ask-tab { z-index: 6; border: 0; color: #fff6ea; cursor: pointer; }
+.ask-tab .emblem { border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255,246,234,.65); }
+/* 書籤：蓋在書頁外側的空白，不擋到字。寫字的時候讓開。 */
+.ask-tab.is-book { position: absolute; top: 0; right: max(5px, env(safe-area-inset-right)); width: 44px; padding: 14px 0 30px; background: linear-gradient(90deg, #a8301f, #c4422f 30%, #b3352a 75%, #982a1e); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 15px), 0 100%); display: grid; justify-items: center; gap: 10px; transition: opacity .2s ease, padding-top .35s cubic-bezier(.3,1.4,.5,1); animation: ask-drop .6s cubic-bezier(.25,1.2,.4,1) .3s backwards; }
+.ask-tab.is-book span { writing-mode: vertical-rl; font: 600 16px/1 var(--serif); letter-spacing: .16em; }
+@media (hover: hover) { .ask-tab.is-book:hover { padding-top: 24px; } }
+[data-writing] > .ask-tab { opacity: 0; pointer-events: none; }
+@keyframes ask-drop { from { transform: translateY(-100%); } }
+/* 課程頁：右下角的圓鈕 */
+.ask-tab.is-lesson { position: fixed; right: max(28px, env(safe-area-inset-right)); bottom: 28px; min-height: 60px; padding: 0 24px 0 14px; border-radius: 30px; background: linear-gradient(#c4422f, #a8301f); box-shadow: 0 8px 26px rgba(90,20,10,.34); display: flex; align-items: center; gap: 11px; font: 600 17px var(--sans); transition: scale .25s ease; }
+.ask-tab.is-lesson:active { scale: .95; }
+
+.ask-panel { --keyboard: 0px; z-index: 46; min-width: 0; background: var(--cream); color: var(--ink); display: flex; flex-direction: column; font-family: var(--sans); text-align: left; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.ask-panel > header { flex: none; padding: 16px 12px 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+.ask-panel.ask-panel h2 { margin: 0; font: 600 21px/1.25 var(--serif); font-synthesis: none; letter-spacing: .04em; }
+.ask-panel > header div { flex: 1; min-width: 0; }
+.ask-panel > header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.ask-panel > header button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--red); font: 500 16px var(--sans); cursor: pointer; }
+.ask-face { position: relative; flex: none; }
+.ask-face.is-thinking .emblem { animation: ask-spin 2.4s linear infinite; }
+.ask-face.is-thinking::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(210,69,47,.5), 0 0 18px rgba(210,69,47,.45); animation: ask-glow 1.6s ease-in-out infinite; }
+@keyframes ask-spin { to { rotate: 1turn; } }
+@keyframes ask-glow { 50% { opacity: .25; } }
+
+.ask-log { position: relative; flex: 1; min-height: 0; padding: 18px 18px 26px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.ask-welcome > p { margin: 0 0 20px; font-size: 17px; line-height: 1.8; }
+.ask-log h3 { margin: 0 0 8px; color: var(--muted); font: 600 14px/1.4 var(--sans); letter-spacing: 0; }
+.ask-welcome button { width: 100%; min-height: 50px; margin-bottom: 9px; padding: 11px 16px; border: 0; border-radius: 15px; background: var(--a-fill, #efe8da); color: var(--ink); font: 16px/1.5 var(--sans); text-align: left; cursor: pointer; }
+.ask-turn + .ask-turn { margin-top: 30px; padding-top: 26px; border-top: 1px solid var(--line); }
+/* 最後一則至少有一個畫面高，新的問題才能捲到最上面。 */
+.ask-turn:last-of-type:not(:first-of-type) { min-height: calc(100% + 20px); }
+.ask-question { width: fit-content; max-width: 88%; margin: 0 0 18px auto; padding: 10px 16px; border-radius: 19px 19px 5px 19px; background: #2b5140; color: #f8f3e6; font-size: 17px; line-height: 1.6; overflow-wrap: anywhere; }
+.ask-status, .ask-note { margin: 0 0 16px; color: var(--muted); font-size: 16px; line-height: 1.7; }
+.ask-note { padding: 11px 15px; border-radius: 13px; background: var(--a-red, #f6e9e3); color: var(--ink); }
+.ask-answer p { margin: 0 0 14px; font-size: 17px; line-height: 1.88; overflow-wrap: anywhere; }
+.ask-answer .is-beyond { padding: 2px 0 2px 14px; border-left: 2px dashed var(--line); color: var(--a-ink-2, #3f4c45); }
+.ask-answer .is-beyond b { display: block; color: var(--muted); font-size: 14px; }
+.ask-answer.is-writing p:last-child::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 5px; border-radius: 50%; background: #d2452f; animation: ask-glow 1.1s ease-in-out infinite; }
+/* 出處編號：像蓋在字旁邊的朱印 */
+.ask-seal { min-width: 21px; height: 21px; padding: 0 3px; border: 1.5px solid var(--red); border-radius: 5px; background: transparent; color: var(--red); display: inline-grid; place-items: center; font: 600 13px/1 var(--serif); font-style: normal; }
+button.ask-seal { position: relative; margin: 0 3px; vertical-align: .12em; cursor: pointer; }
+/* 印章很小，手指可以點的範圍放大。 */
+button.ask-seal::after { content: ""; position: absolute; inset: -12px -8px; }
+button.ask-seal:active { background: var(--a-tint, var(--red)); color: #fff; }
+.ask-sources { margin-top: 20px; }
+.ask-sources button { width: 100%; min-height: 56px; padding: 12px 4px; border: 0; border-top: 1px solid var(--line); background: transparent; color: inherit; display: flex; gap: 12px; text-align: left; cursor: pointer; }
+.ask-sources .ask-seal { flex: none; margin-top: 1px; }
+.ask-sources span { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+.ask-sources b { font: 600 15px/1.45 var(--sans); }
+.ask-sources em { color: var(--red); font: 14px/1.5 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ask-sources small { grid-column: 1 / -1; color: var(--muted); font: 15px/1.55 var(--sans); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ask-care { padding: 18px 18px 14px; border-radius: 18px; background: var(--a-fill, #efe8da); }
+.ask-care p { margin: 0 0 12px; font-size: 17px; line-height: 1.8; }
+.ask-care a { min-height: 54px; margin-bottom: 9px; padding: 8px 16px; border-radius: 15px; background: #2b5140; color: #fff; display: flex; align-items: center; gap: 13px; font-size: 16px; text-decoration: none; }
+.ask-care a b { font-size: 21px; font-variant-numeric: tabular-nums; }
+.ask-care small { color: var(--muted); font-size: 14px; }
+
+.ask-panel form { flex: none; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.ask-field { padding: 5px 5px 5px 17px; border-radius: 25px; background: var(--a-fill, #efe8da); display: flex; align-items: flex-end; gap: 8px; }
+.ask-field textarea { flex: 1; min-width: 0; min-height: 40px; max-height: 132px; padding: 8px 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 17px/1.45 var(--sans); resize: none; field-sizing: content; }
+.ask-field textarea::placeholder { color: var(--muted); }
+.ask-panel .ask-field textarea:focus-visible { border-radius: 0; outline: 0; box-shadow: none; }
+.ask-field:focus-within { box-shadow: 0 0 0 2px var(--red); }
+.ask-field button { flex: none; width: 44px; height: 44px; margin: -2px; border: 0; border-radius: 50%; background: #b3352a; color: #fff; display: grid; place-items: center; cursor: pointer; }
+.ask-field button:disabled { background: var(--a-track, #cfc6b4); cursor: default; }
+.ask-panel form small { display: block; margin: 9px 4px 0; color: var(--muted); font: 13px/1.5 var(--sans); }
+
+/* 夠寬：便箋夾在書的右邊，書自己讓出位置 */
+@media (min-width: 1000px) and (orientation: landscape) {
+  .ask-panel.is-book { width: 372px; margin: 10px max(10px, env(safe-area-inset-right)) 10px 0; border-radius: 6px 22px 22px 6px; box-shadow: 0 8px 34px rgba(50,35,15,.24); overflow: hidden; animation: ask-slide .42s cubic-bezier(.2,.95,.3,1); }
+  .ask-panel.is-book form { padding-bottom: 12px; }
+  .ask-panel.is-lesson { position: fixed; right: 22px; bottom: 22px; width: 400px; height: min(740px, calc(100dvh - 110px)); border-radius: 26px; box-shadow: 0 0 0 .5px rgba(0,0,0,.1), 0 24px 70px rgba(20,30,25,.32); overflow: hidden; animation: ask-rise .4s cubic-bezier(.2,.95,.3,1); }
+}
+/* 不夠寬：從底下升起，上面還看得到書頁 */
+@media not ((min-width: 1000px) and (orientation: landscape)) {
+  .ask-panel { position: fixed; right: 0; bottom: var(--keyboard); left: 0; max-width: 720px; height: min(66dvh, 720px, calc(100dvh - var(--keyboard) - env(safe-area-inset-top) - 12px)); margin: 0 auto; border-radius: 26px 26px 0 0; box-shadow: 0 -10px 46px rgba(20,25,20,.3); overflow: hidden; animation: ask-rise .42s cubic-bezier(.2,.95,.3,1); }
+}
+@media (max-width: 860px) {
+  .ask-tab.is-lesson { right: max(16px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 72px); min-height: 52px; padding: 0; width: 52px; justify-content: center; }
+  .ask-tab.is-lesson span { display: none; }
+  .ask-tab.is-lesson .emblem { width: 38px; height: 38px; }
+}
+@media (min-width: 600px) and (max-width: 860px) { [data-apple="ipad"] .ask-tab.is-lesson { bottom: 28px; } }
+@keyframes ask-slide { from { opacity: 0; transform: translateX(60px); } }
+@keyframes ask-rise { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .ask-tab, .ask-panel, .ask-face .emblem, .ask-face::after { animation: none !important; } }
+@media print { .ask-tab, .ask-panel { display: none; } }

@@ -22,6 +22,15 @@
 - `app/apple.ts` 是推入與返回的換頁動畫，`app/use-sheet.ts` 是可以往下拉收起的卡片頁。
 - 書頁（`.book-page`）裡不能改尺寸與間距，否則手寫筆跡會對不準；`npm test` 會檢查。
 
+## 問小點（書本與課程裡的 AI 助理）
+
+`app/ask-panel.tsx`、`app/ask.css`、`app/api/ask/route.ts`。先用 `app/book-search.ts` 在書裡找相關段落，再請 AI（`app/groq.ts`，和抽牌解讀共用 `GROQ_API_KEY`）根據段落回答，並標出在哪一頁。
+
+- 查書在畫面和伺服器都能跑，沒有網路、沒有金鑰或額度用完時，仍會列出書裡的段落。改動 `book-search.ts` 後，`npm test` 會用一組真實問題檢查找得準不準。
+- 回答規則寫在 `route.ts` 的 `rules`：只能照抄段落裡的原文、書裡沒有的要另外標示、不替人算命。
+- 提到不想活或傷害自己時（`needsCare`），不查書也不問 AI，直接顯示專線。
+- 每個人每分鐘最多問 10 次。對話只留在瀏覽器的記憶體，重新整理就消失。
+
 ## 隱私權政策與服務條款
 
 `/privacy` 與 `/terms` 是公開頁面，網址填在 Google Auth Platform 的「品牌」。更動資料表、第三方服務或保存方式時，要一起修改內容與更新日期。使用者在「學習紀錄」刪除帳號時，會刪掉 `user` 那一列，其他資料表靠外鍵連帶刪除，所以新增存放個人資料的表時也要設定 `on delete cascade`。
