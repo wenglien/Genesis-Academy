@@ -18,12 +18,13 @@ import { useAccount } from "./use-account";
 import { useProgress } from "./use-progress";
 import { Gua, codeOf } from "./gua";
 import { Icon, stageIcons, type IconName } from "./icons";
+import { HomeBody, HomeHero } from "./home-view";
 import { HexagramScene, NatureScene, Taiji } from "./scenery";
 import { Pips, StudyRecord } from "./study-record";
 import { ScenarioPractice } from "./scenario-practice";
 import { scenarios } from "./scenarios";
 import { Search, type SearchHandle } from "./search";
-import { dailyPick, dayNumber, streak } from "./study-log.mjs";
+import { dayNumber, streak } from "./study-log.mjs";
 
 const stages = [...new Set(lessons.map((lesson) => lesson.stage))];
 type View = "home" | "book" | "courses" | "lesson" | "paths" | "bagua" | "hexagrams" | "casting" | "practice" | "cases" | "glossary" | "quiz" | "about" | "progress";
@@ -152,6 +153,16 @@ export default function Home() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // 首頁最上面是夜空，瀏覽器的上緣也跟著換成同一個顏色；捲下去或離開首頁就換回來。
+  useEffect(() => {
+    if (view !== "home") return;
+    const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((meta) => ({ meta, usual: meta.content }));
+    const paint = () => { for (const { meta, usual } of bars) meta.content = window.scrollY > 40 ? usual : "#17332b"; };
+    paint();
+    window.addEventListener("scroll", paint, { passive: true });
+    return () => { window.removeEventListener("scroll", paint); for (const { meta, usual } of bars) meta.content = usual; };
+  }, [view]);
+
   const currentLesson = lessons.find((lesson) => lesson.id === lessonId) ?? lessons[0];
   const currentDepth = lessonDepth[currentLesson.id];
   const currentTrigram = trigrams.find((item) => item.name === trigramName) ?? trigrams[1];
@@ -162,19 +173,8 @@ export default function Home() {
   const answeredCount = Object.keys(answers).length;
   const drawnHexagrams = drawnNumbers.map((number) => hexagrams[number - 1]);
   const allCardsRevealed = drawnNumbers.length === 3 && revealedNumbers.length === 3;
-  const dailyScenario = scenarios[dailyPick(today ?? 0, scenarios.length)];
-  const dailyHexagram = hexagrams[dailyPick((today ?? 0) * 11, 64)];
-  const dailyDetail = hexagramDetails[dailyHexagram.number - 1];
-  const dailyLine = dailyPick((today ?? 0) * 5, 6);
   const streakDays = today === null ? 0 : streak(studyDays, today);
-  const nextLessonId = lessons.find((lesson) => !completed.includes(lesson.id))?.id ?? 1;
   const related = (view === "practice" && scenarioId) ? [] : relatedViews.find((group) => group.includes(view)) ?? [];
-  const homeSections: { icon: IconName; title: string; description: string; open: () => void }[] = [
-    { icon: "talk", title: "練習解卦", description: dailyScenario.title, open: () => openScenario(dailyScenario.id) },
-    { icon: "cards", title: "抽三張牌", description: "看看過去、現在與下一步", open: () => show("casting") },
-    { icon: "book", title: "所有課程", description: "十八課，從白話讀到原典", open: () => show("courses") },
-    { icon: "hexagram", title: "查六十四卦", description: "每一條爻都有原文和白話", open: () => show("hexagrams") },
-  ];
   const castingStep = allCardsRevealed ? 3 : deckReady || drawnNumbers.length ? 2 : 1;
 
   function go(id: string) {
@@ -327,7 +327,7 @@ export default function Home() {
   if (view === "book") return account.ready ? <BookReader key={account.user?.id ?? "guest"} account={account} page={bookPage} onPage={setBookPage} onExit={closeBook} onStudy={() => recordStudy()} /> : null;
 
   return (
-    <main className="app-shell">
+    <main className={`app-shell ${view === "home" ? "is-home" : ""}`}>
       <aside className="sidebar" aria-label="主要導覽">
         <button className="brand" onClick={() => show("home")} aria-label="回到首頁"><Emblem kind="mark" size={40} /><span><Wordmark /><small>每天三分鐘，看懂易經</small></span></button>
         <nav>
@@ -352,38 +352,12 @@ export default function Home() {
           <button className={`avatar ${needsSignIn ? "is-sign-in" : ""}`} onClick={() => show("progress")} aria-label={needsSignIn ? "登入與學習紀錄" : "學習紀錄"} aria-current={view === "progress" ? "page" : undefined}>{needsSignIn ? "登入" : account.user ? [...account.user.name][0] : "悟"}</button>
         </header>
 
+        {view === "home" && <HomeHero completed={completed} streakDays={streakDays} onLesson={openLesson} onHexagram={openHexagram} />}
         <div className="page-body">
           <SignInNotice account={account} className="sign-in-notice" />
           {related.length > 0 && <nav className="stage-tabs related-tabs" aria-label="相關分頁" style={{ "--at": related.indexOf(view), "--of": related.length } as CSSProperties}>{related.map((item) => <button className={view === item ? "selected" : ""} onClick={() => show(item)} aria-current={view === item ? "page" : undefined} key={item}>{viewLabels[item]}</button>)}</nav>}
 
-          <section className="welcome" hidden={view !== "home"}>
-            <div><p className="eyebrow">每天三分鐘，看懂易經</p><h1>從一陰一陽，<em>讀懂變化之理</em></h1></div>
-            <Emblem kind="logo" size={150} />
-          </section>
-
-          <section className="curriculum-hero compact" hidden={view !== "home"}>
-            <div><p className="section-kicker light">第 {nextLessonId} 課</p><h2>{beginnerLessons[nextLessonId - 1].title}</h2><button className="primary-button" onClick={() => openLesson(nextLessonId)}>{completed.length ? "繼續上課" : "開始上課"} <span>→</span></button></div>
-            <HexagramScene number={beginnerLessons[nextLessonId - 1].hexagram} />
-          </section>
-
-          <div className="home-columns" hidden={view !== "home"}>
-            <section className="daily-card" aria-labelledby="daily-title">
-              <p className="section-kicker">今日一卦</p>
-              <h2 id="daily-title"><Gua code={codeOf(dailyHexagram.number)} hot={[dailyLine + 1]} /><span>{dailyHexagram.name}<small>{dailyDetail.zhuyin}</small></span></h2>
-              <blockquote>{dailyDetail.lines[dailyLine].name}：{dailyDetail.lines[dailyLine].text}</blockquote>
-              <p>{dailyDetail.lines[dailyLine].plain}</p>
-              <button className="text-link" onClick={() => openHexagram(dailyHexagram.number)}>讀完整的{dailyHexagram.name}卦<Icon name="forward" /></button>
-              <small>每天讀一句原文，不是占卜結果。</small>
-            </section>
-            <section className="home-menu" aria-labelledby="home-menu-title">
-              <h2 id="home-menu-title">選一件事開始{streakDays > 0 && <small>已連續學習 {streakDays} 天</small>}</h2>
-              <div className="list">{homeSections.map((item) => <button className="row" key={item.title} onClick={item.open}><span className="row-icon"><Icon name={item.icon} /></span><span className="row-text"><b>{item.title}</b><small>{item.description}</small></span><Icon name="forward" /></button>)}</div>
-            </section>
-          </div>
-
-          {needsSignIn && view === "home" && <div className="list sign-in-row"><button className="row" onClick={() => show("progress")}><span className="row-icon"><Icon name="user" /></span><span className="row-text"><b>{account.expired ? "登入已經過期，請重新登入" : "登入，把進度帶著走"}</b><small>課程進度和手寫筆記會跟著帳號，換手機、換平板都能接著學。</small></span><Icon name="forward" /></button></div>}
-
-          <section className="book-invite" hidden={view !== "home"} aria-labelledby="book-invite-title"><div><p className="section-kicker">平板與觸控筆</p><h2 id="book-invite-title">一本可以寫字的易經</h2><p>十八課與六十四卦排成一本書，直接在書頁上畫線、寫筆記，下次打開都還在。</p></div><button className="primary-button" onClick={() => openBook()}>打開書本</button></section>
+          {view === "home" && <HomeBody today={today} signIn={!needsSignIn ? "none" : account.expired ? "expired" : "new"} onHexagram={openHexagram} onScenario={openScenario} onCasting={() => show("casting")} onHexagrams={() => show("hexagrams")} onBook={() => openBook()} onSignIn={() => show("progress")} />}
 
           <section className="integration-section" hidden={view !== "paths"} aria-labelledby="integration-title">
             <div className="section-title"><div><p className="section-kicker">融會地圖</p><h2 id="integration-title">四條知識主線</h2></div><p>課程不是十八座孤島。沿著主線複習，能看到概念如何層層推導。</p></div>

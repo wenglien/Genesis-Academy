@@ -25,9 +25,6 @@
 .related-tabs button { min-height: 44px; font-size: 14px; }
 .related-tabs ~ .section-block { margin-top: 34px; }
 
-/* 首頁 */
-.curriculum-hero.compact { min-height: 0; grid-template-columns: 1fr auto; }
-.curriculum-hero.compact .gua { width: 132px; margin-right: 46px; color: #e9e3d5; }
 .quiz-groups button > small { white-space: normal; line-height: 1.45; }
 
 /* 白話課程：沿用課程研讀的雙欄版面 */
@@ -154,7 +151,6 @@
   .related-tabs button { padding-inline: 14px; }
   .related-tabs ~ .section-block { margin-top: 24px; }
   .practice-question h3, .practice-result > h3 { scroll-margin-top: 76px; }
-  .curriculum-hero.compact .gua { display: none; }
   .beginner-reader { min-height: 0; margin-top: 0; }
   .beginner-reader > aside { padding: 14px 20px 18px; display: grid; grid-template-columns: 1fr auto; column-gap: 18px; align-items: center; }
   .beginner-reader > aside .back-button { grid-column: 1; min-height: 44px; margin: 0; justify-self: start; }

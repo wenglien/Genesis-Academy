@@ -3,11 +3,10 @@
 /* 文字 */
 h1, h2, h3, h4, h5 { text-wrap: balance; }
 p, dd, li, small { text-wrap: pretty; }
-.welcome h1 em { display: inline-block; }
 
 /* 圓角：容器 14，控制項 10 */
-.curriculum-hero, .bagua-study, .bagua-board, .trigram-sheet, .hexagram-grid, .hexagram-sheet, .hexagram-detail, .lesson-reader, .beginner-source .lesson-diagram, .integration-grid > article, .classical-grid > article, .bagua-section, .record-lessons, .practice-case blockquote, .cast-panel, .record-week, .quiz-section, .draw-ritual, .deck-stage, .draw-reading, .three-readings > section, .ai-reading, .side-note, .deeper-invite, .deeper-result, .deeper-page blockquote, .canon-grid blockquote, .deep-case, .pitfall-box, .mastery-box, .comparison-box { border-radius: var(--radius); }
-.curriculum-hero, .hexagram-grid, .record-lessons, .lesson-reader, .hexagram-sheet, .hexagram-detail { overflow: hidden; overflow: clip; }
+.bagua-study, .bagua-board, .trigram-sheet, .hexagram-grid, .hexagram-sheet, .hexagram-detail, .lesson-reader, .beginner-source .lesson-diagram, .integration-grid > article, .classical-grid > article, .bagua-section, .record-lessons, .practice-case blockquote, .cast-panel, .record-week, .quiz-section, .draw-ritual, .deck-stage, .draw-reading, .three-readings > section, .ai-reading, .side-note, .deeper-invite, .deeper-result, .deeper-page blockquote, .canon-grid blockquote, .deep-case, .pitfall-box, .mastery-box, .comparison-box { border-radius: var(--radius); }
+.hexagram-grid, .record-lessons, .lesson-reader, .hexagram-sheet, .hexagram-detail { overflow: hidden; overflow: clip; }
 .primary-button, .quiz-groups button, .quiz-options label, .quiz-list label, .practice-option, .practice-links button, .practice-actions > button, .quiz-actions > button, .beginner-links button, .deeper-invite button, .reader-actions .complete-button, .ai-reading > button, .casting-steps span, .draw-ritual textarea, .practice-case textarea, .trigram, .figure-row, .figure-flow, .figure-compass, .deeper-myths > div, .quiz-intro, .question-hint, .card-slot, .integration-grid button { border-radius: var(--radius-control); }
 .practice-option, .deeper-myths > div { overflow: hidden; }
 

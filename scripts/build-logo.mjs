@@ -83,6 +83,9 @@ export function emblem({ still = false, square = false, scale = 1 } = {}) {
 @media (prefers-reduced-motion:reduce){.seed{display:none}}`}</style>${defs}${tail}${square ? '<rect width="200" height="200" fill="url(#sky)"/>' : '<circle cx="100" cy="100" r="100" fill="url(#sky)"/><circle cx="100" cy="100" r="99.500" fill="none" stroke="#fff" stroke-opacity=".09"/>'}<g transform="translate(100 100)"><g class="stars">${stars(square ? 40 : 26, 74, square ? 136 : 96)}</g><g transform="scale(${scale})">${body}</g></g></svg>`;
 }
 
+/** 首頁夜空裡的背景：只有三圈八卦軌道，沒有底色。 */
+export const orbits = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-90 -90 180 180"><style>.ring{fill:none;stroke:${colors.cream}}</style><g opacity=".085">${rings([58, 69, 80], 3.4, 36, 7)}</g><circle r="88" fill="none" stroke="${colors.gold}" stroke-width=".4" opacity=".3"/></svg>`;
+
 /** 小尺寸用：只留太極、紅點和一圈粗一點的軌道。 */
 export function mark({ ring = true } = {}) {
   const radius = ring ? 58 : 84;
@@ -102,7 +105,7 @@ export function lockup(tone) {
 if (process.argv[1]?.endsWith("build-logo.mjs")) {
   const folder = new URL("../public/brand/", import.meta.url);
   await mkdir(folder, { recursive: true });
-  const files = { "logo.svg": emblem(), "logo-still.svg": emblem({ still: true }), "icon.svg": emblem({ still: true, square: true, scale: 0.98 }), "mark.svg": mark(), "favicon.svg": mark({ ring: false }), "lockup.svg": lockup("light"), "lockup-dark.svg": lockup("dark") };
+  const files = { "logo.svg": emblem(), "logo-still.svg": emblem({ still: true }), "icon.svg": emblem({ still: true, square: true, scale: 0.98 }), "mark.svg": mark(), "orbits.svg": orbits(), "favicon.svg": mark({ ring: false }), "lockup.svg": lockup("light"), "lockup-dark.svg": lockup("dark") };
   for (const [name, svg] of Object.entries(files)) await writeFile(new URL(name, folder), svg);
   console.log(Object.entries(files).map(([name, svg]) => `${name} ${(svg.length / 1024).toFixed(1)} KB`).join("\n"));
 }

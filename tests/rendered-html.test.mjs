@@ -7,9 +7,9 @@ import { dailyPick, dayNumber, streak } from "../app/study-log.mjs";
 import { drawCards, freshDeck, randomIndex, shuffleDeck } from "../app/card-deck.mjs";
 
 test("renders the complete Taiyi curriculum and study tools", async () => {
-  const html = (await Promise.all(["page.tsx", "hexagram-detail.tsx", "beginner-reader.tsx", "content.ts", "deep-content.ts", "hexagram-details.ts"].map((file) => readFile(new URL(`../app/${file}`, import.meta.url), "utf8")))).join("\n");
+  const html = (await Promise.all(["page.tsx", "home-view.tsx", "hexagram-detail.tsx", "beginner-reader.tsx", "content.ts", "deep-content.ts", "hexagram-details.ts"].map((file) => readFile(new URL(`../app/${file}`, import.meta.url), "utf8")))).join("\n");
   assert.match(html, /有點易思/);
-  assert.match(html, /今日一卦/);
+  assert.match(html, /學完十八課/);
   assert.match(html, /六十四卦全庫/);
   assert.match(html, /本經 · 卦辭/);
   assert.match(html, /卦代表什麼？/);
@@ -268,14 +268,51 @@ test("quotes hexagram texts in the deeper lessons the same way as the hexagram l
   assert.ok(checked >= 2);
 });
 
-test("keeps the home page short and leaves every other page reachable", async () => {
+test("leaves every page reachable from the home page or its tabs", async () => {
   const page = await read("page.tsx");
-  const home = page.slice(page.indexOf("const homeSections"), page.indexOf("const castingStep"));
-  assert.equal(home.match(/icon: "/g).length, 4);
-  assert.doesNotMatch(page, /curriculum-stats/);
+  const home = await read("home-view.tsx");
+  for (const action of ["onLesson", "onHexagram", "onScenario", "onCasting", "onHexagrams", "onBook", "onSignIn"]) {
+    assert.match(home, new RegExp(`onClick=\\{(?:\\(\\) => )?${action}\\b`), action);
+    assert.match(page, new RegExp(`${action}=\\{`), action);
+  }
   const related = page.match(/const relatedViews[^;]+;/)[0];
   for (const view of ["paths", "quiz", "bagua", "glossary", "cases"]) assert.match(related, new RegExp(`"${view}"`));
   assert.match(page, /show\("about"\)/);
+});
+
+test("draws the learner's own hexagram from the six stages", async () => {
+  const { growth, learningGua } = await load("learning-gua.ts");
+  const { hexagrams, lessons } = await load("content.ts");
+  const name = (number) => hexagrams[number - 1].name;
+  // 照順序學，會依次經過十二消息卦裡陽氣漸長的七個卦。
+  assert.deepEqual(growth.map(name), ["坤", "復", "臨", "泰", "大壯", "夬", "乾"]);
+  const upTo = (count) => learningGua(lessons.slice(0, count).map(({ id }) => id));
+  assert.deepEqual(upTo(0).lines.map(({ lessons: ids }) => ids.length), [4, 4, 4, 2, 3, 1]);
+  const seen = [name(upTo(0).now)];
+  for (let count = 1; count <= 18; count++) { const now = name(upTo(count).now); if (now !== seen.at(-1)) seen.push(now); }
+  assert.deepEqual(seen, growth.map(name));
+  assert.equal(upTo(3).nextLesson, 4);
+  assert.equal(name(upTo(3).now), "坤", "整個階段學完，線才接起來");
+  assert.deepEqual([upTo(9).current, upTo(9).nextLesson, name(upTo(9).now), name(upTo(9).becomes)], [2, 10, "臨", "泰"]);
+  assert.deepEqual([upTo(18).current, upTo(18).nextLesson, upTo(18).becomes], [null, null, null]);
+  // 跳著學也要是一個真的卦：先學完第三階段，只有第三條是陽線，是謙。
+  assert.equal(name(learningGua([9, 10, 11, 12]).now), "謙");
+  assert.equal(learningGua([9, 10, 11, 12]).nextLesson, 1);
+});
+
+test("keeps the home page gentle", async () => {
+  const { scenarios } = await load("scenarios.ts");
+  const home = await read("home-view.tsx");
+  // 對方提到不想活的那一題，不能隨機出現在首頁當引言。
+  const crisis = scenarios.filter(({ quote }) => /活著|不想活|死/.test(quote));
+  assert.deepEqual(crisis.map(({ topic }) => topic), ["情緒危機"]);
+  assert.match(home, /scenarios\.filter\(\(\{ topic \}\) => topic !== "情緒危機"\)/);
+  // 日曆用大象的行動建議，不用可能很嚇人的爻辭，也說清楚不是占卜。
+  assert.match(home, /\{detail\.image\}/);
+  assert.doesNotMatch(home, /detail\.lines/);
+  assert.match(home, /不是占卜結果/);
+  const { hexagramDetails } = await load("hexagram-details.ts");
+  for (const { image, imagePlain } of hexagramDetails) { assert.ok(image.length <= 40 && imagePlain.length > 8, image); assert.doesNotMatch(imagePlain, /凶|屍|血/); }
 });
 
 test("draws every trigram scene and gives every scenario topic an icon", async () => {

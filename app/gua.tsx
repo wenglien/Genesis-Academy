@@ -1,13 +1,8 @@
-import { hexagrams, trigrams } from "./content";
+import { trigrams } from "./content";
 import type { LessonFigure } from "./beginner-lessons";
 
+export { codeOf } from "./content";
 export const lineNames = ["初", "二", "三", "四", "五", "上"];
-
-/** 由下往上的卦畫，例如屯卦是 100010。 */
-export function codeOf(number: number) {
-  const { upper, lower } = hexagrams[number - 1];
-  return [lower, upper].map((name) => trigrams.find((item) => item.name === name)?.code ?? "").join("");
-}
 
 type GuaProps = { code: string; hot?: number[]; drawn?: number; label?: string };
 
