@@ -40,7 +40,11 @@
 .topic-chart.is-square td + td { border-left: 1px solid var(--line); }
 .topic-chart.is-square > p { text-align: center; }
 
-/* 小象傳：跟在每一條爻的白話後面，說明為什麼 */
+/* 每一條爻：直譯、怎麼理解、放進生活、小象傳的理由 */
+.hex-lines .hex-plain { color: var(--ink); font-weight: 600; }
+.hex-lines .hex-meaning { margin-top: 8px; font-size: 17px; line-height: 1.85; }
+.hex-lines .hex-life { margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: var(--a-green, #e6eee7); color: var(--ink); line-height: 1.75; }
+.hex-lines .hex-life b { margin-right: 10px; color: var(--pine); font-size: 14px; white-space: nowrap; }
 .hex-lines .hex-why { margin-top: 10px; padding-left: 14px; border-left: 2px solid var(--a-red-line, #dfb9ae); color: var(--muted); font-size: 15px; }
 .hex-why em { display: block; color: var(--ink); font: 500 16px/1.7 var(--serif); }
 
@@ -77,5 +81,15 @@
 .book-remember { padding: 14px 20px; background: #e7ede4; }
 .book-remember b { color: var(--pine); font-size: 17px; }
 .book-remember p { font-size: 21px; line-height: 1.6; }
+.book-reading { min-height: 100%; display: flex; flex-direction: column; }
+.book-page .book-reading > .book-part { margin-bottom: 10px; }
+.book-reading > section { padding: 12px 0 13px; border-bottom: 1px solid #e0d7c5; display: grid; grid-template-columns: 44px 1fr; gap: 20px; }
+.is-full.book-reading > section { padding: 8px 0 9px; }
+.book-page .book-reading .gua { width: 44px; margin-top: 5px; color: #c6bda9; }
+.book-page .book-reading h4 { margin: 0 0 5px; color: var(--red); font-size: 19px; line-height: 1.5; }
+.book-reading h4 span { margin-left: 14px; color: var(--ink); font-weight: 500; }
+.book-reading p { font-size: 18px; line-height: 1.6; }
+.book-page .book-reading .book-life { margin-top: 5px; color: #3d5a4c; }
+.book-reading .book-life b { margin-right: 10px; color: var(--pine); font-weight: 600; }
 .book-topics + .book-topics { margin-top: 20px; }
 .book-topics h4 small { margin-left: 14px; color: var(--muted); font-size: 16px; font-weight: 400; }

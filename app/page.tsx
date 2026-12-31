@@ -208,12 +208,13 @@ export default function Home() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   }
 
-  function navigate(next: View, id: number | null = null, { replace = false, top = false } = {}) {
+  /** top：換好頁之後捲到哪裡；true 是最上面，沒給就不動。 */
+  function navigate(next: View, id: number | null = null, { replace = false, top = false }: { replace?: boolean; top?: boolean | number } = {}) {
     const hash = next === "home" ? "" : `#/${next}${id ? `/${id}` : ""}`;
     scrollMemory.current[location.hash] = window.scrollY;
     if (hash !== location.hash) history[replace ? "replaceState" : "pushState"](null, "", hash || location.pathname + location.search);
     const direction = next === "book" ? null : directionTo(depthOf(next, id), routeDepth.current);
-    glide(direction, () => applyRoute({ view: next, id }), () => { if (top) window.scrollTo({ top: 0, behavior: "instant" }); });
+    glide(direction, () => applyRoute({ view: next, id }), () => { if (top !== false) window.scrollTo({ top: top === true ? 0 : top, behavior: "instant" }); });
   }
 
   const scrollToTop = () => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -229,9 +230,9 @@ export default function Home() {
     navigate("lesson", id, { top: true });
   }
 
-  function openLessonAt(id: number, step: number) {
+  function openLessonAt(id: number, step: number, top: true | number = true) {
     setReaderAt((last) => ({ id, step, turn: (last?.turn ?? 0) + 1 }));
-    navigate("lesson", id, { top: true });
+    navigate("lesson", id, { top });
   }
 
   const openTopic = (id: number) => navigate("knowledge", id, { top: true });
@@ -343,9 +344,8 @@ export default function Home() {
     if (!origin) return;
     const { id, step, top } = origin;
     setOrigin(null);
-    openLessonAt(id, step);
-    // 等那一步畫好，再捲回剛才的位置。
-    setTimeout(() => window.scrollTo({ top, behavior: "instant" }), 60);
+    // 捲回剛才的位置要等換頁真的完成；用固定的時間去等，慢一點的手機會先捲、再被帶回最上面。
+    openLessonAt(id, step, top);
   }
 
   function nextQuizGroup() {

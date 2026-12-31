@@ -4,6 +4,7 @@ import { codeOf, glossary, hexagrams } from "./content";
 import { deeperLessons } from "./deeper-lessons";
 import { hexagramDetails } from "./hexagram-details";
 import { hexagramWings } from "./hexagram-wings";
+import { hexagramYao } from "./hexagram-yao";
 import { frontOf, topics } from "./yi-topics";
 
 /** 在書裡找相關段落。畫面和伺服器用同一套，所以斷網或 AI 休息時，也查得到書。 */
@@ -41,7 +42,7 @@ const passages: Passage[] = [
     return [
       { key: `h${number}-read`, page: `hexagram-${number}-read`, title, part: "卦辭與大象", text: `${name}卦，${upper}上${lower}下，${theme}。${summary}卦辭：「${detail.judgment}」白話：${detail.judgmentPlain}大象：「${detail.image}」白話：${detail.imagePlain}` },
       { key: `h${number}-life`, page: `hexagram-${number}-read`, title, part: "放進生活裡", text: `${name}卦真正難的地方：${detail.tension}${detail.everydayScene}` },
-      ...[...detail.lines, ...detail.extra ? [detail.extra] : []].map((line, at): Passage => ({ key: `h${number}-${at + 1}`, page: `hexagram-${number}-lines`, title, part: line.name, text: `${name}卦${line.name}：「${line.text}」白話：${line.plain}` })),
+      ...[...detail.lines, ...detail.extra ? [detail.extra] : []].map((line, at): Passage => ({ key: `h${number}-${at + 1}`, page: `hexagram-${number}-yao${at < 3 ? 1 : 2}`, title, part: line.name, text: `${name}卦${line.name}：「${line.text}」白話：${line.plain}${hexagramYao[index][at].meaning}放進生活：${hexagramYao[index][at].life}` })),
       { key: `h${number}-tuan`, page: `hexagram-${number}-tuan`, title, part: "彖傳", text: `${name}卦彖傳：「${hexagramWings[index].judgment.text}」白話：${hexagramWings[index].judgment.plain}` },
       ...hexagramWings[index].lines.map((line, at): Passage => {
         const label = (detail.lines[at] ?? detail.extra!).name;

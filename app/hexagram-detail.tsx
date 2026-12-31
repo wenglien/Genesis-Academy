@@ -21,12 +21,16 @@ type Props = {
   onLesson: (id: number) => void;
 };
 
-// 彖傳與小象傳用到才下載，第一次打開網站不必等它。
-let ready: typeof import("./hexagram-wings") | null = null;
-function useWings(number: number) {
-  const [wings, setWings] = useState(ready);
-  useEffect(() => { if (!ready) import("./hexagram-wings").then((module) => { ready = module; setWings(module); }, () => { /* 沒有網路時，先只顯示經文 */ }); }, []);
-  return wings?.hexagramWings[number - 1];
+// 逐爻細讀、彖傳與小象傳用到才下載，第一次打開網站不必等它。
+const load = async () => {
+  const [{ hexagramWings }, { hexagramYao }] = await Promise.all([import("./hexagram-wings"), import("./hexagram-yao")]);
+  return { hexagramWings, hexagramYao };
+};
+let ready: Awaited<ReturnType<typeof load>> | null = null;
+function useNotes(number: number) {
+  const [notes, setNotes] = useState(ready);
+  useEffect(() => { if (!ready) load().then((loaded) => { ready = loaded; setNotes(loaded); }, () => { /* 沒有網路時，先只顯示經文與直譯 */ }); }, []);
+  return notes && { wings: notes.hexagramWings[number - 1], yao: notes.hexagramYao[number - 1] };
 }
 
 const natureOf = (name: string) => trigrams.find((item) => item.name === name)?.nature;
@@ -35,8 +39,13 @@ export function HexagramDetail({ number, open, onTurn, onClose, onOpen, onWrite,
   const item = hexagrams[number - 1];
   const detail = hexagramDetails[number - 1];
   const code = codeOf(number);
-  const wings = useWings(number);
-  const why = (index: number) => wings && <p className="hex-why"><em>小象：{wings.lines[index].text}</em>{wings.lines[index].plain}</p>;
+  const notes = useNotes(number);
+  /** 直譯之後：怎麼理解、放進生活，最後才是古人的理由。 */
+  const reading = (index: number) => notes && <>
+    <p className="hex-meaning">{notes.yao[index].meaning}</p>
+    <p className="hex-life"><b>放進生活</b>{notes.yao[index].life}</p>
+    <p className="hex-why"><em>小象：{notes.wings.lines[index].text}</em>{notes.wings.lines[index].plain}</p>
+  </>;
   const { sheet, close } = useSheet(open, onClose);
   const pairInsight = pairStudies[Math.floor((number - 1) / 2)][2];
 
@@ -73,16 +82,16 @@ export function HexagramDetail({ number, open, onTurn, onClose, onOpen, onWrite,
       <section>
         <h4>讀原文</h4>
         <div className="hex-quote"><small>本經 · 卦辭</small><blockquote>{detail.judgment}</blockquote><p>{detail.judgmentPlain}</p></div>
-        {wings && <div className="hex-quote"><small>易傳 · 彖傳（為什麼這樣說）</small><blockquote>{wings.judgment.text}</blockquote><p>{wings.judgment.plain}</p></div>}
+        {notes && <div className="hex-quote"><small>易傳 · 彖傳（為什麼這樣說）</small><blockquote>{notes.wings.judgment.text}</blockquote><p>{notes.wings.judgment.plain}</p></div>}
         <div className="hex-quote"><small>易傳 · 大象</small><blockquote>{detail.image}</blockquote><p>{detail.imagePlain}</p></div>
       </section>
 
       <section>
         <h4>從六爻看變化</h4>
-        <p className="hex-note">六個階段，由下往上讀。紅色是正在看的那一爻，「小象」說明為什麼。</p>
+        <p className="hex-note">六個階段，由下往上讀，紅色是正在看的那一爻。先看白話和生活例子，再看「小象」怎麼說明理由。</p>
         <ol className="hex-lines">
-          {detail.lines.map((line, index) => <li key={line.name}><Gua code={code} hot={[index + 1]} /><div><b>{line.name}</b><blockquote>{line.text}</blockquote><p>{line.plain}</p>{why(index)}</div></li>)}
-          {detail.extra && <li><Gua code={code} hot={[1, 2, 3, 4, 5, 6]} /><div><b>{detail.extra.name}</b><blockquote>{detail.extra.text}</blockquote><p>{detail.extra.plain}</p>{why(6)}</div></li>}
+          {detail.lines.map((line, index) => <li key={line.name}><Gua code={code} hot={[index + 1]} /><div><b>{line.name}</b><blockquote>{line.text}</blockquote><p className="hex-plain">{line.plain}</p>{reading(index)}</div></li>)}
+          {detail.extra && <li><Gua code={code} hot={[1, 2, 3, 4, 5, 6]} /><div><b>{detail.extra.name}</b><blockquote>{detail.extra.text}</blockquote><p className="hex-plain">{detail.extra.plain}</p>{reading(6)}</div></li>}
         </ol>
       </section>
 

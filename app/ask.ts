@@ -23,6 +23,7 @@ export function suggestionsFor(id: string): string[] {
   }
   if (page.kind === "hexagram") {
     const { name } = hexagrams[page.hexagram - 1];
+    if (page.part === "yao1" || page.part === "yao2") return [`「${name}」${page.part === "yao1" ? "第二爻" : "第五爻"}可以用在工作上嗎？`, `「${name}」哪一條爻最需要小心？`, "為什麼要由下往上讀？"];
     if (page.part === "tuan") return [`「${name}」的彖傳在說什麼？`, "什麼是「剛中而應」？", "彖傳和卦辭有什麼不同？"];
     if (page.part === "image") return [`「${name}」哪一條爻最需要小心？`, "「位不當」是什麼意思？", "小象傳是誰寫的？"];
     const other = relationsOf(page.hexagram)[0];

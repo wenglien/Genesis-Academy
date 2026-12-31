@@ -6,6 +6,7 @@ import { deeperLessons } from "./deeper-lessons";
 import { Figure, Gua, codeOf } from "./gua";
 import { hexagramDetails } from "./hexagram-details";
 import { hexagramWings, phrasesIn } from "./hexagram-wings";
+import { hexagramYao } from "./hexagram-yao";
 import { Emblem } from "./brand";
 import { TopicChart } from "./topic-chart";
 import { frontOf, topicGroups, topics } from "./yi-topics";
@@ -54,7 +55,7 @@ function LessonContent({ id, part }: { id: number; part: LessonPage }) {
   }
 }
 
-function HexagramContent({ number, part }: { number: number; part: "read" | "lines" | "tuan" | "image" }) {
+function HexagramContent({ number, part }: { number: number; part: "read" | "lines" | "yao1" | "yao2" | "tuan" | "image" }) {
   const item = hexagrams[number - 1];
   const detail = hexagramDetails[number - 1];
   const code = codeOf(number);
@@ -85,6 +86,21 @@ function HexagramContent({ number, part }: { number: number; part: "read" | "lin
     <ol className="book-yao">{reasons.map(({ text, plain }, index) => <li key={index}>{index < 6 ? <Gua code={code[index]} /> : <i />}<b>{(detail.lines[index] ?? detail.extra!).name}</b><div><p>{text}</p><small>{plain}</small></div></li>).reverse()}</ol>
     <div className="book-lines" />
   </>;
+  if (part === "yao1" || part === "yao2") {
+    const from = part === "yao1" ? 0 : 3;
+    const all = [...detail.lines, ...detail.extra ? [detail.extra] : []];
+    return <div className={`book-reading ${from && detail.extra ? "is-full" : ""}`}>
+      <p className="book-part">六爻細讀 · 由下往上{part === "yao1" ? "，先讀下卦" : "，再讀上卦"}</p>
+      {all.slice(from, from ? undefined : 3).map((line, at) => {
+        const index = from + at, { meaning, life } = hexagramYao[number - 1][index];
+        return <section key={line.name}>
+          <Gua code={code} hot={index < 6 ? [index + 1] : [1, 2, 3, 4, 5, 6]} />
+          <div><h4>{line.name}<span>{line.text}</span></h4><p>{meaning}</p><p className="book-life"><b>放進生活</b>{life}</p></div>
+        </section>;
+      })}
+      <div className="book-lines" />
+    </div>;
+  }
   const lines = [...detail.lines.map((line, index) => ({ ...line, code: code[index] })), ...detail.extra ? [{ ...detail.extra, code: "" }] : []];
   return <>
     <h3>{item.name}卦六爻</h3>
