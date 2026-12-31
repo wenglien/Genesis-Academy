@@ -583,3 +583,70 @@ test("explains a failed Google sign-in without echoing text from the address", a
   assert.match(await read("auth.ts"), /onAPIError: \{ errorURL: "\/#\/progress" \}/);
   for (const file of ["page.tsx", "book-reader.tsx"]) assert.match(await read(file), /<SignInNotice account=\{account\}/, file);
 });
+
+test("bends the page like paper that cannot stretch", async () => {
+  const { EYE, PAGE_RATIO, POINT, bendPage, edgeOf, flat, seenEdge, turnedFor } = await load("page-bend.ts");
+  const columns = 36, rows = 20;
+  const at = (points, row, column) => { const index = (row * (columns + 1) + column) * POINT; return [...points.slice(index, index + 3)]; };
+  const far = (a, b) => Math.hypot(...a.map((value, axis) => value - b[axis]));
+  // 躺平的時候要和底下的書頁完全重疊，換回真正的書頁才不會跳一下。不論當時想彎成什麼樣子。
+  for (const [turned, side] of [[0, 1], [1, -1]]) for (const curl of [-2, 0, 2]) {
+    const points = bendPage({ turned, curl, grip: 1, lag: 1.3, tilt: 0.8, rise: 0.1 }, columns, rows);
+    for (const [row, column] of [[0, 0], [0, columns], [rows, columns], [10, 18]]) assert.ok(far(at(points, row, column), [side * column / columns, row / rows * PAGE_RATIO, 0]) < 0.002, `${turned} ${curl}`);
+  }
+  for (const bend of [{ turned: 0.2, curl: 2 }, { turned: 0.5, curl: -1.6 }, { turned: 0.7, curl: 1.5, tilt: 1.2 }]) for (const grip of [0, PAGE_RATIO / 2, PAGE_RATIO]) {
+    const points = bendPage({ lag: 1.35, tilt: 0, rise: 0, ...bend, grip }, columns, rows);
+    for (let row = 0; row <= rows; row += 5) {
+      // 橫的方向一點都沒有拉長，書脊也沒有離開原位。
+      const step = (column) => { const a = at(points, row, column - 1), b = at(points, row, column); return Math.hypot(a[0] - b[0], a[2] - b[2]); };
+      for (let column = 1; column <= columns; column++) assert.ok(Math.abs(step(column) - 1 / columns) < 1e-5);
+      assert.ok(far(at(points, row, 0), [0, row / rows * PAGE_RATIO, 0]) < 1e-5);
+    }
+    for (let index = 0; index < points.length; index += POINT) {
+      assert.ok(points[index + 2] >= -1e-6, "紙不能穿到桌面底下");
+      assert.ok(Math.abs(Math.hypot(points[index + 3], points[index + 4], points[index + 5]) - 1) < 1e-4);
+    }
+  }
+  // 抓下角，下角先走；抓上角，上角先走。
+  const edge = (grip, row) => at(bendPage({ ...flat(0.35), curl: 1.6, lag: 1.35, grip }, columns, rows), row, columns)[0];
+  assert.ok(edge(PAGE_RATIO, rows) < edge(PAGE_RATIO, 0) - 0.2);
+  assert.ok(edge(0, 0) < edge(0, rows) - 0.2);
+  // 手指往左，書頁只會越翻越多；外緣看起來就在手指底下。
+  for (const curl of [-1.8, 0, 1.8]) for (let seen = 1, last = -1; seen >= -1; seen -= 0.05) {
+    const turned = turnedFor(seen, curl);
+    assert.ok(turned >= last - 1e-6);
+    last = turned;
+    if (Math.abs(seen) < 0.6) { const { x, z } = edgeOf(turned, curl); assert.ok(Math.abs(x * EYE / (EYE - z) - seen) < 0.02, `${curl} ${seen}`); assert.ok(Math.abs(seenEdge(turned, curl) - seen) < 0.001); }
+  }
+});
+
+test("curves the page the way the hand moves it", async () => {
+  const { easeTo, flightBend, heldBend } = await load("page-turn.ts");
+  const { flat } = await load("page-bend.ts");
+  const hold = { progress: 0.4, way: 1, pace: 0, up: 0, grip: 1 };
+  assert.ok(heldBend(hold).curl > 1, "往左拉，外緣先走");
+  assert.equal(heldBend({ ...hold, way: -1 }).curl, -heldBend(hold).curl, "往右拉，彎向另一邊");
+  assert.ok(heldBend({ ...hold, pace: 3 }).curl > heldBend(hold).curl + 0.3, "拉得快，彎得深");
+  assert.ok(heldBend({ ...hold, up: 0.3 }).tilt > 0.5 && heldBend({ ...hold, up: -0.3 }).tilt < -0.5);
+  assert.ok(flightBend(0.6, 3, 1, false).curl < -0.5, "放手後，外緣落在後面");
+  assert.ok(Math.abs(flightBend(0.999, 0.01, 1, false).curl) < 0.01, "停下來就平了");
+  assert.ok(flightBend(0.1, 3, 1, true).curl > 1 && flightBend(0.9, -3, 0, true).curl < -1, "按按鈕翻，也像有手拉著");
+  const bend = flat(0.5);
+  let frames = 0;
+  while (easeTo(bend, heldBend(hold), 1 / 60, 0.09)) { assert.ok(bend.curl <= heldBend(hold).curl); frames++; }
+  assert.ok(frames > 10 && frames < 60);
+});
+
+test("draws the same page decorations when a page is bending", async () => {
+  // 翻頁時的書頁是照著版面重畫的。書頁的樣式改了，page-picture.ts 也要一起改，翻頁才不會閃一下。
+  const picture = await read("page-picture.ts");
+  const css = await read("book.css");
+  assert.match(css, /\.book-page::after \{[^}]*linear-gradient\(90deg, rgba\(80,60,35,\.2\), rgba\(80,60,35,\.05\) 4%, transparent 11%\)/);
+  assert.match(picture, /\[0, "rgba\(80,60,35,\.2\)"\], \[0\.04, "rgba\(80,60,35,\.05\)"\], \[0\.11,/);
+  assert.match(css, /\.book-lines \{[^}]*repeating-linear-gradient\(transparent 0 42px, #ddd4c2 42px 44px\)/);
+  assert.match(picture, /every: 44, from: 42, color: "#ddd4c2"/);
+  // 會畫的只有這些：底色、實線與點線、圓角、文字、卦畫。出現別的就要補上，再用全部書頁比對一次。
+  const pages = css.slice(css.indexOf(".book-page :is(h1"), css.indexOf("/* 目錄 */")).split("\n").filter((line) => !/is-cover|book-cover/.test(line)).join("\n");
+  assert.deepEqual([...pages.matchAll(/gradient|box-shadow|filter|text-decoration|clip-path|url\(|dashed|opacity|text-shadow|::before/g)].map(([word]) => word), ["gradient"]);
+  assert.deepEqual([...pages.matchAll(/transform: ([^;]+);/g)].map(([, value]) => value), ["rotate(180deg)"]);
+});

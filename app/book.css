@@ -51,6 +51,7 @@ html:has(.book) { overflow: hidden; overscroll-behavior: none; }
 .book-slot:is(.is-left-side, .is-right-side) { box-shadow: 0 10px 30px rgba(60,45,25,.28); }
 .book-slot:is(.is-front, .is-back) { z-index: 3; box-shadow: 0 0 26px rgba(60,45,25,.3); }
 .book-slot.is-waiting { z-index: 0; }
+.book-leaf { position: absolute; z-index: 4; display: none; pointer-events: none; }
 .book-slot.is-hidden { visibility: hidden; }
 .book-shade { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(90deg, rgba(40,30,15,.75), rgba(40,30,15,.32) 45%, rgba(40,30,15,.12)); }
 .book-slot.at-left > .book-shade { transform: scaleX(-1); }

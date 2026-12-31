@@ -11,7 +11,7 @@ import { PAGE_HEIGHT, PAGE_WIDTH, addPoint, drawStroke, inkColors, inkSizes, mak
 import { SignInNotice } from "./account-card";
 import type { Account } from "./use-account";
 import { useInk, type SyncStatus } from "./use-ink";
-import { usePageTurn } from "./use-page-turn";
+import { usePageTurn, type Turn } from "./use-page-turn";
 
 const LAST_PAGE = "taiyi-book-page";
 const blank: Stroke[] = [];
@@ -49,6 +49,8 @@ function InkCanvas({ strokes, scale }: { strokes: Stroke[]; scale: number }) {
   return <canvas ref={canvas} aria-hidden="true" />;
 }
 
+const inkOf = (page: HTMLElement) => { const canvas = page.querySelector("canvas"); return canvas && painted.get(canvas)?.length ? canvas : null; };
+
 type PageProps = { index: number; strokes: Stroke[]; scale: number; onOpen: (index: number) => void };
 
 const Page = memo(function Page({ index, strokes, scale, onOpen }: PageProps) {
@@ -67,12 +69,14 @@ type Gesture =
   | { kind: "draw"; pointer: number; id: string; box: Box; canvas: HTMLCanvasElement; stroke: Stroke; before: Stroke[]; ahead: number[] }
   | { kind: "erase"; pointer: number; id: string; box: Box; before: Stroke[]; x: number; y: number }
   /** pulling：已經拖著書頁走。cover：點在封面上，放開就翻開。 */
-  | { kind: "swipe"; pointer: number; x: number; y: number; pulling: boolean; cover: boolean };
+  | { kind: "swipe"; pointer: number; x: number; y: number; at: number; pulling: boolean; cover: boolean };
 type Tool = InkTool | "eraser";
 const tools: { id: Tool; name: string; icon: IconName }[] = [{ id: "pen", name: "筆", icon: "pen" }, { id: "marker", name: "螢光筆", icon: "marker" }, { id: "eraser", name: "橡皮擦", icon: "eraser" }];
 const ERASER = 9;
 /** 透明畫布平常的邊長，夠寫一個字；線拉得更長才放大。 */
 const LIVE_SIZE = 300;
+/** 手指要移動多少才算在拖，手抖不算。 */
+const SLACK = 7;
 /** 剛停筆，或接觸面積太大、同時好幾點，多半是手掌，不拿來翻頁。iPad 的指尖約 40 到 80。 */
 const PALM = { afterPen: 800, width: 110 };
 
@@ -99,6 +103,7 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
   const [homeTip, setHomeTip] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const volume = useRef<HTMLDivElement>(null);
+  const leaf = useRef<HTMLCanvasElement>(null);
   const live = useRef<HTMLCanvasElement>(null);
   const inkFrame = useRef(0);
   /** 透明畫布目前蓋住畫面上的哪一塊正方形。 */
@@ -114,7 +119,16 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
   const canRedo = notes.future.some(({ id }) => visible.includes(id));
 
   const shiftOf = useCallback((index: number) => !spread ? 0 : index === 0 ? -0.25 : index === bookPages.length - 1 ? 0.25 : 0, [spread]);
-  const turning = usePageTurn({ volume, page, spread, onPage, shiftOf });
+  const sheetOf = useCallback(({ from, to }: Turn) => {
+    const sides = (index: number): [number | null, number | null] => spread ? spreadOf(index) : [null, index];
+    const front = sides(Math.min(from, to))[1], back = sides(Math.max(from, to))[0];
+    return { front, back, hard: [front, back].some((index) => index !== null && isCover(index)) };
+  }, [spread]);
+  // 前後各一頁先畫好疊在底下，手指一拖就有東西可以翻。等停下來再換，不和書寫、翻頁搶時間。
+  const [near, setNear] = useState(page);
+  const upcoming = useCallback(() => ([1, -1] as const).map((direction) => ({ from: near, to: turnFrom(near, direction, spread) })).filter(({ from, to }) => from !== to).map(sheetOf), [near, sheetOf, spread]);
+  const busy = useCallback(() => gesture.current !== null, []);
+  const turning = usePageTurn({ volume, canvas: leaf, page, spread, scale: size ? scale : 0, onPage, shiftOf, sheetOf, upcoming, inkOf, busy });
   const { turn } = turning;
 
   function open(to: number) {
@@ -128,8 +142,6 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
   useEffect(() => { latestOpen.current = open; });
   const openFromPage = useCallback((to: number) => latestOpen.current(to), []);
 
-  // 前後各一頁先畫好疊在底下，手指一拖就有東西可以翻。等停下來再換，不和書寫、翻頁搶時間。
-  const [near, setNear] = useState(page);
   useEffect(() => {
     if (turn || near === page) return;
     let timer: ReturnType<typeof setTimeout>;
@@ -164,19 +176,20 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
   useEffect(() => { latestFlip.current = flip; });
   useEffect(() => {
     const element = stage.current!;
-    let total = 0, locked = false, quiet: ReturnType<typeof setTimeout>;
+    let total = 0, locked = false, last = -Infinity;
     const onWheel = (event: WheelEvent) => {
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       event.preventDefault();
-      clearTimeout(quiet);
-      quiet = setTimeout(() => { total = 0; locked = false; }, 140);
+      // 手指離開一下子才算下一次。看事件本身的時間，畫面忙的時候才不會一次翻好幾頁。
+      if (event.timeStamp - last > 140) { total = 0; locked = false; }
+      last = event.timeStamp;
       total += event.deltaX;
       if (locked || Math.abs(total) < 40) return;
       locked = true;
       latestFlip.current(total > 0 ? 1 : -1);
     };
     element.addEventListener("wheel", onWheel, { passive: false });
-    return () => { clearTimeout(quiet); element.removeEventListener("wheel", onWheel); };
+    return () => element.removeEventListener("wheel", onWheel);
   }, []);
 
   /** 正在寫的這一筆畫在最上層的透明畫布。畫布只有筆跡周圍那麼大，每一格要更新的範圍很小，寫起來才跟得上。 */
@@ -241,7 +254,7 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
     const touches = event.pointerType === "touch" && !finger;
     if (gesture.current?.kind === "swipe") {
       // 第二根手指或筆碰到紙，代表剛才那是手掌：書頁彈回去。
-      if (gesture.current.pulling) turning.release(false);
+      if (gesture.current.pulling) turning.release(event.timeStamp, false);
       gesture.current = null;
       if (touches) return;
     }
@@ -257,7 +270,7 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
     if (touches || !element || !id) {
       if (touches && !(event.isPrimary && event.timeStamp - penAt.current > PALM.afterPen && Math.max(event.width, event.height) < PALM.width)) return;
       stage.current!.setPointerCapture(event.pointerId);
-      gesture.current = { kind: "swipe", pointer: event.pointerId, x: clientX, y: clientY, pulling: false, cover: Boolean(target?.closest(".is-cover")) };
+      gesture.current = { kind: "swipe", pointer: event.pointerId, x: clientX, y: clientY, at: event.timeStamp, pulling: false, cover: Boolean(target?.closest(".is-cover")) };
       return;
     }
     if (!ink) return;
@@ -292,21 +305,24 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
   }
 
   function pull(event: ReactPointerEvent, active: Extract<Gesture, { kind: "swipe" }>) {
-    if (active.pulling) { turning.pull(event.clientX); return; }
+    if (active.pulling) { turning.pull(event.clientX, event.clientY, event.timeStamp); return; }
     const dx = event.clientX - active.x, dy = event.clientY - active.y;
-    if (Math.hypot(dx, dy) < 7) return;
+    if (Math.hypot(dx, dy) < SLACK) return;
     if (Math.abs(dx) < Math.abs(dy)) { gesture.current = null; return; }
     const direction = dx < 0 ? 1 : -1;
+    // 從手指碰到螢幕的地方和時間算起。甩得很快時，系統會把整段移動合併成一次，只看這一次就不知道有多快。
+    const grab = (to: number | null) => turning.grab(active.x - direction * SLACK, active.y, active.at, to);
     const moving = turning.active.current;
-    if (moving && (moving.to > moving.from ? 1 : -1) !== direction) turning.grab(event.clientX, null);
+    if (moving && (moving.to > moving.from ? 1 : -1) !== direction) grab(null);
     else {
       // 上一頁還在翻、又往同一個方向滑：先翻到定位，再接著翻下一頁。
       if (moving) turning.finish();
       const to = turnFrom(page, direction, spread);
       if (to === page) { gesture.current = null; return; }
-      turning.grab(event.clientX, to);
+      grab(to);
     }
     active.pulling = true;
+    turning.pull(event.clientX, event.clientY, event.timeStamp);
   }
 
   function move(event: ReactPointerEvent) {
@@ -370,7 +386,7 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
     if (active.kind !== "swipe") { finish(); return; }
     gesture.current = null;
     const canceled = event.type === "pointercancel";
-    if (active.pulling) turning.release(!canceled);
+    if (active.pulling) turning.release(event.timeStamp, !canceled);
     else if (active.cover && !canceled && !turning.active.current) flip(page === 0 ? 1 : -1);
   }
 
@@ -449,11 +465,13 @@ export function BookReader({ account, page, onPage, onExit, onStudy }: Props) {
 
     <div className="book-stage" ref={stage} onPointerDown={begin} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       {size && <div ref={volume} className={`book-volume ${spread ? "is-spread" : "is-single"} ${!turn && isCover(page) ? "is-closed" : ""} ${page ? "at-end" : ""} ${left === null ? "no-left" : ""} ${right === null ? "no-right" : ""}`} style={{ "--scale": scale, "--before": progress, "--after": 1 - progress } as CSSProperties}>
-        {slots.map(([index, role]) => <div className={`book-slot ${role}`} inert={role.startsWith("is-waiting")} key={index}>
+        {slots.map(([index, role]) => <div className={`book-slot ${role}`} data-index={index} inert={role.startsWith("is-waiting")} key={index}>
           <Page index={index} strokes={ink?.[bookPages[index].id] ?? blank} scale={scale} onOpen={openFromPage} />
           <i className="book-shade" />
         </div>)}
         {turn && !spread && <div className="book-slot is-back at-left" key="blank"><div className="book-page is-left" /><i className="book-shade" /></div>}
+        {/* 正在翻的那張紙，畫成會彎的樣子。 */}
+        <canvas className="book-leaf" ref={leaf} aria-hidden="true" />
       </div>}
       {/* 透明畫布，只放正在寫的那一筆，跟著筆尖移動。 */}
       <canvas className="book-live" ref={live} aria-hidden="true" />

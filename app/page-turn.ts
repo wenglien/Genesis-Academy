@@ -1,3 +1,5 @@
+import { PAGE_RATIO, type Bend } from "./page-bend";
+
 /** 翻頁的計算。turned 是書頁翻過去的程度：0 平放在右邊，1 平放在左邊，中間是立起來的角度。 */
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -42,4 +44,48 @@ export function springStep(turned: number, speed: number, goal: number, seconds:
   const passed = goal ? turned >= edge : turned <= edge;
   const done = passed || (Math.abs(goal - turned) < 0.003 && Math.abs(speed) < 0.08);
   return done ? [goal, 0, true] : [turned, speed, false];
+}
+
+/** 手指怎麼拿著這張紙。 */
+export type Hold = {
+  /** 外緣走了多遠：0 在右邊，1 在左邊。 */
+  progress: number;
+  /** 最近往哪邊拖：1 是往左，-1 是往右。 */
+  way: number;
+  /** 多快，每秒幾頁寬。 */
+  pace: number;
+  /** 比抓住的地方高了多少，以頁高為 1。 */
+  up: number;
+  grip: number;
+};
+type Curve = Omit<Bend, "turned">;
+const within = (value: number, most: number) => clamp(value, -most, most);
+
+/** 拖著的時候：手指拉著的地方走在前面，離手指越遠越慢跟上。拉得越快彎得越深；往上帶，下面的角就會先捲起來。 */
+export const heldBend = ({ way, pace, up, grip }: Hold): Curve => ({
+  curl: way * (1.5 + 0.6 * Math.min(1, pace / 3.5)),
+  grip,
+  lag: way * 1.35,
+  tilt: way * within(up, 0.6) * 2.4,
+  rise: within(-up * PAGE_RATIO * 0.55, 0.16),
+});
+
+/** 放手之後：沒有手拉著，外緣被空氣擋住，落在後面，最後才輕輕躺平。led 是按按鈕翻的，前半段還有手拉著。 */
+export function flightBend(turned: number, speed: number, goal: 0 | 1, led: boolean): Curve {
+  const way = goal ? 1 : -1;
+  const travelled = goal ? turned : 1 - turned;
+  const pulled = led && travelled < 0.3;
+  return { curl: way * (pulled ? 1.7 : -1.05 * Math.min(1, Math.abs(speed) / 2.2)), grip: PAGE_RATIO * 0.82, lag: way * (pulled ? 1.2 : 0.45), tilt: 0, rise: 0 };
+}
+
+/** 讓彎曲慢慢變過去，不會突然換一個形狀。seconds 是過了多久，lazy 是多久跟上三分之二。還在變就回傳 true。 */
+export function easeTo(bend: Bend, goal: Curve, seconds: number, lazy: number) {
+  const share = 1 - Math.exp(-seconds / lazy);
+  let moving = false;
+  for (const key of ["curl", "grip", "lag", "tilt", "rise"] as const) {
+    const gap = goal[key] - bend[key];
+    if (Math.abs(gap) > 0.004) moving = true;
+    bend[key] += gap * share;
+  }
+  return moving;
 }
