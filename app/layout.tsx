@@ -12,6 +12,7 @@ import "./ask.css";
 import "./knowledge.css";
 import "./journal.css";
 import "./glass.css";
+import "./mascot.css";
 import { appleScript } from "./apple-script";
 
 const title = "有點易思｜每天三分鐘，看懂易經";
@@ -21,10 +22,10 @@ const description = "從陰陽、八卦到六十四卦與實占情境，以互�
 export const metadata: Metadata = {
   title,
   description,
-  icons: { icon: "/brand/favicon.svg", shortcut: "/brand/favicon.svg", apple: "/brand/icon-180.png" },
+  icons: { icon: "/brand/favicon.svg?v=2", shortcut: "/brand/favicon.svg?v=2", apple: "/brand/icon-180.png?v=2" },
   appleWebApp: { capable: true, title: "有點易思", statusBarStyle: "default" },
-  openGraph: { title, description, type: "website", images: [{ url: "/brand/og.jpg?v=2", width: 1200, height: 630, alt: "有點易思：每天三分鐘，看懂易經" }] },
-  twitter: { card: "summary_large_image", title, description, images: ["/brand/og.jpg?v=2"] },
+  openGraph: { title, description, type: "website", images: [{ url: "/brand/og.jpg?v=3", width: 1200, height: 630, alt: "有點易思：每天三分鐘，看懂易經" }] },
+  twitter: { card: "summary_large_image", title, description, images: ["/brand/og.jpg?v=3"] },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f3efe5" };

@@ -121,8 +121,8 @@
 [data-apple] :is(.figure-row, .figure-flow, .figure-compass, .lesson-diagram, .mastery-box) { border-color: transparent; border-radius: var(--radius); }
 [data-apple] :is(.practice-option, .quiz-list label, .quiz-groups button) { border-color: transparent; border-radius: 16px; background: var(--cream); }
 [data-apple] :is(.lesson-reader, .quiz-panel) :is(.practice-option, .quiz-list label) { background: var(--a-fill); }
-[data-apple] .practice-option.correct { background: var(--a-green); }
-[data-apple] .practice-option.wrong { background: var(--a-red); }
+[data-apple] .practice-option.practice-option.correct { background: var(--a-green); }
+[data-apple] .practice-option.practice-option.wrong { background: var(--a-red); }
 [data-apple] .quiz-groups button.selected { background: var(--a-feature); }
 [data-apple] .quiz-list label:has(input:checked) { background: var(--a-green); }
 [data-apple] textarea { border-radius: 16px; font-size: var(--body); }

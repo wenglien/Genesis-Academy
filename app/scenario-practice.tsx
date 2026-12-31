@@ -5,6 +5,7 @@ import { beginnerLessons } from "./beginner-lessons";
 import { hexagrams } from "./content";
 import { Gua, codeOf, lineNames } from "./gua";
 import { Icon, topicIcons } from "./icons";
+import { Mascot } from "./mascot";
 import { HexagramScene } from "./scenery";
 import { scenarioStepLabels, scenarios, type Scenario } from "./scenarios";
 
@@ -126,17 +127,17 @@ function ScenarioCase({ scenario, onOpen, onFinish, onHexagram, onLesson }: Omit
   </article>;
 }
 
-type OptionsProps = { options: readonly { text: string; feedback: string }[]; picked: number[]; answer: number; onChoose: (index: number) => void };
+type OptionsProps = { options: readonly { text: string; feedback: string }[]; picked: number[]; answer: number; onChoose: (index: number) => void; /** 小點要不要跳出來回應。只給課程和複習用，情境裡談的是別人的難處。 */ cheer?: boolean };
 
 /** 情境與課程小測共用：選錯可以再選，選對才往下走。 */
-export function Options({ options, picked, answer, onChoose }: OptionsProps) {
+export function Options({ options, picked, answer, onChoose, cheer }: OptionsProps) {
   const solved = picked.includes(answer);
   return <div>{options.map((option, index) => {
     const chosen = picked.includes(index);
     const correct = index === answer;
     return <div className={`practice-option ${chosen ? correct ? "correct" : "wrong" : ""}`} key={option.text}>
       <button onClick={() => onChoose(index)} disabled={solved || chosen}><span aria-hidden="true">{chosen ? correct ? "✓" : "✕" : ["甲", "乙", "丙"][index]}</span>{option.text}</button>
-      <div role="status">{chosen && <p>{option.feedback}</p>}</div>
+      <div role="status" className={cheer && chosen ? "is-cheering" : undefined}>{chosen && <>{cheer && <Mascot mood={correct ? "joy" : "wow"} size={58} />}<p>{option.feedback}</p></>}</div>
     </div>;
   })}</div>;
 }

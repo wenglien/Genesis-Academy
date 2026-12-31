@@ -135,6 +135,8 @@ button.tile:active { scale: .98; }
 .tile-sign-in span b { font: 600 17px/1.4 var(--sans); }
 .tile-sign-in span small { color: var(--muted); font: 15px/1.5 var(--sans); }
 
+/* 右邊留給小點 */
+@media (min-width: 861px) { .hero-words > p:last-child { max-width: 19.5em; } }
 @media (max-width: 1050px) {
   .home-hero { grid-template-columns: minmax(0, 1fr) minmax(330px, 1fr); }
   .hero-gua button { grid-template-columns: 22px 1fr 8.4em; gap: 12px; }

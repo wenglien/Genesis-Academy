@@ -7,6 +7,7 @@ import { hexagrams } from "./content";
 import { Gua, codeOf } from "./gua";
 import { Icon } from "./icons";
 import { JOURNAL_LIMITS, dateOf, frequentCards, isDue, journalText, positions, type JournalEntry } from "./journal";
+import { Mascot } from "./mascot";
 import { dayNumber } from "./study-log.mjs";
 import type { Journal } from "./use-journal";
 
@@ -79,7 +80,7 @@ export function JournalView({ journal, id, today, signedIn, onOpen, onList, onCa
     {id !== null && entries.length > 0 && <p className="journal-problem" role="status">找不到這一則，可能已經在別的裝置刪掉了。</p>}
 
     {!entries.length ? <div className="journal-empty">
-      <span aria-hidden="true">{[3, 5, 64].map((number) => <Gua code={codeOf(number)} key={number} />)}</span>
+      <Mascot mood="calm" size={110} />
       <h3>還沒有日記</h3>
       <p>抽完三張牌之後，按「存進日記」，寫下打算先做的一小步。過一兩週，再回來看後來怎麼了。</p>
       <button className="primary-button" onClick={onCast}>去抽三張牌</button>

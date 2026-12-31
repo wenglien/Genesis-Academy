@@ -146,7 +146,8 @@ html:has(.book) { overflow: hidden; overscroll-behavior: none; }
 .is-cover .book-body { inset: 34px; border: 1px solid rgba(245,239,226,.45); }
 .book-cover { height: 100%; display: grid; justify-items: center; align-content: center; gap: 20px; text-align: center; }
 .book-page.is-cover { background: radial-gradient(circle at 50% 38%, #24483d, #16302a 55%, #0b1614); }
-.book-cover .emblem { margin-bottom: 26px; }
+.book-cover .emblem, .book-cover .mascot { margin-bottom: 26px; }
+.book-cover .mascot { color: #f6eedc; }
 .book-cover h1 { font-size: 68px; font-weight: 500; line-height: 1.2; letter-spacing: .16em; text-indent: .16em; }
 .book-cover p { font-size: 25px; letter-spacing: .08em; }
 .book-cover small { color: #c9d2cc; font-size: 19px; letter-spacing: .08em; }

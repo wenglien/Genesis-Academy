@@ -9,6 +9,7 @@ import { hexagramOrder } from "./hexagram-order";
 import { hexagramWings, phrasesIn } from "./hexagram-wings";
 import { hexagramYao } from "./hexagram-yao";
 import { Emblem } from "./brand";
+import { Mascot } from "./mascot";
 import { TopicChart } from "./topic-chart";
 import { frontOf, topicGroups, topics } from "./yi-topics";
 
@@ -152,7 +153,7 @@ type Props = { page: BookPage; onOpen: (index: number) => void };
 
 export const PageContent = memo(function PageContent({ page, onOpen }: Props) {
   switch (page.kind) {
-    case "cover": return <div className="book-cover"><Emblem kind="logo-still" size={330} /><h1>有點易思</h1><p>從一陰一陽，讀懂變化之理</p><small>十八課 · 六十四卦 · 手寫筆記</small></div>;
+    case "cover": return <div className="book-cover"><Mascot mood="wink" size={308} /><h1>有點易思</h1><p>從一陰一陽，讀懂變化之理</p><small>十八課 · 六十四卦 · 手寫筆記</small></div>;
     case "back": return <div className="book-cover"><Emblem kind="mark" size={150} /><p>以經典為本，以生活為用。</p></div>;
     case "preface": return <>
       <h3>這本書怎麼用</h3>
