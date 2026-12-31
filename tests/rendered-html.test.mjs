@@ -995,3 +995,29 @@ test("keeps journal entries private, bounded and mergeable", async () => {
   // 抽牌和問小點一樣，遇到想傷害自己的人要先請他找真的人。
   assert.match(await read("page.tsx"), /needsCare\(question\) && <Care \/>/);
 });
+
+test("writes the brush logo stroke by stroke in the right order", async () => {
+  const { brush } = await load("brush.ts");
+  // 有 6 筆、點 17 筆、易 8 筆、思 9 筆。
+  assert.deepEqual(brush.letters.map(({ strokes }) => strokes.length), [6, 17, 8, 9]);
+  for (const { strokes, outline } of brush.letters) {
+    assert.match(outline, /^M/);
+    for (const { path, area, width, length } of strokes) { assert.match(path, /^M[\d -]+C/); assert.match(area, /^M.*Z$/); assert.ok(width > 40 && width < 200); assert.ok(length > 60); }
+  }
+  // 有的第一筆是由左往右的橫，第二筆是由上往下的撇；思的最後一筆就是朱紅的那一點。
+  const ends = ({ path }) => { const numbers = path.match(/-?\d+/g).map(Number); return [...numbers.slice(0, 2), ...numbers.slice(-2)]; };
+  const [first, second] = brush.letters[0].strokes.map(ends);
+  assert.ok(first[2] - first[0] > 700 && Math.abs(first[3] - first[1]) < 60);
+  assert.ok(second[3] - second[1] > 500 && second[2] < second[0]);
+  const last = ends(brush.letters[3].strokes.at(-1));
+  assert.ok(Math.abs((last[0] + last[2]) / 2 - brush.dot.center[0]) < 40);
+
+  const brand = await read("brand.tsx"), home = await read("home-view.tsx"), css = await read("home.css");
+  assert.match(brand, /<svg className="wordmark is-writing"[^>]*role="img" aria-label="有點易思"/);
+  assert.match(home, /writing \? <WritingMark \/> : <Wordmark \/>/);
+  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.brush-stroke[^}]*animation: none[\s\S]*\.brush-done \{ opacity: 1; animation: none; \}/);
+  assert.match(await read("fonts/OFL-YujiBoku.txt"), /SIL OPEN FONT LICENSE/i);
+  // 還沒寫過就用會動的版本，所以伺服器送出的網頁本身就有動畫，不必等程式載入。
+  assert.match(home, /let written = false;/);
+  assert.match(home, /useState\(\(\) => !written\)/);
+});
