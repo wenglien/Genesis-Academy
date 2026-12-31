@@ -50,13 +50,14 @@ export const passageOf = (key: string) => byKey.get(key);
 /** 異體字與數字寫法當成一樣，標點換成空格。 */
 const plain = (text: string) => text.replaceAll("无", "無").replaceAll("于", "於").replaceAll("六十四", " 64 ").replaceAll("十八課", " 18 課").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
 /** 問句裡常見、但和內容無關的字。留著會找到一堆不相干的段落。 */
-const filler = /什麼意思|是什麼|為什麼|什麼|怎麼樣|怎麼|如何|請問|請你|請|告訴我|幫我|解釋一下|解釋|說明|可以|應該|需要|意思|一下|這個|那個|這一|是不是|有沒有|能不能|會不會|代表|想知道|想問|覺得|現在|我們|他們|你們|我|你|他|她|它|的|了|嗎|呢|啊|吧|是|在|有|和|跟|與|會|要|想|用|就|都|也|很|該/g;
+const filler = /什麼意思|是什麼|為什麼|什麼|怎麼樣|怎麼|如何|請問|請你|請|告訴我|幫我|解釋一下|解釋|說明|可以|應該|需要|意思|一下|這個|那個|這一|是不是|有沒有|能不能|會不會|代表|想知道|想問|覺得|現在|下個月|下週|下星期|明天|今年|明年|最近|我們|他們|你們|我|你|他|她|它|的|了|嗎|呢|啊|吧|是|在|有|和|跟|與|會|要|想|用|就|都|也|很|該/g;
 
 /** 書裡用的是另一種說法時，也一起找。 */
 const alike: [RegExp, string][] = [
   [/治病|看病|生病|吃藥|身體不舒服|癌/, "生病 醫生 停藥"], [/股票|投資|賺錢|發財|理財/, "投資 獲利"], [/官司|告他|打官司|法院/, "官司 律師"],
   [/硬幣|錢幣|銅錢|搖卦|卜卦|起卦/, "銅板 占卦"], [/凶|倒楣|壞卦|不好的卦/, "凶 壞卦 吉凶"], [/準不準|準嗎|迷信|科學/, "很準 占卦"],
-  [/背不起來|記不住|怎麼背|怎麼記/, "全部背 常見的處境"], [/分手|離婚|曖昧|喜歡的人/, "感情 對方"],
+  [/背不起來|記不住|怎麼背|怎麼記/, "全部背 常見的處境"], [/算命|運勢|幫我算|升官|升遷|會不會成功|能不能成功|會不會考上|中獎/, "好問題 能做的事 會不會成功 我要注意什麼"],
+  [/分手|離婚|曖昧|喜歡的人/, "感情 對方"],
 ];
 
 /** 兩個字一組。中文不必斷詞，這樣就夠準。 */
@@ -118,13 +119,14 @@ export function searchBook(question: string, { page = "", before = "", limit = 5
   const add = (words: string[], weight: number) => { for (const word of words) weights.set(word, Math.max(weights.get(word) ?? 0, weight * rarity(word))); };
   const meant = (text: string) => pairs(plain(text).replace(filler, " "));
   const asked = new Set(meant(question));
-  add([...asked], 1);
-  // 引用原文時，「在」「有」這些字也要算，例如「飛龍在天」。
-  add(pairs(plain(question)), 0.6);
-  for (const [words, instead] of alike) if (words.test(question)) { add(meant(instead), 0.7); for (const word of meant(instead)) asked.add(word); }
   // 「那第三爻呢」「舉個例子」「白話一點」才是接著上一題問；忽然換話題就不要牽拖前一題。
-  const follows = Boolean(before) && question.length < 24 && !hexagramsIn(question).length && (/^(?:那|再|還有|所以|為什麼|它|這|然後|舉|例如|更|多說)/.test(question) || /(?:呢|一點|一些|白話|清楚|簡單|詳細|例子)[？?。！]?$/.test(question));
-  if (follows) add(meant(before), 0.45);
+  const follows = Boolean(before) && question.length < 24 && !hexagramsIn(question).length && (/^(?:那|再|還有|所以|為什麼|它|這|然後|舉|例如|更|多說|白話|簡單)/.test(question) || /(?:呢|一點|一些|白話|清楚|簡單|詳細|例子)[？?。！]?$/.test(question));
+  add([...asked], follows ? 0.4 : 1);
+  // 引用原文時，「在」「有」這些字也要算，例如「飛龍在天」。
+  if (!follows) add(pairs(plain(question)), 0.6);
+  for (const [words, instead] of alike) if (words.test(question)) { add(meant(instead), 0.7); for (const word of meant(instead)) asked.add(word); }
+  // 接著問的時候，要找的多半還是上一題的內容。
+  if (follows) add(meant(before), 1);
   const here = /這一?頁|這一?課|這個?卦|這裡|這句|這條|這一?段|目前/.test(question);
   let named = hexagramsIn(question);
   if (!named.length && follows) named = hexagramsIn(before);

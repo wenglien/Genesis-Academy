@@ -7,7 +7,7 @@ import { HexagramDetail } from "./hexagram-detail";
 import { hexagramDetails } from "./hexagram-details";
 import { drawCards, freshDeck, shuffleDeck } from "./card-deck.mjs";
 import { beginnerLessons } from "./beginner-lessons";
-import { BeginnerReader } from "./beginner-reader";
+import { BeginnerReader, lessonStep, stepOf } from "./beginner-reader";
 import { bookPages, hexagramPage, lessonPage } from "./book-outline";
 import { BookReader, rememberedPage } from "./book-reader";
 import { AccountCard, SignInNotice } from "./account-card";
@@ -95,6 +95,12 @@ export default function Home() {
   const [today, setToday] = useState<number | null>(null);
   const [bookPage, setBookPage] = useState(0);
   const bookOpenedHere = useRef(false);
+  /** 課程要從第幾步打開。turn 每次都不同，同一課換一步也會重新打開。 */
+  const [readerAt, setReaderAt] = useState<{ id: number; step: number; turn: number } | null>(null);
+  /** 從「問小點」的答案過來之前，讀到哪一課、哪一步、捲到哪裡。 */
+  const [origin, setOrigin] = useState<{ id: number; step: number; top: number } | null>(null);
+  const latestOrigin = useRef(origin);
+  useEffect(() => { latestOrigin.current = origin; }, [origin]);
   const account = useAccount();
   const { progress, record } = useProgress(account.ready, account.user?.id ?? null);
   const { completed, deeper: deeperRead, quizBest, practiceBest, studyDays } = progress;
@@ -125,6 +131,12 @@ export default function Home() {
       const route = parseRoute(location.hash);
       if (!route) return;
       const sameView = currentView.current === route.view;
+      // 用瀏覽器的返回或 iPhone 的滑動手勢回來，也接著原本那一步。
+      const from = latestOrigin.current;
+      if (from && route.view === "lesson" && route.id === from.id) {
+        setReaderAt((last) => ({ id: from.id, step: from.step, turn: (last?.turn ?? 0) + 1 }));
+        setOrigin(null);
+      }
       const top = scrollMemory.current[location.hash] ?? 0;
       // 用手勢返回時，Safari 已經有自己的動畫。
       const direction = event.hasUAVisualTransition || route.view === "book" || currentView.current === "book" ? null : directionTo(depthOf(route.view, route.id), routeDepth.current);
@@ -194,10 +206,18 @@ export default function Home() {
   const scrollToTop = () => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
 
   function show(next: View) {
+    setOrigin(null);
     navigate(next, null, { top: true });
   }
 
   function openLesson(id: number) {
+    setOrigin(null);
+    setReaderAt(null);
+    navigate("lesson", id, { top: true });
+  }
+
+  function openLessonAt(id: number, step: number) {
+    setReaderAt((last) => ({ id, step, turn: (last?.turn ?? 0) + 1 }));
     navigate("lesson", id, { top: true });
   }
 
@@ -295,10 +315,21 @@ export default function Home() {
 
   /** 課程頁的「問小點」：出處在別課或卦庫，就到網站上對應的頁面。 */
   function openPassage({ page }: Passage) {
-    const [kind, id] = page.split("-");
-    if (kind === "lesson") openLesson(Number(id));
+    // 連續看好幾個出處，還是記著最一開始讀的地方。
+    setOrigin((first) => first ?? { id: lessonId, step: lessonStep(lessonId), top: window.scrollY });
+    const [kind, id, part] = page.split("-");
+    if (kind === "lesson") openLessonAt(Number(id), stepOf(part));
     else if (kind === "hexagram") openHexagram(Number(id));
-    else show("glossary");
+    else navigate("glossary", null, { top: true });
+  }
+
+  function returnToOrigin() {
+    if (!origin) return;
+    const { id, step, top } = origin;
+    setOrigin(null);
+    openLessonAt(id, step);
+    // 等那一步畫好，再捲回剛才的位置。
+    setTimeout(() => window.scrollTo({ top, behavior: "instant" }), 60);
   }
 
   function nextQuizGroup() {
@@ -394,7 +425,7 @@ export default function Home() {
           </section>
 
           <div id="reader" hidden={view !== "lesson"}>
-            <BeginnerReader key={currentLesson.id} id={currentLesson.id} done={completed.includes(currentLesson.id)} deeperDone={deeperRead.includes(currentLesson.id)} onFinish={finishLesson} onDeeper={finishDeeper} onBack={() => show("courses")} onLesson={openLesson} onQuiz={openLessonQuiz} onHexagram={openHexagram} onWrite={(id) => openBook(lessonPage(id))}>
+            <BeginnerReader key={`${currentLesson.id}-${readerAt?.id === currentLesson.id ? readerAt.turn : 0}`} id={currentLesson.id} startAt={readerAt?.id === currentLesson.id ? readerAt.step : null} done={completed.includes(currentLesson.id)} deeperDone={deeperRead.includes(currentLesson.id)} onFinish={finishLesson} onDeeper={finishDeeper} onBack={() => show("courses")} onLesson={openLesson} onQuiz={openLessonQuiz} onHexagram={openHexagram} onWrite={(id) => openBook(lessonPage(id))}>
               <div className="reader-part-heading" id="lesson-foundation"><span>第一部</span><h3>觀念基礎</h3><p>先建立這一課的基本語言，再進入原典與推導。</p></div>
               <figure className="lesson-diagram">
                 <div className="lesson-diagram-symbol" aria-hidden="true"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" /><circle cx="80" cy="80" r="49" /><path d="M80 10v21M80 129v21M10 80h21M129 80h21M31 31l15 15M114 114l15 15M129 31l-15 15M46 114l-15 15" /></svg><b>{lessonSymbols[currentLesson.id - 1]}</b></div>
@@ -412,7 +443,7 @@ export default function Home() {
               <div className="lesson-practice"><b>本課練習</b><p>{currentLesson.practice}</p></div>
               <div className="mastery-box" id="lesson-mastery"><p className="section-kicker">精熟檢核</p><h3>做到以下三件事，才算真正學會</h3>{currentDepth.mastery.map((item) => <label key={item}><input type="checkbox" /><span>{item}</span></label>)}<div className="cross-links"><b>接著串連</b>{currentDepth.connections.map((id) => <button key={id} onClick={() => openLesson(id)}>第 {id} 課 · {beginnerLessons[id - 1].title}</button>)}</div></div>
             </BeginnerReader>
-            {view === "lesson" && <AskPanel place="lesson" page={bookPages[lessonPage(currentLesson.id)].id} onOpen={openPassage} />}
+            {view === "lesson" && <AskPanel place="lesson" page={bookPages[lessonPage(currentLesson.id)].id} onOpen={openPassage} origin={origin && { label: `回到第 ${origin.id} 課 · ${beginnerLessons[origin.id - 1].title}`, onReturn: returnToOrigin }} />}
           </div>
 
           <section className="section-block bagua-section" id="bagua" hidden={view !== "bagua"}>
@@ -487,6 +518,7 @@ export default function Home() {
           <footer className="site-footer"><span>有點易思</span><p>以經典為本，以生活為用。</p><button className="link-button" onClick={() => show("about")}>教材來源與使用說明</button><a href="/privacy">隱私權政策</a><a href="/terms">服務條款</a><small>文化與哲理學習內容；醫療、法律、財務及安全事項請諮詢合格專業人士。</small></footer>
         </div>
 
+      {origin && ["lesson", "hexagrams", "glossary"].includes(view) && <div className="lesson-return"><button onClick={returnToOrigin}><Icon name="back" />回到第 {origin.id} 課</button><button onClick={() => setOrigin(null)} aria-label="不用回去了">✕</button></div>}
         <nav className="mobile-nav" aria-label="手機導覽">
           {tabs.map(({ icon, label, views }) => { const active = views.includes(view); return <button className={`${active ? "active" : ""} ${views[0] === "book" ? "tablet-only" : ""}`} onClick={() => views[0] === "book" ? openBook() : show(views[0])} aria-current={active ? "page" : undefined} key={label}><span><Icon name={icon} /></span>{label}</button>; })}
         </nav>

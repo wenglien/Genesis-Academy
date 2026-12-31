@@ -10,6 +10,22 @@
 @media (hover: hover) { .ask-tab.is-book:hover { padding-top: 24px; } }
 [data-writing] > .ask-tab { opacity: 0; pointer-events: none; }
 @keyframes ask-drop { from { transform: translateY(-100%); } }
+/* 夾在原本那一頁的綠色書籤：從答案翻走之後，點一下就回來 */
+.book-return { position: absolute; z-index: 6; top: 0; left: max(5px, env(safe-area-inset-left)); width: 44px; padding: 12px 0 30px; border: 0; background: linear-gradient(90deg, #1f4335, #326250 30%, #2b5645 75%, #1b3b2f); color: #f6eedc; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 15px), 0 100%); display: grid; justify-items: center; gap: 8px; cursor: pointer; transition: opacity .2s ease, padding-top .35s cubic-bezier(.3,1.4,.5,1); animation: ask-drop .6s cubic-bezier(.25,1.2,.4,1) .35s backwards; }
+.book-return .icon { width: 22px; height: 22px; }
+.book-return span { writing-mode: vertical-rl; font: 600 16px/1 var(--serif); letter-spacing: .16em; }
+.book-return small { font: 600 14px/1 var(--sans); font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .book-return:hover { padding-top: 22px; } }
+[data-writing] > .book-return { opacity: 0; pointer-events: none; }
+/* 課程頁與卦庫：從答案過來時，左下角有回去的按鈕 */
+.lesson-return { position: fixed; z-index: 62; left: max(28px, env(safe-area-inset-left)); bottom: 28px; border-radius: 30px; background: #2b5140; color: #f8f3e6; box-shadow: 0 8px 26px rgba(10,30,22,.34); display: flex; animation: ask-rise .4s cubic-bezier(.2,.95,.3,1); }
+.lesson-return button { min-height: 52px; padding: 0 8px 0 16px; border: 0; background: transparent; color: inherit; display: flex; align-items: center; gap: 6px; font: 600 16px var(--sans); cursor: pointer; }
+.lesson-return button + button { min-width: 48px; padding: 0 16px 0 10px; font-weight: 400; opacity: .8; }
+.lesson-return .icon { width: 20px; height: 20px; }
+@media (min-width: 861px) { .lesson-return { left: calc(var(--side) + 28px); } }
+@media (max-width: 860px) { .lesson-return { left: max(16px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 72px); } }
+@media (min-width: 600px) and (max-width: 860px) { [data-apple="ipad"] .lesson-return { bottom: 28px; } }
+
 /* 課程頁：右下角的圓鈕 */
 .ask-tab.is-lesson { position: fixed; right: max(28px, env(safe-area-inset-right)); bottom: 28px; min-height: 60px; padding: 0 24px 0 14px; border-radius: 30px; background: linear-gradient(#c4422f, #a8301f); box-shadow: 0 8px 26px rgba(90,20,10,.34); display: flex; align-items: center; gap: 11px; font: 600 17px var(--sans); transition: scale .25s ease; }
 .ask-tab.is-lesson:active { scale: .95; }
@@ -26,6 +42,9 @@
 @keyframes ask-spin { to { rotate: 1turn; } }
 @keyframes ask-glow { 50% { opacity: .25; } }
 
+.ask-return { flex: none; min-height: 48px; padding: 0 18px 0 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--a-green, #e7ede8); color: var(--a-green-ink, #2b5140); display: flex; align-items: center; gap: 6px; font: 600 16px var(--sans); text-align: left; cursor: pointer; }
+.ask-return .icon { width: 20px; height: 20px; }
+.ask-together { white-space: nowrap; }
 .ask-log { position: relative; flex: 1; min-height: 0; padding: 18px 18px 26px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .ask-welcome > p { margin: 0 0 20px; font-size: 17px; line-height: 1.8; }
 .ask-log h3 { margin: 0 0 8px; color: var(--muted); font: 600 14px/1.4 var(--sans); letter-spacing: 0; }
@@ -87,5 +106,5 @@ button.ask-seal:active { background: var(--a-tint, var(--red)); color: #fff; }
 @media (min-width: 600px) and (max-width: 860px) { [data-apple="ipad"] .ask-tab.is-lesson { bottom: 28px; } }
 @keyframes ask-slide { from { opacity: 0; transform: translateX(60px); } }
 @keyframes ask-rise { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { .ask-tab, .ask-panel, .ask-face .emblem, .ask-face::after { animation: none !important; } }
-@media print { .ask-tab, .ask-panel { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ask-tab, .ask-panel, .book-return, .lesson-return, .ask-face .emblem, .ask-face::after { animation: none !important; } }
+@media print { .ask-tab, .ask-panel, .book-return, .lesson-return { display: none; } }

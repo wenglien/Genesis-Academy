@@ -11,6 +11,8 @@ import { Options } from "./scenario-practice";
 
 type Props = {
   id: number;
+  /** 直接從第幾步開始；null 是從頭。 */
+  startAt?: number | null;
   done: boolean;
   deeperDone: boolean;
   onFinish: (id: number) => void;
@@ -30,15 +32,25 @@ const DEEPER = 7;
 const SOURCE = 12;
 const deeperNames = ["背後的道理", "讀一句原文", "跟著解一次", "常見誤會", "進階兩題"];
 
+/** 在書裡的哪一種頁，對到課程的第幾步。 */
+const stepOfPart: Record<string, number> = { open: 0, points: 1, example: 3, check: 5, why: 7, text: 8, walk: 9, result: 9, myths: 10, tests: 11 };
+export const stepOf = (part: string) => stepOfPart[part] ?? 0;
+type Place = { step: number; reached: number; picked: number[]; deeperPicked: number[][] };
+/** 每一課讀到哪一步。只在記憶體裡，讓使用者從別處回來時接著讀。 */
+const places = new Map<number, Place>();
+export const lessonStep = (id: number) => places.get(id)?.step ?? 0;
+
 /** 一課六步，對應六條爻：每完成一步，就由下往上畫好一條。深入部分不上鎖，想看隨時可以看。 */
-export function BeginnerReader({ id, done, deeperDone, onFinish, onDeeper, onBack, onLesson, onQuiz, onHexagram, onWrite, children }: Props) {
+export function BeginnerReader({ id, startAt = null, done, deeperDone, onFinish, onDeeper, onBack, onLesson, onQuiz, onHexagram, onWrite, children }: Props) {
   const lesson = beginnerLessons[id - 1];
   const deeper = deeperLessons[id - 1];
   const hexagram = hexagrams[lesson.hexagram - 1];
-  const [step, setStep] = useState(0);
-  const [reached, setReached] = useState(done ? 6 : 0);
-  const [picked, setPicked] = useState<number[]>([]);
-  const [deeperPicked, setDeeperPicked] = useState<number[][]>([[], []]);
+  const kept = startAt === null ? undefined : places.get(id);
+  const [step, setStep] = useState(startAt ?? 0);
+  const [reached, setReached] = useState(Math.max(done ? 6 : 0, kept?.reached ?? 0, startAt !== null && startAt < 6 ? startAt : 0));
+  const [picked, setPicked] = useState<number[]>(kept?.picked ?? []);
+  const [deeperPicked, setDeeperPicked] = useState<number[][]>(kept?.deeperPicked ?? [[], []]);
+  useEffect(() => { places.set(id, { step, reached, picked, deeperPicked }); }, [deeperPicked, id, picked, reached, step]);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
